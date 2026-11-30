@@ -778,6 +778,7 @@ Assert-Contains $telemetry 'supplies a compatible CSV[\s\S]*produce the analysis
 Assert-Contains $telemetry '(?is)exits successfully[\s\S]*requested metric[\s\S]*authoritative[\s\S]*Do not reopen the CSV or manually recompute' "A complete analyzer result can still be discarded or recomputed."
 Assert-Contains $telemetry '(?is)status is `partial`[\s\S]*parsing, sampling,[\s\S]*warning[\s\S]*requested metric is absent[\s\S]*conflict' "Telemetry guidance does not preserve targeted source review for partial, warning, missing, or conflicting evidence."
 Assert-Contains $telemetry '(?is)inspect only the relevant header, warning, rows, or time window[\s\S]*Do not turn a targeted verification into a second ad hoc calculation' "Targeted telemetry verification can still expand into a full manual recalculation."
+Assert-Contains $telemetry '(?is)extremum timestamp[\s\S]*inspect only the timestamp/value columns[\s\S]*Do not recompute the full metric distribution' "A missing extremum timestamp can still force a full-file recomputation."
 Assert-Contains $telemetry 'A single\s+metric query normally stays summary-only' "Single-value CSV queries can still force chart generation."
 Assert-Contains $telemetry 'render-telemetry-pack\.ps1' "Telemetry guidance does not route to the chart pack renderer."
 Assert-Contains $telemetry 'render-gantt-chart\.ps1' "Timed plans do not route to the Gantt renderer."
@@ -919,6 +920,7 @@ Assert-Contains $presentMonDoc '(?is)Dropped` marker is reported\s+separately' "
 Assert-Contains $presentMonDoc '(?is)exits successfully[\s\S]*use the\s+analyzer result directly[\s\S]*Do not reopen the CSV or manually recompute' "A complete PresentMon result can still be discarded or recomputed."
 Assert-Contains $presentMonDoc '(?is)status is `review`[\s\S]*invalid rows[\s\S]*multiple applications, process IDs, swap chains[\s\S]*requested metric is absent[\s\S]*conflict' "PresentMon guidance does not preserve targeted source review for review, warning, missing, or conflicting evidence."
 Assert-Contains $presentMonDoc '(?is)Inspect only the relevant warning and rows or range[\s\S]*Preserve the warning' "PresentMon targeted review can still lose scope warnings."
+Assert-Contains $presentMonDoc '(?is)`topSpikes` and `spikeClusters`[\s\S]*Do not reopen the CSV or inspect analyzer implementation[\s\S]*inspect only the timestamp and frame-time columns' "PresentMon spike timestamps can still force a raw-file or implementation review."
 
 $lhmDoc = Read-RequiredFile `
     -Path (Join-Path $resolvedRoot "references/integration/lhm-adapter.md") `

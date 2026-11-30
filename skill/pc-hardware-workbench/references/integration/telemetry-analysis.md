@@ -22,6 +22,10 @@ In those cases, inspect only the relevant header, warning, rows, or time window.
 Do not turn a targeted verification into a second ad hoc calculation of the
 whole file. A successful summary is not proof of hardware stability.
 
+If the requested answer includes an extremum timestamp or another field omitted
+from the summary, inspect only the timestamp/value columns needed to pair it with
+the already calculated result. Do not recompute the full metric distribution.
+
 For routine Agent use, prefer `scripts/pcwb.ps1 analyze telemetry` (or
 `analyze presentmon`); it returns the fixed result contract in
 [pcwb-cli.md](pcwb-cli.md). The direct commands below remain the low-level

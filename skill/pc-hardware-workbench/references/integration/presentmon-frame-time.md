@@ -137,6 +137,11 @@ boundary, and short-sample limitation even when the aggregate values remain
 usable. A clean analyzer result does not prove stability or identify a hardware
 fault.
 
+The JSON `topSpikes` and `spikeClusters` fields already carry the reported frame
+times and times. Do not reopen the CSV or inspect analyzer implementation merely
+to restate those values. If a requested range or timestamp is not present,
+inspect only the timestamp and frame-time columns needed to answer it.
+
 ## Decision order
 
 When frame-time evidence shows a problem, keep these hypotheses separate:
