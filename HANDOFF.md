@@ -4,9 +4,9 @@ Last updated: 2026-11-30
 
 Current stage: the V6 website baseline remains deployed and live-verified on
 the public PCHW `2.9.4-test.1` release. The Release source commit is `abe3410`;
-the post-release release-asset standardization is on
-`codex/release-assets-standard` at `17e2cc8` and is pushed but not yet merged to
-`main`.
+the post-release release-asset standardization baseline is `17e2cc8` on
+`codex/release-assets-standard`; a local documentation-sync commit sits on top
+and the branch is not yet merged to `main`.
 
 **Maintenance rule:** update this file whenever an important implementation,
 review, release, or deployment stage completes. Keep it concise: update status,
@@ -28,7 +28,7 @@ secondary workstream and does not block software development.
 | Area | State |
 |---|---|
 | Repository | `<repository-root>` |
-| Branch / HEAD | `codex/release-assets-standard` / `17e2cc8` |
+| Branch / HEAD | `codex/release-assets-standard` / local docs-sync commit after `17e2cc8` |
 | Upstream | `origin/codex/release-assets-standard`, same commit; `main` / `abe3410` |
 | PCHW release | public `2.9.4-test.1` Pre-release |
 | SkillDock release | `0.1.0-rc.7` |
@@ -37,7 +37,7 @@ secondary workstream and does not block software development.
 | Local quality line | Published in `2.9.4-test.1` |
 | Local public assets | `outputs/release-assets/2.9.4-test.1`, exact six-file set |
 | Commit / deployment | `abe3410`; Release, CI, and Pages successful |
-| Post-release branch | `17e2cc8`; pushed to its feature branch, not merged |
+| Post-release branch | Release-tooling baseline `17e2cc8`; docs sync on top; not merged |
 
 The worktree contains pre-existing untracked design and review directories.
 Preserve them. Do not clean, reset, overwrite, or commit unrelated content.
