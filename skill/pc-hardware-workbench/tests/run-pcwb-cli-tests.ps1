@@ -333,6 +333,44 @@ try {
     }
     Assert-ArtifactHashes -Envelope $telemetry -Label "telemetry"
 
+    $implausibleTelemetryPath = Join-Path $testRoot "implausible-target.csv"
+    [IO.File]::WriteAllText($implausibleTelemetryPath, @'
+Date,Time,GPU Temperature [C],GPU Power [W],GPU Effective Clock [MHz],FPS
+2026-11-29,12:00:00.000,68.0,181.0,2380,120
+2026-11-29,12:00:01.000,70.0,185.2,2405,121
+2026-11-29,12:00:02.000,999.0,189.3,2410,122
+2026-11-29,12:00:03.000,72.0,193.6,2432,123
+2026-11-29,12:00:04.000,71.0,198.1,2450,124
+'@, (New-Object System.Text.UTF8Encoding($false)))
+    $implausibleOutput = Join-Path $testRoot "implausible-output"
+    New-Item -ItemType Directory -Path $implausibleOutput -Force | Out-Null
+    $implausibleCapture = Invoke-CapturedCli `
+        -Arguments @(
+            "analyze", "telemetry",
+            "-Path", $implausibleTelemetryPath,
+            "-OutputDirectory", $implausibleOutput
+        ) `
+        -WorkingDirectory $testRoot
+    $implausible = ConvertFrom-Envelope -Capture $implausibleCapture -Label "implausible telemetry"
+    Assert-True ($implausibleCapture.ExitCode -eq 0) "A warning-bearing telemetry analysis should exit 0."
+    Assert-True ($implausible.Status -eq "partial") "A warning-bearing target metric should be partial."
+    Assert-True (
+        @($implausible.Warnings | Where-Object {
+            $_.Message -match "GPU temperature \(C\)" -and
+            $_.Message -match "plausible range"
+        }).Count -eq 1
+    ) "The PCWB envelope did not preserve the target-metric warning."
+    $implausibleGpuMetric = @(
+        $implausible.Evidence[0].Metrics |
+            Where-Object { $_.Metric -eq "GPU temperature (C)" }
+    ) | Select-Object -First 1
+    Assert-True (
+        $null -ne $implausibleGpuMetric -and
+        $implausibleGpuMetric.Samples -eq 4 -and
+        $implausibleGpuMetric.Max -eq 72
+    ) "PCWB did not preserve four valid samples with maximum 72 C."
+    Assert-ArtifactHashes -Envelope $implausible -Label "implausible telemetry"
+
     $directAnalyzer = Join-Path $resolvedSkillRoot "scripts/analyze-telemetry.ps1"
     $directInfo = New-Object System.Diagnostics.ProcessStartInfo
     $directInfo.FileName = $powershell
