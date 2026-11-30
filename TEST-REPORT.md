@@ -54,6 +54,8 @@ Result: PASS.
 - Orrery page bytes: 180,473
 - Skill evolution site check: PASS
 - Version consistency: PASS (`2.9.3`)
+- Release index smoke: PASS; Codex Skill 92, Portable 84, DSH 53 releases
+  indexed using the environment-neutral default releases path.
 
 ## Acceptance boundary
 
