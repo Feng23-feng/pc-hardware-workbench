@@ -20,9 +20,9 @@ When the user lacks hands-on experience or asks to be guided, read
 [beginner-gpu-auto-oc.md](beginner-gpu-auto-oc.md). It changes how evidence is
 collected and explained, not which candidates are allowed.
 
-Read [gpu-family-playbooks.md](gpu-family-playbooks.md) for NVIDIA and AMD
-generation-specific tendencies. The family prior selects the starting step and
-risk emphasis; it never replaces local evidence.
+Read [gpu-family-playbooks.md](gpu-family-playbooks.md) only when the exact
+family/control mapping remains unclear or its generation-specific tendency can
+change the starting step. The family prior never replaces local evidence.
 
 For the default usable-start workflow, result evaluation, fallback, state IDs,
 and curve-start semantics, read

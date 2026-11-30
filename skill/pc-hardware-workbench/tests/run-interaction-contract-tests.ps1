@@ -431,6 +431,9 @@ Assert-Contains $tuningModes 'Vendor-profile fast path' "Vendor-profile fast pat
 Assert-Contains $tuningModes 'without a stock workload result' "XMP/EXPO can be enabled without a stock workload baseline."
 Assert-Contains $tuningModes 'Cooling context is collected only after inventory' "Cooling timing rule is missing."
 Assert-Contains $tuningModes 'fast path is inside the normal tuning gate, not a bypass' "XMP/EXPO fast path is described as a gate bypass."
+Assert-Contains $tuningModes '(?is)Complete gate with a supplied candidate[\s\S]*five gate facts[\s\S]*without repeating intake or deriving a candidate' "A complete gate with a supplied candidate still repeats intake or candidate generation."
+Assert-Contains $tuningModes '(?is)Load only the\s+selected control reference[\s\S]*missing, return to the incomplete-gate' "The supplied-candidate path can load unrelated references or bypass missing gate facts."
+Assert-Contains $tuningModes '(?is)Run\s+the helper only to derive a new candidate; do not inspect its source' "A supplied candidate can still trigger unnecessary helper/source work."
 Assert-True ($tuningModes -notmatch 'CPU cooling type, whether the GPU') "Tuning modes still ask both cooling groups unconditionally."
 
 $intake = Get-Content -LiteralPath (Join-Path $resolvedRoot "references/tuning/intake.md") -Raw -Encoding UTF8
@@ -566,6 +569,8 @@ Assert-True ($gpuTier.Profiles.'Intel-Battlemage'.CoreStartDesktop -gt 0) "GPU t
 Assert-Contains $componentPlaybooks 'vram-and-memory-bus\.md' "GPU candidate integration removed the current VRAM mechanism gate."
 Assert-Contains $componentPlaybooks 'gpu-memory-playbook\.md' "GPU candidate integration removed the current VRAM tuning gate."
 Assert-Contains $componentPlaybooks 'gpu-clock-behavior\.md' "Component routing removed GPU clock behavior."
+Assert-Contains $componentPlaybooks '(?is)When a new candidate must be derived[\s\S]*gpu-auto-candidates' "GPU candidate helper guidance is not scoped to deriving a new candidate."
+Assert-Contains $componentPlaybooks '(?is)gpu-family-playbooks\.md[\s\S]*only when the exact family/control mapping[\s\S]*do not require loading every family reference' "GPU family references can still load after an exact model/control is known."
 Assert-Contains $componentPlaybooks 'device-routes\.md' "Component routing removed the platform/control map."
 Assert-Contains $componentPlaybooks 'tools\.md' "Component routing removed the intervention tool route."
 Assert-Contains $componentPlaybooks 'success-and-sensor-semantics\.md' "Component routing removed pass and sensor semantics."
@@ -1344,6 +1349,7 @@ Assert-Contains $manualAcceptance 'Laptop power state and candidate fallback' "M
 Assert-Contains $manualAcceptance '(?m)^\| Q11 \|.*HWiNFO.*missing-target' "Manual acceptance has no missing HWiNFO target negative case."
 Assert-Contains $manualAcceptance '(?m)^\| Q12 \|.*PresentMon.*PID.*review' "Manual acceptance has no PresentMon scope-warning negative case."
 Assert-Contains $manualAcceptance '(?m)^\| Q13 \|.*SkillDock.*ChatContextFile.*terminal' "Manual acceptance has no SkillDock preflight and terminal-error case."
+Assert-Contains $manualAcceptance '(?m)^\| Q14 \|.*Complete gate.*without repeating intake.*deriving another candidate' "Manual acceptance has no complete-gate supplied-candidate case."
 foreach ($triageScenarioId in @("129", "132", "133", "136", "138", "140", "141", "142", "143", "144", "145", "146", "148")) {
     Assert-Contains $manualAcceptance ("(?m)^\\| " + $triageScenarioId + " \\|") "Manual acceptance is missing triage scenario $triageScenarioId."
 }
