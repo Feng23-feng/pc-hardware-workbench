@@ -8,18 +8,16 @@ inventory, analyze HWiNFO and PresentMon CSV files, logs, and screenshots, and
 turn the evidence into troubleshooting, tuning, or upgrade guidance. Every
 persistent hardware change remains manual.
 
-The current source version is the local **2.9.4-test.1** PCHW beta candidate.
-The public download remains **2.9.3-test.2**, and there is no stable release.
+The current source version is the public **2.9.4-test.1** PCHW beta. There is no
+stable release yet.
 
-The `2.9.4-test.1` candidate is frozen for the next beta review, but it has not
-been pushed, tagged, or published. The public download links below still point
-to `2.9.3-test.2`. See the
-[2.9.4-test.1 candidate notes](docs/releases/2.9.4-test.1.md),
+`2.9.4-test.1` is published as a GitHub Pre-release. See the
+[2.9.4-test.1 release notes](docs/releases/2.9.4-test.1.md),
 [known issues](KNOWN-ISSUES.md), and [test report](TEST-REPORT.md).
 
-[Download PCHW Skill](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.3-test.2/pc-hardware-workbench-v2.9.3-test.2-installer.zip) ·
+[Download PCHW Skill](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.4-test.1/pc-hardware-workbench-v2.9.4-test.1-installer.zip) ·
 [Download SkillDock panel](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.7/SkillDock-PCHW-0.1.0-rc.7-win-x64-user.zip) ·
-[Download Portable](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.3-test.2/pc-hardware-portable-v2.9.3-test.2.zip) ·
+[Download Portable](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.4-test.1/pc-hardware-portable-v2.9.4-test.1.zip) ·
 [Project site](https://feng23-feng.github.io/pc-hardware-workbench/skill-evolution/)
 
 <p align="center">
@@ -56,9 +54,9 @@ and evidence checks. SkillDock is the optional graphical layer.
 
 ### 1. PCHW Skill
 
-[Download the PCHW Skill installer](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.3-test.2/pc-hardware-workbench-v2.9.3-test.2-installer.zip)
+[Download the PCHW Skill installer](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.4-test.1/pc-hardware-workbench-v2.9.4-test.1-installer.zip)
 
-1. Verify and extract `pc-hardware-workbench-v2.9.3-test.2-installer.zip`.
+1. Verify and extract `pc-hardware-workbench-v2.9.4-test.1-installer.zip`.
 2. Double-click `Install-PC-Hardware-Workbench.cmd`.
 3. Restart Codex or start a new conversation.
 4. Invoke `$pc-hardware-workbench`.
@@ -73,8 +71,8 @@ The default Codex path is
 
 The current public panel test bundle is **SkillDock `0.1.0-rc.7`**. Its user
 package bundles a PCHW `2.9.3` release subset based on `2.9.3-test.1`; it does
-not contain the newer `2.9.3-test.2`. It is contract-compatible with
-`2.9.3-test.2` through `pchw-source-hosted` contract `1.0`, UI schema `1.2`,
+not contain the newer `2.9.4-test.1`. It is contract-compatible with
+`2.9.4-test.1` through `pchw-source-hosted` contract `1.0`, UI schema `1.2`,
 event schema `1.0`, and required capabilities, but the cross-package combination
 has not completed integrated human signoff as one release bundle.
 
@@ -87,15 +85,15 @@ has not completed integrated human signoff as one release bundle.
 SkillDock is not another Agent and does not replace Codex. The panel is promised
 only for the current Codex user conversation. DSH and other hosts continue to use
 the non-panel PCHW Skill. The rc.7 user bundle backs up and replaces an existing
-PCHW Skill. To keep `2.9.3-test.2`, install the standalone `test.2` Skill first
+PCHW Skill. To keep `2.9.4-test.1`, install the standalone `test.1` Skill first
 and use Runtime-only from Advanced options instead of running the integrated user
 bundle.
 
 ### 3. PCHW Portable
 
-[Download PCHW Portable](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.3-test.2/pc-hardware-portable-v2.9.3-test.2.zip)
+[Download PCHW Portable](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.4-test.1/pc-hardware-portable-v2.9.4-test.1.zip)
 
-1. Verify and extract `pc-hardware-portable-v2.9.3-test.2.zip`.
+1. Verify and extract `pc-hardware-portable-v2.9.4-test.1.zip`.
 2. Double-click `开始使用.cmd`.
 3. Choose inventory, troubleshooting, telemetry, PresentMon, or guided manual
    tuning from the menu.
@@ -151,12 +149,12 @@ Read [Privacy and safety boundaries](docs/en/privacy-and-safety.md) for details.
 
 ## Current release status
 
-- PCHW: [`2.9.3-test.2`](https://github.com/Feng23-feng/pc-hardware-workbench/releases/tag/v2.9.3-test.2),
+- PCHW: [`2.9.4-test.1`](https://github.com/Feng23-feng/pc-hardware-workbench/releases/tag/v2.9.4-test.1),
   a public pre-release with no stable release.
 - SkillDock: [`v0.1.0-rc.7`](https://github.com/Feng23-feng/pc-hardware-workbench/releases/tag/v0.1.0-rc.7).
   Its user bundle contains a PCHW `2.9.3` release subset based on
   `2.9.3-test.1`; no newer public panel build is referenced.
-- SkillDock rc.7 is contract-compatible with PCHW `2.9.3-test.2`, but the
+- SkillDock rc.7 is contract-compatible with PCHW `2.9.4-test.1`, but the
   Skill-only plus Runtime-only cross-package combination remains PENDING and is
   not equal to integrated human signoff.
 - The two channels use independent release lines, and incompatible panel versions
@@ -184,15 +182,15 @@ for most users.
 
 ### DeepSeek Harness
 
-[Download the DSH adapter](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.3-test.2/pc-hardware-workbench-deepseek-harness-v2.9.3-test.2.zip)
+[Download the DSH adapter](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.4-test.1/pc-hardware-workbench-deepseek-harness-v2.9.4-test.1.zip)
 
-The package contains PCHW 2.9.3 Skill and DSH adapter files. DSH supports
+The package contains PCHW 2.9.4 Skill and DSH adapter files. DSH supports
 configuration, troubleshooting, collection, and CSV analysis, but not the
 SkillDock panel.
 
 ### Manual install
 
-[Download the manual package](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.3-test.2/pc-hardware-workbench-v2.9.3-test.2-manual.zip)
+[Download the manual package](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.4-test.1/pc-hardware-workbench-v2.9.4-test.1-manual.zip)
 
 Use this when you need to inspect the package contents or install without the
 bundled installer. Do not leave multiple PCHW versions containing `SKILL.md` in
@@ -207,7 +205,7 @@ SkillDock application and Node.js are missing. rc.7 preserves exact PCHW `2.8.0`
 as a legacy bridge. Later versions must declare a compatible
 `surface_contracts["pchw-source-hosted"]`, satisfy the minimum version and
 required capabilities, and use the expected UI/event schemas; mismatches fail
-closed. This is the advanced path for keeping PCHW `2.9.3-test.2` and adding only
+closed. This is the advanced path for keeping PCHW `2.9.4-test.1` and adding only
 the panel runtime, but that cross-package combination is still PENDING.
 
 ### Support matrix

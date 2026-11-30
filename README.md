@@ -6,17 +6,16 @@
 或其他兼容 Agent 中读取本机硬件信息，分析 HWiNFO、PresentMon、日志和截图，
 先整理证据与缺失项，再给出排查、调参或升级建议。所有硬件变更都由你手动完成。
 
-当前源码版本为 **2.9.4 本地 Pre-release Beta 候选**（PCHW 资产标签
-`2.9.4-test.1`）。目前公开下载仍为 `2.9.3-test.2`，且没有正式稳定版。
+当前源码版本为 **2.9.4 公开 Pre-release Beta**（PCHW 资产标签
+`2.9.4-test.1`）。目前没有正式稳定版。
 
-`2.9.4-test.1` 已冻结供下一轮 Beta 验收，但尚未推送、打标签或发布。
-候选范围和未决项见
-[2.9.4-test.1 候选说明](docs/releases/2.9.4-test.1.md)、
+`2.9.4-test.1` 已作为 GitHub Pre-release 发布。发行范围和未决项见
+[2.9.4-test.1 发行说明](docs/releases/2.9.4-test.1.md)、
 [已知问题](KNOWN-ISSUES.md)和[测试报告](TEST-REPORT.md)。
 
-[下载 PCHW Skill](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.3-test.2/pc-hardware-workbench-v2.9.3-test.2-installer.zip) ·
+[下载 PCHW Skill](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.4-test.1/pc-hardware-workbench-v2.9.4-test.1-installer.zip) ·
 [下载 SkillDock 面板包](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.7/SkillDock-PCHW-0.1.0-rc.7-win-x64-user.zip) ·
-[下载 Portable](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.3-test.2/pc-hardware-portable-v2.9.3-test.2.zip) ·
+[下载 Portable](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.4-test.1/pc-hardware-portable-v2.9.4-test.1.zip) ·
 [项目展示](https://feng23-feng.github.io/pc-hardware-workbench/skill-evolution/)
 
 <p align="center">
@@ -49,9 +48,9 @@ PCHW 是一个 Agent Skill，不是独立聊天机器人。Agent 负责对话与
 
 ### 1. PCHW Skill
 
-[下载 PCHW Skill 安装包](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.3-test.2/pc-hardware-workbench-v2.9.3-test.2-installer.zip)
+[下载 PCHW Skill 安装包](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.4-test.1/pc-hardware-workbench-v2.9.4-test.1-installer.zip)
 
-1. 校验并解压 `pc-hardware-workbench-v2.9.3-test.2-installer.zip`。
+1. 校验并解压 `pc-hardware-workbench-v2.9.4-test.1-installer.zip`。
 2. 双击 `Install-PC-Hardware-Workbench.cmd`。
 3. 重启 Codex，或新建一个对话。
 4. 调用 `$pc-hardware-workbench`。
@@ -65,8 +64,8 @@ PCHW 是一个 Agent Skill，不是独立聊天机器人。Agent 负责对话与
 
 当前公开面板测试包是 **SkillDock `0.1.0-rc.7`**。其用户包内嵌的是基于
 PCHW `2.9.3-test.1` 的 `2.9.3` 发布子集，并不包含最新的
-`2.9.3-test.2`。它按 `pchw-source-hosted` contract `1.0`、UI schema `1.2`、
-事件 schema `1.0` 和所需能力与 `2.9.3-test.2` 做兼容校验，但这两个渠道的
+`2.9.4-test.1`。它按 `pchw-source-hosted` contract `1.0`、UI schema `1.2`、
+事件 schema `1.0` 和所需能力与 `2.9.4-test.1` 做兼容校验，但这两个渠道的
 跨包组合尚未完成同一发行包级别的人工签收。
 
 1. 已安装 Codex Desktop 的用户下载上面的 `win-x64-user.zip`。
@@ -76,14 +75,14 @@ PCHW `2.9.3-test.1` 的 `2.9.3` 发布子集，并不包含最新的
 
 SkillDock 不是另一个 Agent，也不替代 Codex。面板只承诺当前 Codex 用户对话；DSH
 和其他宿主继续使用无面板的 PCHW Skill。安装 rc.7 用户包时会备份并替换已有的
-PCHW Skill；如果需要保留 `2.9.3-test.2`，应先安装独立的 `test.2` Skill，再在
+PCHW Skill；如果需要保留 `2.9.4-test.1`，应先安装独立的 `test.1` Skill，再在
 高级选项中使用 Runtime-only，不运行整合用户包。
 
 ### 3. PCHW Portable
 
-[下载 PCHW Portable](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.3-test.2/pc-hardware-portable-v2.9.3-test.2.zip)
+[下载 PCHW Portable](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.4-test.1/pc-hardware-portable-v2.9.4-test.1.zip)
 
-1. 校验并解压 `pc-hardware-portable-v2.9.3-test.2.zip`。
+1. 校验并解压 `pc-hardware-portable-v2.9.4-test.1.zip`。
 2. 双击 `开始使用.cmd`。
 3. 从菜单选择配置读取、排障、遥测、PresentMon 或手动调校。
 
@@ -128,11 +127,11 @@ SkillDock 面板。
 
 ## 当前发布状态
 
-- PCHW：[`2.9.3-test.2`](https://github.com/Feng23-feng/pc-hardware-workbench/releases/tag/v2.9.3-test.2)，
+- PCHW：[`2.9.4-test.1`](https://github.com/Feng23-feng/pc-hardware-workbench/releases/tag/v2.9.4-test.1)，
   公开 Pre-release；没有正式稳定版。
 - SkillDock：[`v0.1.0-rc.7`](https://github.com/Feng23-feng/pc-hardware-workbench/releases/tag/v0.1.0-rc.7)，
   用户包内含基于 PCHW `2.9.3-test.1` 的 `2.9.3` 发布子集；没有更新版可引用。
-- SkillDock rc.7 与 PCHW `2.9.3-test.2` 按契约兼容，但 Skill-only +
+- SkillDock rc.7 与 PCHW `2.9.4-test.1` 按契约兼容，但 Skill-only +
   Runtime-only 跨包组合仍为 PENDING，不等同于已完成同一发行包人工签收。
 - 两个渠道使用独立版本线，不兼容的面板版本会安全拒绝加载。
 - `BroadDistributionApproved: false`。
@@ -154,14 +153,14 @@ SkillDock 面板。
 
 ### DeepSeek Harness
 
-[下载 DSH 适配包](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.3-test.2/pc-hardware-workbench-deepseek-harness-v2.9.3-test.2.zip)
+[下载 DSH 适配包](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.4-test.1/pc-hardware-workbench-deepseek-harness-v2.9.4-test.1.zip)
 
-包内含 PCHW 2.9.3 Skill 与 DSH 适配文件。DSH 支持配置、排障、采集和 CSV 分析，
+包内含 PCHW 2.9.4 Skill 与 DSH 适配文件。DSH 支持配置、排障、采集和 CSV 分析，
 但不提供本版 SkillDock 面板。
 
 ### 手动安装
 
-[下载手动安装包](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.3-test.2/pc-hardware-workbench-v2.9.3-test.2-manual.zip)
+[下载手动安装包](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.4-test.1/pc-hardware-workbench-v2.9.4-test.1-manual.zip)
 
 适合需要自行检查目录内容或已有安装脚本的高级用户。不要在同一宿主扫描目录中保留
 多个包含 `SKILL.md` 的 PCHW 版本。
@@ -173,7 +172,7 @@ SkillDock 面板。
 仅用于已经安装兼容 PCHW Skill、但缺少 SkillDock 应用和 Node 的情况。rc.7 对
 PCHW `2.8.0` 提供 legacy 桥；后续版本必须声明兼容的
 `surface_contracts["pchw-source-hosted"]`，满足最低版本与能力要求，并在 UI/事件
-schema 不匹配时安全拒绝。它可用于保留现有 PCHW `2.9.3-test.2`、只补面板运行时的
+schema 不匹配时安全拒绝。它可用于保留现有 PCHW `2.9.4-test.1`、只补面板运行时的
 高级组合，但该组合仍为 PENDING。
 
 ### 支持矩阵

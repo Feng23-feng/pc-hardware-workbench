@@ -59,8 +59,8 @@ if ($errors.Count -eq 0) {
         $version = $match.Groups[1].Value
     }
     $candidateVersion = "$version-test.1"
-    $publishedVersion = "2.9.3"
-    $publishedTag = "$publishedVersion-test.2"
+    $publishedVersion = "2.9.4"
+    $publishedTag = "$publishedVersion-test.1"
 
     $readmeText = Get-Content -Raw -LiteralPath $readmeFile -Encoding UTF8
     $readmeVersionPattern = '\u5f53\u524d\u6e90\u7801\u7248\u672c\u4e3a \*\*' + [regex]::Escape($version) + '[^*]*\*\*'

@@ -608,12 +608,12 @@ async function testHomeViewport(siteUrl, name, width, height) {
       candidateStatus.state === "当前公开测试版" &&
       candidateStatus.title === "选择安装方式" &&
       candidateStatus.lead.includes("主要使用场景") &&
-      candidateStatus.lead.includes("2.9.3-test.2") &&
+      candidateStatus.lead.includes(expectedSkillRelease) &&
       candidateStatus.lead.includes("2.9.3-test.1") &&
       candidateStatus.primary.length === 3 &&
-      candidateStatus.primary[0].href.includes("pc-hardware-workbench-v2.9.3-test.2-installer.zip") &&
+      candidateStatus.primary[0].href.includes(`pc-hardware-workbench-v${expectedSkillRelease}-installer.zip`) &&
       candidateStatus.primary[1].href.includes("SkillDock-PCHW-0.1.0-rc.7-win-x64-user.zip") &&
-      candidateStatus.primary[2].href.includes("pc-hardware-portable-v2.9.3-test.2.zip") &&
+      candidateStatus.primary[2].href.includes(`pc-hardware-portable-v${expectedSkillRelease}.zip`) &&
       candidateStatus.primary.every(link => link.title && link.copy) &&
       candidateStatus.previewLoaded &&
       candidateStatus.previewDisplay === "none" &&
@@ -925,7 +925,7 @@ async function testHomeViewport(siteUrl, name, width, height) {
       !publicMap.prototypeTrack &&
       !publicMap.convergence &&
       publicMap.coreCodes.includes("WB-09") &&
-      publicMap.integrationTitle.includes("2.9.3-test.2 公开测试版") &&
+      publicMap.integrationTitle.includes(`${expectedSkillRelease} 公开测试版`) &&
       publicMap.archiveSeries.some(label => label.includes("GPU 自动候选整合史 / 3.x")),
       `${prefix}public map still exposes the retired prototype as a parallel product (${JSON.stringify(publicMap)}).`
     );

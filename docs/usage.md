@@ -1,12 +1,12 @@
 # 使用方式
 
-当前 PCHW 公开测试版为 `2.9.3-test.2`，目前没有正式版。本文只描述当前测试包中
+当前 PCHW 公开测试版为 `2.9.4-test.1`，目前没有正式版。本文只描述当前测试包中
 实际存在的用户路径。
 
 ## 选择入口
 
-当前公开版本为 PCHW `2.9.3-test.2` 和 SkillDock `0.1.0-rc.7`。rc.7 用户包内含
-基于 PCHW `2.9.3-test.1` 的发布子集，按契约兼容 `test.2`，但跨包组合仍为
+当前公开版本为 PCHW `2.9.4-test.1` 和 SkillDock `0.1.0-rc.7`。rc.7 用户包内含
+基于 PCHW `2.9.3-test.1` 的发布子集，按契约兼容 `test.1`，但跨包组合仍为
 PENDING。先按主要使用场景选择：
 
 - **PCHW Skill（Codex / DSH / 其他 Agent 通用，无面板）。** 只需要聊天、采集和
@@ -19,14 +19,14 @@ PENDING。先按主要使用场景选择：
 
 高级选项包括 DeepSeek Harness 适配包、手动安装包和 SkillDock Runtime-only。
 Runtime-only 只适合已经安装兼容 PCHW Skill、但缺少 SkillDock 应用和 Node 的
-用户。若要保留 PCHW `2.9.3-test.2` 并只补 rc.7 面板 Runtime，使用 Runtime-only；
+用户。若要保留 PCHW `2.9.4-test.1` 并只补 rc.7 面板 Runtime，使用 Runtime-only；
 该跨包组合尚未完成独立人工签收。
 
 按实际使用的宿主选择包；同一个宿主的 Skill 扫描目录只保留一个活动版本。
 
 ## 在 PCHW Portable 中使用
 
-校验并解压 `pc-hardware-portable-v2.9.3-test.2.zip` 后，双击 `开始使用.cmd`，再按
+校验并解压 `pc-hardware-portable-v2.9.4-test.1.zip` 后，双击 `开始使用.cmd`，再按
 菜单选择配置读取、排障、遥测分析、PresentMon 或手动调校。它不依赖 Agent、
 API、网络、安装程序或管理员权限，也不提供 SkillDock 面板。
 

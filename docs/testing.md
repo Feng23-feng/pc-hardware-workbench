@@ -226,16 +226,68 @@ powershell -NoProfile -ExecutionPolicy Bypass `
 - Portable 自检通过；
 - 包同步检查通过；
 - 版本号在 `SKILL.md`、变更记录和构建产物中一致；
+- `docs/releases/<release-name>.md` 已从本地候选状态更新为当前中文 Release 正文，
+  并包含版本介绍、本版重点、下载文件、已验证范围和已知限制；
+- 根目录 `TEST-REPORT.md` 对应当前发行版本，包含自动化验收结果、已验证范围、
+  未验证项目、已知问题和测试环境及限制，并真实列出 PASS、PENDING 和 SKIP；
+- `release-assets/<release-name>` 恰好包含 4 个 ZIP、统一 `SHA256SUMS.txt` 和
+  `TEST-REPORT.md`，没有旧构建残留或内部验收文件；
+- `SHA256SUMS.txt` 覆盖四个最终 ZIP，且逐项回算一致；
 - 真实设备测试作为显式 opt-in 项单独记录；
 - 不宣称尚未完成的人工验收或广泛发布状态。
+
+## Release 附件标准
+
+从本规范生效后的下一个版本起，PCHW 的公开 Release 固定使用以下六项手动上传
+附件：
+
+```text
+pc-hardware-workbench-v<release-name>-installer.zip
+pc-hardware-workbench-v<release-name>-manual.zip
+pc-hardware-portable-v<release-name>.zip
+pc-hardware-workbench-deepseek-harness-v<release-name>.zip
+SHA256SUMS.txt
+TEST-REPORT.md
+```
+
+GitHub 自动生成的 Source code (zip) 和 Source code (tar.gz) 保持默认状态。
+不得再为单个渠道上传 `RELEASE-NOTES.txt` 或渠道级 `SHA256SUMS.txt`；不得在
+公开 Assets 中上传 `AUTOMATED-ACCEPTANCE.md`、`KNOWN-ISSUES.md`、临时日志、
+内部审计目录或其他开发材料。
+
+`tools/build-release.ps1` 会继续生成并验证 Installer、Manual、Portable 和
+DeepSeek Harness 四个 ZIP，但只把它们复制到：
+
+```text
+<OutputRoot>\release-assets\<release-name>\
+```
+
+该目录是唯一的公开发布上传来源，构建完成时必须有且只有上述六个文件。构建器
+在成功前会检查：
+
+- 目录中不存在额外的说明、校验或内部验收文件；
+- `SHA256SUMS.txt` 恰好覆盖四个 ZIP；
+- 每个 SHA-256 都从该目录中的最终 ZIP 实际计算并回算；
+- `TEST-REPORT.md` 标明当前 `release-name`；
+- 测试报告包含规定的五个章节、明确的 PASS 结果以及 PASS、PENDING、SKIP 状态；
+- 中文 Release 正文来自 `docs/releases/<release-name>.md`，并包含规定章节。
+
+自动检查只能证明报告结构和状态标记存在，不能证明验收事实本身。发布者仍需核对
+PASS、PENDING 和 SKIP 与真实测试记录一致，不能把未完成项目写成 PASS。
+
+历史 Release 保持原有附件结构，不为了套用本规范而删除、替换或重新上传旧附件。
 
 ## 构建测试包
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass `
   -File .\tools\build-release.ps1 `
-  -Label test `
+  -Label test.1 `
+  -ReleaseBodyPath .\docs\releases\<release-name>.md `
+  -TestReportPath .\TEST-REPORT.md `
   -ValidatorPath "C:\Users\<user>\Documents\Codex\tools\skill-creator-validator\validate-skill.ps1"
 ```
 
-构建器只读取 Git 跟踪文件，并生成 Codex、DeepSeek Harness 和 Portable 三种包。
+构建器只读取 Git 跟踪文件，生成并验证四个渠道包，然后在
+`release-assets\<release-name>` 中生成唯一的六文件公开发布集。发布时只上传该
+目录内的文件，不从 `outputs`、审计目录或其他暂存目录手工挑选附件。

@@ -8,6 +8,10 @@ param(
 
     [string]$ValidatorPath,
 
+    [string]$TestReportPath,
+
+    [string]$ReleaseBodyPath,
+
     [string]$HumanAcceptanceStatus = "PENDING"
 )
 
@@ -68,6 +72,127 @@ function Write-Manifest {
     [IO.File]::WriteAllLines($Path, $lines, $utf8NoBom)
 }
 
+function Resolve-ReleaseInputPath {
+    param(
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter(Mandatory = $true)][string]$DisplayName
+    )
+    $candidate = if ([IO.Path]::IsPathRooted($Path)) {
+        $Path
+    }
+    else {
+        Join-Path $RepositoryRoot $Path
+    }
+    if (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) {
+        Stop-WithBuildError "$DisplayName was not found: $candidate"
+    }
+    return (Resolve-Path -LiteralPath $candidate).Path
+}
+
+function Assert-MarkdownSections {
+    param(
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter(Mandatory = $true)][string]$DisplayName,
+        [Parameter(Mandatory = $true)][object[]]$Sections
+    )
+    $text = Get-Content -Raw -LiteralPath $Path -Encoding UTF8
+    foreach ($section in $Sections) {
+        if ($text -notmatch $section.Pattern) {
+            Stop-WithBuildError "$DisplayName is missing required section: $($section.Name) ($Path)"
+        }
+    }
+    return $text
+}
+
+function Write-PublicChecksums {
+    param(
+        [Parameter(Mandatory = $true)][string]$Root,
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter(Mandatory = $true)][string[]]$FileNames
+    )
+    $lines = New-Object System.Collections.Generic.List[string]
+    foreach ($fileName in $FileNames) {
+        $filePath = Join-Path $Root $fileName
+        if (-not (Test-Path -LiteralPath $filePath -PathType Leaf)) {
+            Stop-WithBuildError "Public ZIP is missing before checksum generation: $fileName"
+        }
+        $hash = (Get-FileHash -LiteralPath $filePath -Algorithm SHA256).Hash
+        $lines.Add("$hash  $fileName") | Out-Null
+    }
+    [IO.File]::WriteAllLines($Path, $lines, $utf8NoBom)
+}
+
+function Assert-PublicAssetSet {
+    param(
+        [Parameter(Mandatory = $true)][string]$Root,
+        [Parameter(Mandatory = $true)][string[]]$ExpectedFileNames
+    )
+    if (-not (Test-Path -LiteralPath $Root -PathType Container)) {
+        Stop-WithBuildError "Public release asset directory is missing: $Root"
+    }
+    $unexpectedDirectories = @(
+        Get-ChildItem -LiteralPath $Root -Force | Where-Object PSIsContainer
+    )
+    if ($unexpectedDirectories.Count -gt 0) {
+        Stop-WithBuildError "Public release asset directory contains an unexpected subdirectory: $($unexpectedDirectories[0].Name)"
+    }
+    $actualFileNames = @(
+        Get-ChildItem -LiteralPath $Root -File -Force |
+            ForEach-Object Name |
+            Sort-Object
+    )
+    $sortedExpectedNames = @($ExpectedFileNames | Sort-Object)
+    $difference = @(Compare-Object -ReferenceObject $sortedExpectedNames -DifferenceObject $actualFileNames)
+    if ($difference.Count -gt 0) {
+        $details = ($difference | ForEach-Object {
+            "$($_.SideIndicator) $($_.InputObject)"
+        }) -join ", "
+        Stop-WithBuildError "Public release asset set does not match the six-file allowlist: $details"
+    }
+}
+
+function Assert-PublicChecksums {
+    param(
+        [Parameter(Mandatory = $true)][string]$Root,
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter(Mandatory = $true)][string[]]$ExpectedZipNames
+    )
+    $lines = @(
+        Get-Content -LiteralPath $Path -Encoding UTF8 |
+            Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+    )
+    if ($lines.Count -ne $ExpectedZipNames.Count) {
+        Stop-WithBuildError "SHA256SUMS.txt must contain exactly $($ExpectedZipNames.Count) ZIP entries."
+    }
+    $seenNames = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+    foreach ($line in $lines) {
+        if ($line -notmatch '^([0-9A-Fa-f]{64})  ([^\\/]+\.zip)$') {
+            Stop-WithBuildError "SHA256SUMS.txt contains an invalid line: $line"
+        }
+        $expectedHash = $matches[1].ToUpperInvariant()
+        $fileName = $matches[2]
+        if (-not $seenNames.Add($fileName)) {
+            Stop-WithBuildError "SHA256SUMS.txt contains a duplicate ZIP entry: $fileName"
+        }
+        if ($ExpectedZipNames -notcontains $fileName) {
+            Stop-WithBuildError "SHA256SUMS.txt contains an unexpected ZIP entry: $fileName"
+        }
+        $zipPath = Join-Path $Root $fileName
+        if (-not (Test-Path -LiteralPath $zipPath -PathType Leaf)) {
+            Stop-WithBuildError "SHA256SUMS.txt references a missing ZIP: $fileName"
+        }
+        $actualHash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash
+        if ($actualHash -ne $expectedHash) {
+            Stop-WithBuildError "SHA256 verification failed for $fileName"
+        }
+    }
+    foreach ($expectedZipName in $ExpectedZipNames) {
+        if (-not $seenNames.Contains($expectedZipName)) {
+            Stop-WithBuildError "SHA256SUMS.txt does not cover required ZIP: $expectedZipName"
+        }
+    }
+}
+
 $skillRoot = (Resolve-Path -LiteralPath (Join-Path $RepositoryRoot "skill\pc-hardware-workbench")).Path
 $portableRoot = (Resolve-Path -LiteralPath (Join-Path $RepositoryRoot "portable")).Path
 $skillText = Get-Content -Raw -LiteralPath (Join-Path $skillRoot "SKILL.md") -Encoding UTF8
@@ -93,10 +218,65 @@ if ($gitStatus.Count -gt 0) {
     Stop-WithBuildError "Working tree is not clean. Commit intended source changes before building a release package."
 }
 
+if ([string]::IsNullOrWhiteSpace($TestReportPath)) {
+    $TestReportPath = Join-Path $RepositoryRoot "TEST-REPORT.md"
+}
+if ([string]::IsNullOrWhiteSpace($ReleaseBodyPath)) {
+    $ReleaseBodyPath = Join-Path $RepositoryRoot "docs\releases\$releaseName.md"
+}
+$TestReportPath = Resolve-ReleaseInputPath -Path $TestReportPath -DisplayName "Test report"
+$ReleaseBodyPath = Resolve-ReleaseInputPath -Path $ReleaseBodyPath -DisplayName "Release body"
+
+$releaseBodyText = Assert-MarkdownSections `
+    -Path $ReleaseBodyPath `
+    -DisplayName "Release body" `
+    -Sections @(
+        @{ Name = "version title"; Pattern = '(?m)^# PC Hardware Workbench ' + [regex]::Escape($releaseName) + '\s*$' },
+        @{ Name = "release highlights"; Pattern = '(?m)^## \u672C\u7248\u91CD\u70B9\s*$' },
+        @{ Name = "downloads"; Pattern = '(?m)^## \u4E0B\u8F7D\u6587\u4EF6\s*$' },
+        @{ Name = "verified scope"; Pattern = '(?m)^## \u5DF2\u9A8C\u8BC1\u8303\u56F4\s*$' },
+        @{ Name = "known limitations"; Pattern = '(?m)^## (\u5DF2\u77E5\u9650\u5236|\u5DF2\u77E5\u95EE\u9898)\s*$' }
+    )
+if ($releaseBodyText -notmatch '[\u4e00-\u9fff]') {
+    Stop-WithBuildError "Release body must use Chinese as its primary language: $ReleaseBodyPath"
+}
+
+$testReportText = Assert-MarkdownSections `
+    -Path $TestReportPath `
+    -DisplayName "Test report" `
+    -Sections @(
+        @{ Name = "automated acceptance results"; Pattern = '(?m)^## \u81EA\u52A8\u5316\u9A8C\u6536\u7ED3\u679C\s*$' },
+        @{ Name = "verified scope"; Pattern = '(?m)^## \u5DF2\u9A8C\u8BC1\u8303\u56F4\s*$' },
+        @{ Name = "pending validation"; Pattern = '(?m)^## \u672A\u9A8C\u8BC1\u9879\u76EE\s*$' },
+        @{ Name = "known issues"; Pattern = '(?m)^## \u5DF2\u77E5\u95EE\u9898\s*$' },
+        @{ Name = "test environment and limits"; Pattern = '(?m)^## \u6D4B\u8BD5\u73AF\u5883\u53CA\u9650\u5236\s*$' }
+    )
+if ($testReportText -notmatch [regex]::Escape($releaseName)) {
+    Stop-WithBuildError "Test report does not identify current release $releaseName : $TestReportPath"
+}
+if ($testReportText -notmatch '(?im)^\s*(Result|\u7ED3\u679C)\s*[:\uFF1A]\s*PASS\s*$') {
+    Stop-WithBuildError "Test report does not contain an explicit PASS result: $TestReportPath"
+}
+foreach ($status in @("PASS", "PENDING", "SKIP")) {
+    if ($testReportText -notmatch "(?i)\b$status\b") {
+        Stop-WithBuildError "Test report is missing required status $status : $TestReportPath"
+    }
+}
+
 $skillReleaseRoot = Join-Path (Join-Path $OutputRoot "pc-hardware-workbench") $releaseName
 $portableReleaseRoot = Join-Path (Join-Path $OutputRoot "pc-hardware-portable") $releaseName
 $dshReleaseRoot = Join-Path (Join-Path $OutputRoot "deepseek-harness-adapter") $releaseName
-foreach ($path in @($skillReleaseRoot, $portableReleaseRoot, $dshReleaseRoot)) {
+$publicAssetsParent = Join-Path $OutputRoot "release-assets"
+$publicAssetsRoot = Join-Path $publicAssetsParent $releaseName
+if (Test-Path -LiteralPath $publicAssetsParent -PathType Container) {
+    $staleStagingDirectories = @(
+        Get-ChildItem -LiteralPath $publicAssetsParent -Directory -Force -Filter ".staging-$releaseName-*"
+    )
+    if ($staleStagingDirectories.Count -gt 0) {
+        Stop-WithBuildError "Stale public-asset staging directory exists and must be inspected before rebuilding: $($staleStagingDirectories[0].FullName)"
+    }
+}
+foreach ($path in @($skillReleaseRoot, $portableReleaseRoot, $dshReleaseRoot, $publicAssetsRoot)) {
     if (Test-Path -LiteralPath $path) {
         Stop-WithBuildError "Release target already exists and will not be overwritten: $path"
     }
@@ -294,128 +474,6 @@ Compress-Archive -LiteralPath $manualSkillFolder -DestinationPath $manualSkillZi
 Compress-Archive -LiteralPath $portableBundleFolder -DestinationPath $portableZip -CompressionLevel Optimal
 Compress-Archive -LiteralPath $dshBundleFolder -DestinationPath $dshZip -CompressionLevel Optimal
 
-$skillNotesName = "pc-hardware-workbench-v$releaseName-RELEASE-NOTES.txt"
-$portableNotesName = "pc-hardware-portable-v$releaseName-RELEASE-NOTES.txt"
-$dshNotesName = "pc-hardware-workbench-deepseek-harness-v$releaseName-RELEASE-NOTES.txt"
-$skillNotesPath = Join-Path $skillReleaseRoot $skillNotesName
-$portableNotesPath = Join-Path $portableReleaseRoot $portableNotesName
-$dshNotesPath = Join-Path $dshReleaseRoot $dshNotesName
-$skillNotes = @"
-PC Hardware Workbench / Codex share $releaseName
-
-Artifact
-- $skillZipName (double-click installer package)
-- $manualSkillZipName (manual extraction package)
-- Size: $((Get-Item -LiteralPath $skillZip).Length) bytes
-- SHA256: $((Get-FileHash -LiteralPath $skillZip -Algorithm SHA256).Hash)
-- Manual ZIP SHA256: $((Get-FileHash -LiteralPath $manualSkillZip -Algorithm SHA256).Hash)
-- Skill: $version, $($skillFiles.Count) tracked files
-- Git commit: $gitCommit
-
-Included
-- deterministic local evidence CLI (`pcwb.ps1`) with fixed JSON, status/exit
-  mapping, UTF-8 child-process isolation, and hash-linked artifacts;
-- evidence-only FirstPass / GpuTuning / CpuTuning chart packs and a separate
-  tuning-conclusion renderer;
-- ordered memory-clock overviews and exact-device/tool VRAM crosswalk profiles
-  with provisional fail-closed handling;
-- evidence-gated troubleshooting with deterministic GPU starting candidates;
-- user-claim verification that distinguishes measured, user-confirmed, historical,
-  estimated, conflicting, and unverifiable values;
-- read-only PresentMon CSV frame-time analysis with low-FPS and spike metrics;
-- dependency-free CSV SVG overviews and timed-plan Gantt charts;
-- normalized telemetry pipeline and chart renderer;
-- hardware cases and static offline HTML reports;
-- RAG evidence cards with source registry, expiry, and conflicts;
-- explicit-consent read-only LHM adapter;
-- visual evidence rules;
-- Skill Doctor.
-- Chinese and English entry, installation, and privacy-safety documentation.
-
-Validation
-- full non-live Skill suite passed before packaging;
-- official Skill validator passed before packaging;
-- packaged Skill tree is checked against the repository after extraction.
-
-Release status
-- Test candidate
-- Human acceptance: $HumanAcceptanceStatus
-- Approved for broad distribution: NO
-- HardwareWrite: none
-"@
-$portableNotes = @"
-PC Hardware Portable / $releaseName
-
-Artifact
-- $portableZipName
-- Size: $((Get-Item -LiteralPath $portableZip).Length) bytes
-- SHA256: $((Get-FileHash -LiteralPath $portableZip -Algorithm SHA256).Hash)
-- Product banner: $version
-- Git commit: $gitCommit
-
-Validation
-- package contains Git-tracked portable files only;
-- extracted package self-test is run by the build script;
-- no local reports, CSV, evidence caches, screenshots, or output folders included.
-
-Release status
-- Test candidate
-- Human acceptance: $HumanAcceptanceStatus
-- Approved for broad distribution: NO
-- HardwareWrite: none
-"@
-$dshNotes = @"
-PC Hardware Workbench / DeepSeek Harness $releaseName
-
-Artifact
-- $dshZipName
-- Size: $((Get-Item -LiteralPath $dshZip).Length) bytes
-- SHA256: $((Get-FileHash -LiteralPath $dshZip -Algorithm SHA256).Hash)
-- Skill: $version, $($dshSkillFiles.Count) tracked files
-- Adapter files: $($adapterFiles.Count)
-- Git commit: $gitCommit
-
-Included
-- AGENTS.md and DEEPSEEK.md adapter entries;
-- deterministic evidence-only chart packs and strict VRAM profile gates;
-- complete Skill tree with claim verification, PresentMon frame-time analysis,
-  CSV/Gantt SVG views, deterministic GPU candidates, telemetry, cases, RAG, LHM,
-  visual evidence, and Doctor;
-- no local hardware reports, telemetry, images, caches, or secrets.
-
-Validation
-- packaged Skill tree is checked against the repository after extraction;
-- official Skill validator is run on the packaged tree.
-
-Release status
-- Test candidate
-- Human acceptance: $HumanAcceptanceStatus
-- Approved for broad distribution: NO
-- HardwareWrite: none
-"@
-[IO.File]::WriteAllText($skillNotesPath, $skillNotes, $utf8NoBom)
-[IO.File]::WriteAllText($portableNotesPath, $portableNotes, $utf8NoBom)
-[IO.File]::WriteAllText($dshNotesPath, $dshNotes, $utf8NoBom)
-
-$skillSums = New-Object System.Collections.Generic.List[string]
-foreach ($artifact in @($skillZip, $manualSkillZip, $skillNotesPath)) {
-    $skillSums.Add("$((Get-FileHash -LiteralPath $artifact -Algorithm SHA256).Hash)  $([IO.Path]::GetFileName($artifact))") | Out-Null
-}
-$portableSums = New-Object System.Collections.Generic.List[string]
-foreach ($artifact in @($portableZip, $portableNotesPath)) {
-    $portableSums.Add("$((Get-FileHash -LiteralPath $artifact -Algorithm SHA256).Hash)  $([IO.Path]::GetFileName($artifact))") | Out-Null
-}
-$dshSums = New-Object System.Collections.Generic.List[string]
-foreach ($artifact in @($dshZip, $dshNotesPath)) {
-    $dshSums.Add("$((Get-FileHash -LiteralPath $artifact -Algorithm SHA256).Hash)  $([IO.Path]::GetFileName($artifact))") | Out-Null
-}
-$skillSumsName = "pc-hardware-workbench-v$releaseName-SHA256SUMS.txt"
-$portableSumsName = "pc-hardware-portable-v$releaseName-SHA256SUMS.txt"
-$dshSumsName = "pc-hardware-workbench-deepseek-harness-v$releaseName-SHA256SUMS.txt"
-[IO.File]::WriteAllLines((Join-Path $skillReleaseRoot $skillSumsName), $skillSums, $utf8NoBom)
-[IO.File]::WriteAllLines((Join-Path $portableReleaseRoot $portableSumsName), $portableSums, $utf8NoBom)
-[IO.File]::WriteAllLines((Join-Path $dshReleaseRoot $dshSumsName), $dshSums, $utf8NoBom)
-
 $verifyRoot = Join-Path ([IO.Path]::GetTempPath()) "pcwb-release-verify-$([guid]::NewGuid().ToString('N'))"
 New-Item -ItemType Directory -Path $verifyRoot -Force | Out-Null
 try {
@@ -491,6 +549,53 @@ finally {
     }
 }
 
+$publicZipNames = @($skillZipName, $manualSkillZipName, $portableZipName, $dshZipName)
+$publicZipSources = @($skillZip, $manualSkillZip, $portableZip, $dshZip)
+$publicAssetFileNames = @($publicZipNames + @("SHA256SUMS.txt", "TEST-REPORT.md"))
+$stagingRoot = Join-Path $publicAssetsParent (".staging-$releaseName-$([guid]::NewGuid().ToString('N'))")
+New-Item -ItemType Directory -Path $stagingRoot -Force | Out-Null
+try {
+    for ($index = 0; $index -lt $publicZipSources.Count; $index++) {
+        $sourceHash = (Get-FileHash -LiteralPath $publicZipSources[$index] -Algorithm SHA256).Hash
+        Copy-Item -LiteralPath $publicZipSources[$index] -Destination (Join-Path $stagingRoot $publicZipNames[$index])
+        $copiedHash = (Get-FileHash -LiteralPath (Join-Path $stagingRoot $publicZipNames[$index]) -Algorithm SHA256).Hash
+        if ($copiedHash -ne $sourceHash) {
+            Stop-WithBuildError "Public ZIP copy changed bytes: $($publicZipNames[$index])"
+        }
+    }
+    $testReportHash = (Get-FileHash -LiteralPath $TestReportPath -Algorithm SHA256).Hash
+    Copy-Item -LiteralPath $TestReportPath -Destination (Join-Path $stagingRoot "TEST-REPORT.md")
+    $stagedTestReportHash = (Get-FileHash -LiteralPath (Join-Path $stagingRoot "TEST-REPORT.md") -Algorithm SHA256).Hash
+    if ($stagedTestReportHash -ne $testReportHash) {
+        Stop-WithBuildError "Public TEST-REPORT.md copy changed bytes."
+    }
+    Write-PublicChecksums `
+        -Root $stagingRoot `
+        -Path (Join-Path $stagingRoot "SHA256SUMS.txt") `
+        -FileNames $publicZipNames
+    Assert-PublicAssetSet -Root $stagingRoot -ExpectedFileNames $publicAssetFileNames
+    Assert-PublicChecksums `
+        -Root $stagingRoot `
+        -Path (Join-Path $stagingRoot "SHA256SUMS.txt") `
+        -ExpectedZipNames $publicZipNames
+    Move-Item -LiteralPath $stagingRoot -Destination $publicAssetsRoot
+}
+finally {
+    if (Test-Path -LiteralPath $stagingRoot) {
+        $resolvedOutput = [IO.Path]::GetFullPath($OutputRoot).TrimEnd('\') + '\'
+        $resolvedStaging = [IO.Path]::GetFullPath($stagingRoot)
+        if (-not $resolvedStaging.StartsWith($resolvedOutput, [StringComparison]::OrdinalIgnoreCase)) {
+            throw "Refusing to remove staging directory outside OutputRoot: $resolvedStaging"
+        }
+        Remove-Item -LiteralPath $stagingRoot -Recurse -Force
+    }
+}
+Assert-PublicAssetSet -Root $publicAssetsRoot -ExpectedFileNames $publicAssetFileNames
+Assert-PublicChecksums `
+    -Root $publicAssetsRoot `
+    -Path (Join-Path $publicAssetsRoot "SHA256SUMS.txt") `
+    -ExpectedZipNames $publicZipNames
+
 $skillCurrent = @"
 Current PC Hardware Workbench release: $releaseName
 
@@ -534,6 +639,9 @@ Approved for broad distribution: NO
 [IO.File]::WriteAllText((Join-Path (Join-Path $OutputRoot "deepseek-harness-adapter") "CURRENT.txt"), $dshCurrent, $utf8NoBom)
 
 Write-Host "Release build: PASS ($releaseName)" -ForegroundColor Green
+Write-Host "Release body source: $ReleaseBodyPath"
+Write-Host "Test report source: $TestReportPath"
+Write-Host "Public upload assets: $publicAssetsRoot"
 Write-Host "Skill ZIP: $skillZip"
 Write-Host "Portable ZIP: $portableZip"
 Write-Host "DSH ZIP: $dshZip"
