@@ -1,5 +1,21 @@
 # 电脑硬件工作台版本记录
 
+## 2.9.3-test.3 — 2026-11-30（本地 Beta 候选，未发布）
+
+- 冻结 Token Efficiency C 收尾候选：稳定术语直答、完整 HWiNFO/PresentMon
+  结果复用、目标指标异常回看、Hardware Case Resume、SkillDock 上下文预检和
+  完整门禁直通；
+- 新增已给 GPU 候选但恢复门禁缺失的反向测试：必须阻断个性化调校，只请求保存
+  配置和可信恢复路径，不得输出可执行候选卡或进入紧凑路径；
+- hwinfo partial/warning、PresentMon `review`、缺失目标、冲突和失败仍必须
+  定向回看源数据，不因 Token 优化跳过必要证据；
+- 两轮调校 Input `+17.2%`、Output `+22.2%`、时间 `+22.2%` 作为非收益事实
+  保留；GPU 新候选 T04b 时间 `+62.4%`，T04c 仅单样本改善且不作为稳定收益；
+- 区分模型 Input/Output/Reasoning Tokens 与工具输出字符数；
+- 健康 rc.7 本地启动、附件上传、一次性权限确认和本地分析已通过模型辅助验收；
+  source-agent 视觉写回、独立人工签收和干净 Windows 生命周期继续 PENDING；
+- 该候选尚未推送、打标签或发布，公开下载仍指向 `2.9.3-test.2`。
+
 ## 2.9.3-test.2 — 2026-11-28
 
 - 完成反过度工程化 Phase 1/2：收敛 Runtime 决策职责、允许自然完成、按 section 限制实际采集、CSV 单次权威解析、按需持久化；

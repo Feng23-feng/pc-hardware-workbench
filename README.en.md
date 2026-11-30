@@ -11,6 +11,12 @@ persistent hardware change remains manual.
 The current PCHW public pre-release is **2.9.3-test.2**. There is no stable
 release.
 
+A **2.9.3-test.3** release candidate is frozen locally for the next beta review,
+but it has not been pushed, tagged, or published. The public download links
+below still point to `2.9.3-test.2`. See the
+[2.9.3-test.3 candidate notes](docs/releases/2.9.3-test.3.md),
+[known issues](KNOWN-ISSUES.md), and [test report](TEST-REPORT.md).
+
 [Download PCHW Skill](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.3-test.2/pc-hardware-workbench-v2.9.3-test.2-installer.zip) ·
 [Download SkillDock panel](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.7/SkillDock-PCHW-0.1.0-rc.7-win-x64-user.zip) ·
 [Download Portable](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.3-test.2/pc-hardware-portable-v2.9.3-test.2.zip) ·
@@ -158,9 +164,12 @@ Read [Privacy and safety boundaries](docs/en/privacy-and-safety.md) for details.
 - `BroadDistributionApproved: false`.
 - `SKIP`: Live LHM Web/WMI reads when no authorized running LibreHardwareMonitor
   environment is available.
-- `PENDING`: real Codex Thread permission allow/deny and recovery, human
-  interaction, clean-Windows install/upgrade/repair/uninstall, multi-platform
-  acceptance, and final packaged-byte Edge acceptance.
+- `PASS (model-assisted local acceptance)`: a healthy temporary rc.7 Runtime
+  started, accepted an attachment, recorded a one-time permission decision, and
+  completed local HWiNFO analysis.
+- `PENDING`: SkillDock source-agent visual writeback, independent human
+  sign-off, clean Windows install/upgrade/repair/uninstall, multi-platform, and
+  final packaged-byte Edge acceptance.
 
 Automated tests do not rewrite these items to `PASS`, and they do not establish a
 stable release.

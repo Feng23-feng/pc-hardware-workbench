@@ -9,6 +9,12 @@
 当前版本为 **2.9.3 公开 Pre-release 测试版**（PCHW 资产标签
 `2.9.3-test.2`）。目前没有正式稳定版。
 
+本地已冻结 **2.9.3-test.3** 发布候选供下一轮 Beta
+验收，但尚未推送、打标签或发布；下方公开下载链接仍指向当前
+`2.9.3-test.2`。候选范围和未决项见
+[2.9.3-test.3 候选说明](docs/releases/2.9.3-test.3.md)、
+[已知问题](KNOWN-ISSUES.md)和[测试报告](TEST-REPORT.md)。
+
 [下载 PCHW Skill](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.3-test.2/pc-hardware-workbench-v2.9.3-test.2-installer.zip) ·
 [下载 SkillDock 面板包](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.7/SkillDock-PCHW-0.1.0-rc.7-win-x64-user.zip) ·
 [下载 Portable](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.3-test.2/pc-hardware-portable-v2.9.3-test.2.zip) ·
@@ -133,7 +139,9 @@ SkillDock 面板。
 - `BroadDistributionApproved: false`。
 - `SKIP`：缺少已运行且明确授权的本地 LibreHardwareMonitor 环境时，Live LHM
   Web/WMI 读取跳过。
-- `PENDING`：真实 Codex Thread 权限允许/拒绝与恢复、人工交互、干净 Windows
+- `PASS（模型辅助本地验收）`：健康 rc.7 临时环境的启动、附件上传、一次性权限
+  确认和本地 HWiNFO 分析已实际完成。
+- `PENDING`：SkillDock source-agent 视觉写回、独立人工签收、干净 Windows
   安装升级修复卸载、多平台和最终发行字节的实际 Edge 验收。
 
 这些状态不会被自动测试结果改写为 `PASS`，也不能据此宣称正式稳定版。
