@@ -356,7 +356,7 @@ def main() -> None:
     parser.add_argument(
         "--releases-root",
         type=Path,
-        default=Path(r"C:\Users\28271\Documents\Codex\releases"),
+        default=Path(__file__).resolve().parent.parent.parent / "releases",
     )
     parser.add_argument("--output-markdown", type=Path)
     parser.add_argument("--output-json", type=Path)

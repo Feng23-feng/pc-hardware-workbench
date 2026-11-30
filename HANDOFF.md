@@ -3,9 +3,9 @@
 Last updated: 2026-11-30
 
 Current stage: the V6 website baseline remains deployed and live-verified on
-commit `ad22c29`; the local PCHW Skill quality remediation, including the
-second-round PresentMon and RAG review fixes and regenerated Orrery, is ready as
-an unpublished commit and has not been pushed or deployed
+commit `ad22c29`; the PCHW `2.9.3-test.3` beta candidate is frozen locally for
+release review and has not been pushed, tagged, published, or deployed. The
+public PCHW release remains `2.9.3-test.2`.
 
 **Maintenance rule:** update this file whenever an important implementation,
 review, release, or deployment stage completes. Keep it concise: update status,
@@ -14,10 +14,10 @@ of copying logs or the full conversation.
 
 ## Current objective
 
-Keep the deployed V6 website as the current public baseline while reviewing the
-local PCHW Skill quality remediation. Any later release or behavior change
-requires a new commit, exact-commit CI/Pages verification, and live
-re-validation.
+Keep the deployed V6 website as the current public baseline while awaiting
+explicit approval to publish the frozen PCHW `2.9.3-test.3` beta candidate. Any
+later release or behavior change requires a new commit, exact-commit CI/Pages
+verification, and live re-validation.
 
 The PCHW Skill and website are the mainline. Personal hardware tuning remains a
 secondary workstream and does not block software development.
@@ -26,14 +26,14 @@ secondary workstream and does not block software development.
 
 | Area | State |
 |---|---|
-| Repository | `C:\Users\28271\Documents\Codex\pc-hardware-workbench` |
-| Branch / HEAD | `main` / local quality-remediation commit |
+| Repository | `<repository-root>` |
+| Branch / HEAD | `codex/token-efficiency-c` / frozen local beta candidate |
 | Upstream | `origin/main` / deployed baseline `ad22c29` |
-| PCHW release | `2.9.3-test.2` Pre-release |
+| PCHW release | public `2.9.3-test.2`; local frozen `2.9.3-test.3` candidate |
 | SkillDock release | `0.1.0-rc.7` |
 | Cross-package sign-off | Pending |
 | Formal website baseline | Deployed and live-verified on GitHub Pages |
-| Local quality line | Commit prepared locally; not pushed or deployed |
+| Local quality line | Frozen locally; not pushed, tagged, or deployed |
 | Commit / deployment | `ad22c29`; CI and Pages both successful for the baseline |
 
 The worktree contains pre-existing untracked design and review directories.
@@ -41,10 +41,10 @@ Preserve them. Do not clean, reset, overwrite, or commit unrelated content.
 
 ## Current quality remediation
 
-The implementation basis is
-`C:\Users\28271\Desktop\PCHW_Skill_下一阶段质量改进方案.docx`. The approved
-approach is audit first and then the smallest supported correction, without an
-architecture refactor or a safety-boundary downgrade.
+The implementation basis was the user-supplied PCHW quality-improvement plan.
+The local document path is intentionally omitted. The approved approach is
+audit first and then the smallest supported correction, without an architecture
+refactor or a safety-boundary downgrade.
 
 - Response-shape rules no longer impose fixed paragraph, recommendation, or
   question counts. Concept answers may end without an action; Gantt charts are
@@ -201,7 +201,7 @@ verification are separate states.
 - The source and installed Skill both return `Skill is valid!`.
 - The installed copy was refreshed to 157 matching Skill files, excluding the
   installer-generated `INSTALL-INFO.json`. Rollback backup:
-  `C:\Users\28271\.codex\skill-backups\pc-hardware-workbench\pc-hardware-workbench-20261130-151605`.
+  `%USERPROFILE%\.codex\skill-backups\pc-hardware-workbench\pc-hardware-workbench-20261130-151605`.
 - Portable `-SelfTest` passes without live collection;
   `check-portable-sync.ps1` reports 25 shared scripts synchronized.
 - Orrery build check, evolution-site check, version consistency, `git diff
