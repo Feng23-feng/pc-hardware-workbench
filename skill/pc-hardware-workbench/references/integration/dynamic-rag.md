@@ -6,7 +6,9 @@ new GPUs or CPUs, BIOS/vBIOS behavior, driver regressions, firmware limits,
 motherboard revisions, compatibility lists, recalls, or vendor support scope.
 
 Stable terminology, safety rules, and generic diagnostic procedure remain in the
-Skill references. Do not search merely to restate them.
+Skill references. A stable term covered by the terminology table in
+[explanation-style.md](explanation-style.md) is answered directly without opening
+this workflow. Do not search merely to restate it.
 
 ## Immediate citation
 

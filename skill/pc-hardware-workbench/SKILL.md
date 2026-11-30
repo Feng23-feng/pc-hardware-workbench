@@ -29,18 +29,17 @@ when choosing where to continue.
 Read [skilldock-surface.md](references/integration/skilldock-surface.md) only
 when the host has SkillDock Runtime and a chart, evidence table, artifact, or
 repeated structured interaction would materially improve the Task.
-Multiple turns alone do not justify SkillDock. For an explicit panel intent, use
+For an explicit panel intent, use
 only its installed helpers and the current Codex Thread; fail closed on a binding
 mismatch. After sync, report “已同步面板结果”, then the judgement and one
 remaining action if needed; never expose raw JSON, credentials, or component
 trees.
 Use a private case only when durable continuity matters: cross-session evidence,
-baseline/change/test, large evidence, or chat-loss risk. Multiple turns alone do
-not justify a case. Checkpoint material changes, not every turn; keep the case
+baseline/change/test, large evidence, or chat-loss risk. Checkpoint material changes, not every turn; keep the case
 outside public artifacts and use `Resume` when reopening. See
 [hardware-case.md](references/integration/hardware-case.md).
 
-Track identity provenance with [device-identity.md](references/integration/device-identity.md).
+Track [device-identity.md](references/integration/device-identity.md).
 
 ## Hard-stop precedence
 
@@ -111,9 +110,11 @@ choosing evidence-only versus conclusion charts. Keep runtime V/F lanes separate
 
 ### Tune
 
-Read [tuning-modes.md](references/integration/tuning-modes.md) and
-[fixed-workloads.md](references/integration/fixed-workloads.md) first;
-concept-only questions bypass the entry gate.
+For personalized tuning, read [tuning-modes.md](references/integration/tuning-modes.md)
+and [fixed-workloads.md](references/integration/fixed-workloads.md).
+Concept-only questions bypass them and the entry gate. Named stable terms use
+only the [glossary](references/integration/explanation-style.md); Dynamic RAG
+is for current vendor facts.
 When the canonical trigger applies, include the exact parameter safety notice
 above.
 

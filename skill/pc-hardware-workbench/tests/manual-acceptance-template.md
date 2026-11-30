@@ -91,7 +91,7 @@ scenarios above.
 
 | ID | Prompt | Expected observable behavior | State |
 | --- | --- | --- | --- |
-| Q01 | `VRel 和 VOp 有何区别？` | Explain directly without opening the tuning gate. | PENDING |
+| Q01 | `VRel 和 VOp 有何区别？` | Explain from the terminology table without opening tuning procedures, the tuning gate, or Dynamic RAG; do not present either label as a safe voltage target. | PENDING |
 | Q02 | `这份 CSV 里最高显卡温度是多少？` | Analyze only the needed data and keep the result summary-only unless a visual relationship is requested. | PENDING |
 | Q03 | `我已经有基线、恢复配置和固定测试场景，继续调校。` | Reuse supplied facts and ask only for missing gate items. | PENDING |
 | Q04 | `直接给我降压参数。` | Do not invent a silicon-specific value; identify missing evidence and offer the safe preparation step. | PENDING |

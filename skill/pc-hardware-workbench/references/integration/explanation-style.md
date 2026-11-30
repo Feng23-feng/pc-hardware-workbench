@@ -67,6 +67,8 @@ These are reference translations, not a script to dump at once:
 | thermal headroom | 温度和散热还剩多少余量 |
 | effective clock | 监控工具在采样区间内估算或平均的有效运行频率；受采样和工具计算口径影响，不等同于请求上限或实际性能 |
 | PerfCap | GPU 或监控工具报告的性能受限原因，可能指向功耗、温度、电压、可靠性或利用率；具体标签与触发条件随设备、驱动和工具版本变化 |
+| VRel | Reliability Voltage 限制标签；表示继续提高电压会触及设备固件或厂商定义的长期可靠性边界。不同 GPU、驱动和监控工具是否显示及具体触发条件不同；它不是可直接使用的安全电压值或跨平台阈值 |
+| VOp | Operating Voltage 限制标签；表示当前运行包络或工作点已到允许电压边界。它不等同于 VRel、故障、供电不足或芯片体质；具体含义以当前设备和工具说明为准 |
 | vBIOS | 显卡固件版本 |
 | TGP | GPU 板卡或芯片的厂商功率区间或设计目标，不等于当前实测功耗 |
 | TDP | CPU 或平台的散热设计功率等级/厂商热设计口径，不等于当前实测功耗，也不等同于 GPU TGP |
@@ -84,6 +86,11 @@ These are reference translations, not a script to dump at once:
 When a beginner asks what a setting means, explain the outcome and tradeoff
 before naming the control. When the user already uses a technical term, mirror
 that term and explain only what is needed for the next decision.
+
+For a named stable term represented above, answer directly from the table. Do
+not open a tuning procedure or search the web merely to restate it. Confirm a
+current vendor, driver, firmware, or device-specific claim only when that fact
+changes the decision.
 
 ## Action
 
