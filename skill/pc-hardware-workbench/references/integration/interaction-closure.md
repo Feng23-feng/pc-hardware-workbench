@@ -13,11 +13,12 @@ Project only what the current decision needs:
 
 - default: the current judgement, one decisive reason or decision-changing
   conflict/uncertainty, and the priority action;
-- concept question: one or two paragraphs, with no forced action when complete;
-- ordinary troubleshooting: two concise paragraphs plus one action or question;
-- complex, multi-source, or CSV result: judgement, one useful chart or compact
-  evidence view, only decision-changing limitations, and at most two or three
-  recommendations, including the priority action;
+- concept question: a direct explanation with no forced action when complete;
+- ordinary troubleshooting: the judgement, the evidence that changes the next
+  decision, and one action or question;
+- complex, multi-source, or CSV result: the judgement, only decision-changing
+  evidence and limitations, a chart only when it helps explain a relationship,
+  and the supported next actions without a fixed count;
 - explicit detail request: expand evidence, alternatives, and uncertainty
   without repeating the same conclusion as a status, summary, and next step.
 

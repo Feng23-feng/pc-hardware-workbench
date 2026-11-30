@@ -553,11 +553,14 @@ if ($Action -eq "Add") {
         }
         else {
             $publisherText = $source.Publisher
-            $effectiveTier = $source.Tier
-            if (-not [string]::IsNullOrWhiteSpace($SourceTier)) {
-                if ((Get-TierRank $SourceTier) -gt (Get-TierRank $effectiveTier)) {
-                    $effectiveTier = $SourceTier
-                }
+            $effectiveTier = if ([string]::IsNullOrWhiteSpace($SourceTier)) {
+                "B"
+            }
+            else {
+                $SourceTier
+            }
+            if ((Get-TierRank $effectiveTier) -lt (Get-TierRank $source.Tier)) {
+                Stop-WithInputError "RAG evidence card elevates its registered source tier."
             }
             $use = if ($effectiveTier -eq "A") { "primary" } elseif ($effectiveTier -eq "B") { "supporting" } else { "lead-only" }
         }

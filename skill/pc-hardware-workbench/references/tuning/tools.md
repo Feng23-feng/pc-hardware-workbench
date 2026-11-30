@@ -53,9 +53,11 @@ Use the Sensors-only view for observation and CSV logging. A monitor is not perm
 
 ### HWiNFO (monitoring software) download buttons for novices
 
-The card labels below reflect the official page observed on 2026-10-26. If the
-page changes, preserve the official-source, signature, and no-bundled-installer
-rules instead of forcing stale button text.
+The card labels below reflect the official page observed on 2026-10-26. Use this
+as a troubleshooting reference only after confirming that the current official
+page still matches. If the page changes, follow its current labels and preserve
+the official-source, signature, and no-bundled-installer rules instead of forcing
+stale button text.
 
 When the user asks which of the three choices under the official **Free Download** button to select:
 

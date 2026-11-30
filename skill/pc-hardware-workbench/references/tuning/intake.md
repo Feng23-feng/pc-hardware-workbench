@@ -26,12 +26,14 @@ Unreadable, corrupted, placeholder, or conflicting model text is not a completed
   itself as the thing to establish -- ask how to obtain it, or offer the
   read-only collector. Trigger: a measurement is unavailable. Do not substitute
   the user's description for it.
-- Keep one decision per turn. When several missing gate facts serve the same
-  decision, are independent, and the user can answer them compactly, request up
-  to three together instead of forcing separate turns. Ask a dependent follow-up
-  only after the first answer. Never deliver the five gate items as one
-  questionnaire. When a safety stop leaves one next action, its one-next-step
-  rule is the operative limit.
+- Advance one unresolved decision at a time as the default. When several missing
+  gate facts serve the same decision, are independent, and can be answered
+  compactly, ask them together without an arbitrary count limit. A user may
+  provide several required facts proactively or ask for the complete checklist;
+  accept that information, verify the safety-critical items, and ask only for
+  what is still missing. Do not dump a full questionnaire on a novice who has
+  not requested one. When a safety stop leaves one next action, its one-next-step
+  rule remains the operative limit.
 - Blocking scope: when one required fact is missing,
   block only the step that depends on it; keep unaffected work moving. Trigger:
   a missing fact has a limited dependency. Never stop the whole tuning route.

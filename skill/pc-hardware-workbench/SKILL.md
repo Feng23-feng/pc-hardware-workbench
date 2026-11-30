@@ -192,12 +192,13 @@ stabilize and measure first; evaluate purchase only if the target remains unmet.
 
 ## Response shape
 
-Reply in the user's language and lead with the judgement. Include one priority
-action only when needed. A concept answer is one or two paragraphs and may end
-when complete; troubleshooting uses two paragraphs plus an action; complex
-evidence adds only decision-changing details and two or three recommendations.
-Hide internal fields and translate terms for novices. Timed multi-phase plans use
-one Gantt from telemetry-analysis.md.
+Reply in the user's language and lead with the judgement. Start with the
+shortest complete answer and expand only when the request or evidence needs it.
+Concept answers may end without an action. Troubleshooting normally keeps the
+decisive evidence and next step together. Complex evidence may use as much
+structure as the decision needs, with no fixed recommendation count. Hide
+internal fields and translate terms for novices. Use one Gantt only when
+reliable multi-phase timing itself changes the decision.
 
 ## Maintenance
 

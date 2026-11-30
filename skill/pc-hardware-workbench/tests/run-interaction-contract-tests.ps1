@@ -258,11 +258,15 @@ Assert-Contains $skill '(?is)canonical trigger.*explanation-style\.md' "SKILL.md
 Assert-Contains $phase1ExplanationStyle 'canonical trigger' "Explanation style does not own the canonical safety-notice trigger."
 Assert-Contains $phase1InteractionClosure 'completed answer with no required action' "Interaction closure has no complete-answer end state."
 Assert-Contains $phase1InteractionClosure 'uncertainty remains visible' "Natural completion can hide unresolved evidence or uncertainty."
-Assert-Contains $phase1Triage '(?is)one decision per turn.*independent facts' "Triage still treats one message field as the universal question unit."
-Assert-Contains $phase1Intake '(?is)serve the same\s+decision.*independent.*up\s+to three' "Tuning intake cannot batch independent facts that serve the same decision."
+Assert-Contains $phase1Triage '(?is)one unresolved decision at a time.*independent facts' "Triage does not preserve a user-provided fuller account."
+Assert-Contains $phase1Intake '(?is)ask them together without an arbitrary count limit' "Tuning intake still imposes an arbitrary three-fact question cap."
+Assert-Contains $phase1Intake '(?is)provide several required facts proactively.*complete checklist' "Tuning intake does not accept user-provided gate information."
 Assert-Contains $phase1ClaimVerification '(?is)only\s+when the historical value can change' "Historical confirmation is not scoped to decision-changing cases."
 Assert-Contains $phase1HardwareCase 'multiple turns alone' "Hardware case can be triggered by turn count alone."
 Assert-Contains $phase1DynamicRag 'immediate citation' "Dynamic RAG has no lightweight current-fact path."
+Assert-Contains $phase1DynamicRag 'maximum tier a domain may\s+claim' "Dynamic RAG still treats a registered domain as validating every page."
+Assert-Contains $phase1DynamicRag 'marketing pages, generic landing pages' "Dynamic RAG does not distinguish marketing claims from technical evidence."
+Assert-Contains $phase1DynamicRag '(?is)do not\s+prove that a statement is true' "RAG integrity checks can still be described as truth verification."
 Assert-Contains $phase1SkillDock 'multiple turns alone do not justify' "SkillDock can be suggested merely because a task spans turns."
 Assert-Contains $phase1CollectorWorkflow '(?is)Collect only the fields needed.*-Sections.*omitted sections do not run.*sensitive' "Collector guidance does not enforce scoped probes and Agent-context privacy."
 Assert-NotContains $phase1WorkbenchSurface 'Support `auto`, `chat-first`, and `panel-first`' "An unimplemented surface preference remains in executable guidance."
@@ -282,7 +286,9 @@ Assert-Contains $skill '(?is)When the value would change a safety,\s+tuning, pur
 Assert-Contains $skill 'Just confirmed and\s+unchanged' "Ambiguous historical values can still be promoted without confirmation."
 Assert-Contains $skill 'Never call it\s+measured-current' "User-confirmed current values can be mislabeled as measured."
 Assert-Contains $skill 'claim-verification\.md' "Claim verification route is missing."
-Assert-Contains $skill '(?is)timed multi-phase plans.*Gantt' "Timed plans do not route to the Gantt view."
+Assert-Contains $skill 'no fixed recommendation count' "The main response contract still imposes a recommendation cap."
+Assert-Contains $skill 'expand only when the request or evidence needs it' "The main response contract still requires a fixed response shape."
+Assert-Contains $skill '(?is)one Gantt only when\s+reliable multi-phase timing itself changes the decision' "Conditional Gantt routing is missing."
 Assert-Contains $skill 'Use a private case' "Proactive hardware-case checkpoint rule is missing."
 Assert-Contains $skill 'large evidence, or chat-loss risk' "Large evidence can be read before a restart point is saved."
 Assert-Contains $skill 'checkpoint material changes' "The Skill does not define event-driven case updates."
@@ -426,7 +432,7 @@ Assert-Contains $intake 'five items are known' "The tuning gate does not require
 Assert-Contains $intake 'Guided remediation for a missing gate item' "The guided gate-remediation reference is missing."
 Assert-Contains $intake 'Evidence ownership' "Tuning intake has no evidence-ownership rule."
 Assert-Contains $intake 'Instrument first' "Tuning intake does not prefer instrumented evidence."
-Assert-Contains $intake 'Keep one decision per turn' "Tuning intake can turn the gate into a questionnaire."
+Assert-Contains $intake 'Advance one unresolved decision at a time' "Tuning intake can turn the gate into a questionnaire."
 Assert-Contains $intake 'block only the step that depends on it' "Tuning intake blocks the whole route on one missing user-only item."
 Assert-Contains $intake 'GPU memory question tiers' "GPU memory advice has no tiered interpretation model."
 Assert-Contains $intake 'VRAM type' "GPU memory advice does not require the installed VRAM type."
@@ -624,6 +630,7 @@ $tools = Get-Content -LiteralPath (Join-Path $resolvedRoot "references/tuning/to
 Assert-Contains $tools 'Local \(U\.S\.\)' "The primary HWiNFO download choice is missing."
 Assert-Contains $tools 'dAppCDN \(Fast CDN\)' "The official-page CDN fallback is missing."
 Assert-Contains $tools 'SAC ftp \(SK\)' "The final HWiNFO mirror fallback is missing."
+Assert-Contains $tools 'Only after confirming that the current official\s+page still matches' "HWiNFO page labels are treated as permanently current."
 $localChoiceIndex = $tools.IndexOf("1. **Local (U.S.)**")
 $sacChoiceIndex = $tools.IndexOf("2. **SAC ftp (SK)**")
 $cdnChoiceIndex = $tools.IndexOf("3. **dAppCDN (Fast CDN)**")
@@ -679,10 +686,11 @@ Assert-Contains $adviceIntensity 'normal tuning-gate remediation for a non-power
 Assert-Contains $adviceIntensity 'the power-path row wins over the other-fact row' "The power-path precedence rule is missing."
 Assert-True (-not ($adviceIntensity -match 'Raise the ceiling to the maximum|vendor supports 111%')) "A scenario-specific power-limit example was reintroduced."
 Assert-Contains $adviceIntensity 'power-path evidence is incomplete' "Advice intensity omits the unified incomplete power-path terminology."
-Assert-Contains $intake '(?is)its one-next-step\s+rule is the operative limit' "Intake does not make the safety-stop next-step limit explicit."
+Assert-Contains $intake '(?is)its one-next-step\s+rule remains the operative limit' "Intake does not make the safety-stop next-step limit explicit."
 Assert-Contains $adviceIntensity 'replaces, rather than adds to, the ordinary one-decision-per-turn budget' "Advice intensity adds the next-step request to the ordinary decision budget."
 Assert-Contains $intake 'Never accept a remembered reading' "Intake lacks the remembered-reading counterexample."
-Assert-Contains $intake '(?is)Never deliver the five gate items as one\s+questionnaire' "Intake lacks the questionnaire counterexample."
+Assert-Contains $intake '(?is)Do not dump a full questionnaire on a novice' "Intake lacks the novice questionnaire guardrail."
+Assert-Contains $intake '(?is)provide several required facts proactively' "Intake cannot accept a complete set of user-provided gate facts."
 Assert-Contains $intake 'Never stop the whole tuning route' "Intake lacks the whole-route blocking counterexample."
 
 $explanationStyle = Read-RequiredFile `
@@ -718,6 +726,20 @@ Assert-Contains $explanationStyle 'ordinary display feature such as HDR' "Ordina
 Assert-Contains $explanationStyle 'offering to continue checking later is not a parameter-change trigger' "A follow-up offer can still trigger the tuning safety notice."
 Assert-Contains $explanationStyle ([regex]::Escape($englishReferenceOnlyNotice)) "The explanation reference omits the English safety notice."
 Assert-Contains $explanationStyle 'Never mix the Chinese and English notices in one reply' "The explanation reference permits mixed-language notices."
+Assert-Contains $explanationStyle ([regex]::Unescape('\u6709\u6548\u8FD0\u884C\u9891\u7387')) "Effective clock is still described as a performance measurement."
+Assert-Contains $explanationStyle ([regex]::Unescape('\u6027\u80FD\u53D7\u9650\u539F\u56E0')) "PerfCap is still described as a generic throttle label."
+Assert-Contains $explanationStyle 'TGP \| GPU' "GPU TGP and measured power are not separated."
+Assert-Contains $explanationStyle 'TDP \| CPU' "CPU TDP and GPU TGP are not separated."
+Assert-Contains $explanationStyle 'SPL/sPPT/fPPT' "SPL is not scoped to the platform terminology that uses it."
+Assert-Contains $explanationStyle ([regex]::Unescape('\u6301\u7EED\u529F\u8017\u9650\u5236')) "SPL is still described as a universal short-term limit."
+Assert-Contains $explanationStyle 'P95 \|' "P95 does not identify its metric, unit, or direction."
+$gpuClockBehavior = Read-RequiredFile `
+    -Path (Join-Path $resolvedRoot "references/tuning/gpu-clock-behavior.md") `
+    -Label "references/tuning/gpu-clock-behavior.md"
+Assert-Contains $gpuClockBehavior '(?is)Effective clock:.*tool-reported effective operating rate' "GPU clock guidance still treats effective clock as a direct performance measurement."
+Assert-Contains $gpuClockBehavior '(?is)not a\s+guaranteed sustained clock or a calibrated performance score' "GPU clock guidance omits the effective-clock interpretation boundary."
+Assert-Contains $gpuClockBehavior '(?is)PerfCap:.*performance- or boost-limiting\s+reason' "GPU clock guidance still treats PerfCap as one generic dominant cap."
+Assert-Contains $gpuClockBehavior '(?is)current or recent limiting\s+condition' "GPU clock guidance overstates PerfCap as a complete bottleneck diagnosis."
 
 $telemetry = Read-RequiredFile `
     -Path (Join-Path $resolvedRoot "references/integration/telemetry-analysis.md") `
@@ -730,14 +752,13 @@ Assert-Contains $telemetry 'Time-based and row-based window parameters cannot be
 Assert-Contains $telemetry 'Presented and Displayed 1% low / 0.1% low FPS' "Telemetry guidance omits low-FPS percentile metrics."
 Assert-Contains $telemetry 'contains only zeroes' "Telemetry guidance omits all-zero sensor warnings."
 Assert-Contains $telemetry 'fastest 1% frame time' "Telemetry guidance confuses fastest frame-time percentiles with slow tails."
-Assert-Contains $telemetry 'prefer the Installer card, order mirrors Local \(U\.S\.\) then SAC ftp then dAppCDN' "A first-capture monitoring route must relay the Installer preference and mirror order."
-Assert-Contains $telemetry 'describe dAppCDN as network-dependent and stop retrying after a timeout' "A first-capture monitoring route must explain the dAppCDN timeout risk."
-Assert-Contains $telemetry 'say that "U\.S\." is a server location rather than a download restriction' "A first-capture monitoring route must explain the U.S. server-location meaning."
-Assert-Contains $telemetry 'name DWG FastView, LanSweeper, OPEN, and Try Now as advertisements' "A first-capture monitoring route must identify download-page advertisements."
-Assert-Contains $telemetry 'warn that a raw HWiNFO CSV may carry appended device metadata' "A first-capture monitoring route must warn about raw CSV metadata."
+Assert-Contains $telemetry 'detailed card labels,[\s\S]*observed at a point in time' "A first-capture route still assumes download-page labels never change."
+Assert-Contains $telemetry 'only when the user asks for[\s\S]*current page still matches' "A first-capture route forces stale page-specific instructions."
+Assert-Contains $telemetry '(?is)warn that a raw HWiNFO CSV may carry appended device\s+metadata' "A first-capture monitoring route must warn about raw CSV metadata."
 Assert-Contains $telemetry 'render-telemetry-chart\.ps1' "Telemetry guidance does not route to the chart renderer."
 Assert-Contains $telemetry 'chart is an evidence view, not a new measurement source' "Telemetry guidance treats a chart as independent evidence."
-Assert-Contains $telemetry 'supplies a compatible CSV[\s\S]*smallest useful evidence pack' "CSV analysis does not default to an evidence chart pack."
+Assert-Contains $telemetry 'supplies a compatible CSV[\s\S]*produce the analysis summary first' "CSV analysis no longer starts with the summary."
+Assert-Contains $telemetry 'A single\s+metric query normally stays summary-only' "Single-value CSV queries can still force chart generation."
 Assert-Contains $telemetry 'render-telemetry-pack\.ps1' "Telemetry guidance does not route to the chart pack renderer."
 Assert-Contains $telemetry 'render-gantt-chart\.ps1' "Timed plans do not route to the Gantt renderer."
 Assert-Contains $telemetry 'chart is a plan, not measured evidence' "Gantt guidance overstates a planned timeline as measured evidence."
@@ -755,6 +776,9 @@ Assert-Contains $chartDelivery 'DisplayToolIdentity' "Deep-memory chart guidance
 Assert-Contains $chartDelivery '-AllowProvisional' "Deep-memory chart guidance has no explicit provisional override."
 Assert-Contains $chartDelivery 'slightly heavier but\s+secondary stroke' "Memory-clock emphasis can outrank the primary telemetry signals."
 Assert-Contains $chartDelivery 'filterUnits="userSpaceOnUse"' "Chart guidance does not protect flat series from zero-height filter clipping."
+Assert-Contains $chartDelivery 'single-value lookup' "Chart guidance does not keep single-value queries summary-only."
+Assert-Contains $chartDelivery 'explicit user request takes priority' "Chart guidance does not allow an explicit chart request."
+Assert-Contains $chartDelivery '(?is)does not cap the\s+chat response' "The conclusion-card row limit is treated as an answer-length limit."
 
 $ganttRendererSource = Read-RequiredFile `
     -Path (Join-Path $resolvedRoot "scripts/render-gantt-chart.ps1") `
@@ -860,6 +884,18 @@ $sourceRegistry = $sourceRegistryText | ConvertFrom-Json
 Assert-True ($sourceRegistry.schemaVersion -eq "1.0") "RAG source registry schema is invalid."
 Assert-True (@($sourceRegistry.sources).Count -ge 20) "RAG source registry is unexpectedly small."
 Assert-Contains $dynamicRag 'recomputes the quote and record hashes' "Dynamic RAG cache-integrity documentation is missing."
+Assert-Contains $dynamicRag '(?is)Choosing the tier and deciding whether[\s\S]*Agent''s semantic evidence judgement' "RAG tier assignment is not assigned to Agent semantic judgement."
+Assert-Contains $dynamicRag '(?is)does not inspect the meaning of\s+the page' "RAG script responsibilities are described as page-content verification."
+Assert-Contains $dynamicRag '(?is)do not\s+verify the current remote webpage content' "RAG registry or hash checks are treated as remote-content verification."
+
+$presentMonDoc = Read-RequiredFile `
+    -Path (Join-Path $resolvedRoot "references/integration/presentmon-frame-time.md") `
+    -Label "references/integration/presentmon-frame-time.md"
+Assert-Contains $presentMonDoc '(?is)average FPS as `1000 / mean\(selected frame-time column\)`' "PresentMon average-FPS formula is not documented."
+Assert-Contains $presentMonDoc '(?is)frameTimeBases\.present[\s\S]*frameTimeBases\.displayChange' "PresentMon dual-basis comparison is not documented."
+Assert-Contains $presentMonDoc '(?is)Missing\s+`SwapChainAddress` is reported as unavailable' "PresentMon swap-chain scope can be inferred from a missing column."
+Assert-Contains $presentMonDoc '(?is)Missing fields, non-numeric values, negative sentinels, and implausible\s+values are excluded' "PresentMon display-latency filtering is not explicit."
+Assert-Contains $presentMonDoc '(?is)Dropped` marker is reported\s+separately' "PresentMon Dropped handling is not explicit."
 
 $lhmDoc = Read-RequiredFile `
     -Path (Join-Path $resolvedRoot "references/integration/lhm-adapter.md") `

@@ -102,6 +102,82 @@ function Get-SlowPercentLowFps {
     return 1000.0 / $mean
 }
 
+function Test-UsableFrameTimeValue {
+    param([AllowNull()][object]$Value)
+
+    return (
+        $null -ne $Value -and
+        [double]$Value -gt 0 -and
+        [double]$Value -le 600000
+    )
+}
+
+function Get-FrameTimeMetrics {
+    param(
+        [Parameter(Mandatory = $true)][AllowEmptyCollection()][object[]]$FrameTimes,
+        [Parameter(Mandatory = $true)][double]$SpikeMultiplier
+    )
+
+    $values = @(
+        $FrameTimes |
+            Where-Object { Test-UsableFrameTimeValue $_ } |
+            ForEach-Object { [double]$_ }
+    )
+    if ($values.Count -eq 0) {
+        return [pscustomobject][ordered]@{
+            available = $false
+            sampleCount = 0
+            averageFps = $null
+            averageFrameTimeMs = $null
+            medianFrameTimeMs = $null
+            p95FrameTimeMs = $null
+            p99FrameTimeMs = $null
+            maximumFrameTimeMs = $null
+            onePercentLowFps = $null
+            pointOnePercentLowFps = $null
+            spikeThresholdMs = $null
+            spikeFrameCount = 0
+            spikeClusterCount = 0
+        }
+    }
+
+    $sorted = @($values | Sort-Object)
+    $average = ($values | Measure-Object -Average).Average
+    $median = Get-Percentile -SortedValues $sorted -Percentile 0.5
+    $spikeThreshold = [double]$median * $SpikeMultiplier
+    $spikeFrameCount = 0
+    $spikeClusterCount = 0
+    $inSpikeCluster = $false
+    foreach ($value in $values) {
+        if ($value -gt $spikeThreshold) {
+            $spikeFrameCount++
+            if (-not $inSpikeCluster) {
+                $spikeClusterCount++
+                $inSpikeCluster = $true
+            }
+        }
+        else {
+            $inSpikeCluster = $false
+        }
+    }
+
+    return [pscustomobject][ordered]@{
+        available = $true
+        sampleCount = $values.Count
+        averageFps = if ($average -gt 0) { 1000.0 / $average } else { $null }
+        averageFrameTimeMs = $average
+        medianFrameTimeMs = $median
+        p95FrameTimeMs = Get-Percentile -SortedValues $sorted -Percentile 0.95
+        p99FrameTimeMs = Get-Percentile -SortedValues $sorted -Percentile 0.99
+        maximumFrameTimeMs = $sorted[$sorted.Count - 1]
+        onePercentLowFps = Get-SlowPercentLowFps -FrameTimes $values -Fraction 0.01
+        pointOnePercentLowFps = Get-SlowPercentLowFps -FrameTimes $values -Fraction 0.001
+        spikeThresholdMs = $spikeThreshold
+        spikeFrameCount = $spikeFrameCount
+        spikeClusterCount = $spikeClusterCount
+    }
+}
+
 if ($SpikeMultiplier -lt 1.1) {
     Stop-WithInputError "SpikeMultiplier must be at least 1.1."
 }
@@ -143,10 +219,18 @@ if ($rows.Count -eq 0) {
 $headers = @($rows[0].PSObject.Properties.Name)
 $applicationColumn = Find-Column $headers @("Application", "ProcessName", "Process")
 $processIdColumn = Find-Column $headers @("ProcessID", "PID")
-$frameTimeColumn = Find-Column $headers @(
-    "msBetweenPresents", "MsBetweenPresents", "FrameTime", "FrameTimeMs",
+$presentFrameTimeColumn = Find-Column $headers @(
+    "msBetweenPresents", "MsBetweenPresents", "FrameTime", "FrameTimeMs"
+)
+$displayChangeFrameTimeColumn = Find-Column $headers @(
     "msBetweenDisplayChange", "MsBetweenDisplayChange"
 )
+$frameTimeColumn = if (-not [string]::IsNullOrWhiteSpace($presentFrameTimeColumn)) {
+    $presentFrameTimeColumn
+}
+else {
+    $displayChangeFrameTimeColumn
+}
 $timeColumn = Find-Column $headers @(
     "TimeInSeconds", "TimeInMs", "CPUStartTime", "CPUStartTimeInMs"
 )
@@ -154,17 +238,16 @@ $presentModeColumn = Find-Column $headers @("PresentMode", "PresentModeName")
 $syncIntervalColumn = Find-Column $headers @("SyncInterval", "SyncIntervalInSeconds")
 $droppedColumn = Find-Column $headers @("Dropped", "WasDropped")
 $displayLatencyColumn = Find-Column $headers @("msUntilDisplayed", "MsUntilDisplayed")
+$swapChainColumn = Find-Column $headers @("SwapChainAddress", "SwapchainAddress")
 if ([string]::IsNullOrWhiteSpace($frameTimeColumn)) {
     Stop-WithInputError "PresentMon CSV has no recognized frame-time column."
 }
 
 $warnings = New-Object System.Collections.Generic.List[string]
-$applications = New-Object System.Collections.Generic.List[string]
-$processIds = New-Object System.Collections.Generic.List[int]
-$frames = New-Object System.Collections.Generic.List[object]
+$parsedFrames = New-Object System.Collections.Generic.List[object]
 $invalidRows = 0
-$droppedFrames = 0
-$sawDroppedValue = $false
+$invalidPresentRows = 0
+$invalidDisplayChangeRows = 0
 $rowIndex = 0
 foreach ($row in $rows) {
     $rowIndex++
@@ -173,21 +256,44 @@ foreach ($row in $rows) {
         $application -ine $ProcessName.Trim()) {
         continue
     }
-    $frameTimeMs = ConvertFrom-InvariantNumber (Get-RowValue $row $frameTimeColumn)
-    if ($null -eq $frameTimeMs -or $frameTimeMs -le 0 -or $frameTimeMs -gt 600000) {
+    $presentFrameTimeMs = if ($presentFrameTimeColumn) {
+        ConvertFrom-InvariantNumber (Get-RowValue $row $presentFrameTimeColumn)
+    }
+    else {
+        $null
+    }
+    $displayChangeFrameTimeMs = if ($displayChangeFrameTimeColumn) {
+        ConvertFrom-InvariantNumber (Get-RowValue $row $displayChangeFrameTimeColumn)
+    }
+    else {
+        $null
+    }
+    $presentValid = Test-UsableFrameTimeValue $presentFrameTimeMs
+    $displayChangeValid = Test-UsableFrameTimeValue $displayChangeFrameTimeMs
+    $frameTimeMs = if ($frameTimeColumn -ieq $presentFrameTimeColumn) {
+        $presentFrameTimeMs
+    }
+    else {
+        $displayChangeFrameTimeMs
+    }
+    $primaryValid = Test-UsableFrameTimeValue $frameTimeMs
+    if ($presentFrameTimeColumn -and -not $presentValid) {
+        $invalidPresentRows++
+    }
+    if ($displayChangeFrameTimeColumn -and -not $displayChangeValid) {
+        $invalidDisplayChangeRows++
+    }
+    if (-not $primaryValid) {
         $invalidRows++
+    }
+    if (-not $presentValid -and -not $displayChangeValid) {
         continue
     }
-    if (-not [string]::IsNullOrWhiteSpace($application) -and -not $applications.Contains($application)) {
-        $applications.Add($application) | Out-Null
-    }
+    $parsedPid = $null
     if ($processIdColumn) {
         $pidValue = ConvertFrom-InvariantNumber (Get-RowValue $row $processIdColumn)
         if ($null -ne $pidValue) {
             $parsedPid = [int]$pidValue
-            if (-not $processIds.Contains($parsedPid)) {
-                $processIds.Add($parsedPid) | Out-Null
-            }
         }
     }
     $timeMs = $null
@@ -198,30 +304,44 @@ foreach ($row in $rows) {
         }
     }
     $dropped = $false
+    $droppedText = $null
     if ($droppedColumn) {
         $droppedText = [string](Get-RowValue $row $droppedColumn)
         if (-not [string]::IsNullOrWhiteSpace($droppedText)) {
-            $sawDroppedValue = $true
             $dropped = $droppedText -match '^(?i:true|1|yes)$'
         }
     }
-    if ($dropped) {
-        $droppedFrames++
+    $displayLatencyRaw = if ($displayLatencyColumn) {
+        [string](Get-RowValue $row $displayLatencyColumn)
     }
-    $displayLatencyMs = ConvertFrom-InvariantNumber (Get-RowValue $row $displayLatencyColumn)
-    $frames.Add([pscustomobject][ordered]@{
+    else {
+        $null
+    }
+    $displayLatencyMs = ConvertFrom-InvariantNumber $displayLatencyRaw
+    $parsedFrames.Add([pscustomobject][ordered]@{
         Index = $rowIndex
         Application = $application
-        ProcessID = if ($processIdColumn) { Get-RowValue $row $processIdColumn } else { $null }
+        ProcessID = $parsedPid
+        SwapChainAddress = if ($swapChainColumn) {
+            ([string](Get-RowValue $row $swapChainColumn)).Trim()
+        }
+        else {
+            $null
+        }
         TimeMs = $timeMs
         FrameTimeMs = $frameTimeMs
+        PresentFrameTimeMs = $presentFrameTimeMs
+        DisplayChangeFrameTimeMs = $displayChangeFrameTimeMs
         PresentMode = if ($presentModeColumn) { [string](Get-RowValue $row $presentModeColumn) } else { $null }
         SyncInterval = ConvertFrom-InvariantNumber (Get-RowValue $row $syncIntervalColumn)
+        DisplayLatencyRaw = $displayLatencyRaw
         DisplayLatencyMs = $displayLatencyMs
+        DroppedRaw = $droppedText
         Dropped = $dropped
     }) | Out-Null
 }
 
+$frames = @($parsedFrames | Where-Object { Test-UsableFrameTimeValue $_.FrameTimeMs })
 if ($frames.Count -eq 0) {
     if (-not [string]::IsNullOrWhiteSpace($ProcessName)) {
         Stop-WithInputError "No valid PresentMon frames matched process '$ProcessName'."
@@ -231,6 +351,40 @@ if ($frames.Count -eq 0) {
 if ($frames.Count -lt 2) {
     Stop-WithInputError "At least two valid frames are required for frame-time analysis."
 }
+
+$sawDroppedValue = $false
+$droppedFrames = 0
+if ($droppedColumn) {
+    foreach ($frame in $frames) {
+        if (-not [string]::IsNullOrWhiteSpace([string]$frame.DroppedRaw)) {
+            $sawDroppedValue = $true
+            if ($frame.Dropped) {
+                $droppedFrames++
+            }
+        }
+    }
+}
+
+$scopeFrames = $parsedFrames.ToArray()
+$applications = @(
+    $scopeFrames |
+        ForEach-Object { $_.Application } |
+        Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) } |
+        Sort-Object -Unique
+)
+$processIds = @(
+    $scopeFrames |
+        ForEach-Object { $_.ProcessID } |
+        Where-Object { $null -ne $_ } |
+        Sort-Object -Unique
+)
+$swapChainAddresses = @(
+    $scopeFrames |
+        ForEach-Object { $_.SwapChainAddress } |
+        Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) } |
+        ForEach-Object { ([string]$_).Trim() } |
+        Sort-Object -Unique
+)
 
 $timeValues = @($frames | ForEach-Object { $_.TimeMs } | Where-Object { $null -ne $_ })
 if ($timeValues.Count -ne $frames.Count) {
@@ -253,21 +407,181 @@ if ($elapsedMs -le 0) {
 }
 $frameTimes = @($frames | ForEach-Object { [double]$_.FrameTimeMs })
 $sortedFrameTimes = @($frameTimes | Sort-Object)
-$median = Get-Percentile -SortedValues $sortedFrameTimes -Percentile 0.5
-$p95 = Get-Percentile -SortedValues $sortedFrameTimes -Percentile 0.95
-$p99 = Get-Percentile -SortedValues $sortedFrameTimes -Percentile 0.99
-$maximum = $sortedFrameTimes[$sortedFrameTimes.Count - 1]
 $averageFrameTime = ($frameTimes | Measure-Object -Average).Average
 $averageFps = if ($averageFrameTime -gt 0) { 1000.0 / $averageFrameTime } else { $null }
 $onePercentLowFps = Get-SlowPercentLowFps -FrameTimes $frameTimes -Fraction 0.01
 $pointOnePercentLowFps = Get-SlowPercentLowFps -FrameTimes $frameTimes -Fraction 0.001
-$spikeThresholdMs = [double]$median * $SpikeMultiplier
+$presentFrameTimes = @(
+    $parsedFrames |
+        ForEach-Object { $_.PresentFrameTimeMs } |
+        Where-Object { Test-UsableFrameTimeValue $_ } |
+        ForEach-Object { [double]$_ }
+)
+$displayChangeFrameTimes = @(
+    $parsedFrames |
+        ForEach-Object { $_.DisplayChangeFrameTimeMs } |
+        Where-Object { Test-UsableFrameTimeValue $_ } |
+        ForEach-Object { [double]$_ }
+)
+$presentMetrics = Get-FrameTimeMetrics `
+    -FrameTimes $presentFrameTimes `
+    -SpikeMultiplier $SpikeMultiplier
+$displayChangeMetrics = Get-FrameTimeMetrics `
+    -FrameTimes $displayChangeFrameTimes `
+    -SpikeMultiplier $SpikeMultiplier
+$frameTimeBasis = if ($frameTimeColumn -ieq "msBetweenDisplayChange") {
+    "display-change"
+}
+else {
+    "present"
+}
+$selectedMetrics = if ($frameTimeBasis -eq "display-change") {
+    $displayChangeMetrics
+}
+else {
+    $presentMetrics
+}
+$median = $selectedMetrics.medianFrameTimeMs
+$p95 = $selectedMetrics.p95FrameTimeMs
+$p99 = $selectedMetrics.p99FrameTimeMs
+$maximum = $selectedMetrics.maximumFrameTimeMs
+$spikeThresholdMs = $selectedMetrics.spikeThresholdMs
+
+$displayLatencyValues = New-Object System.Collections.Generic.List[double]
+$displayLatencyMissingCount = 0
+$displayLatencyInvalidCount = 0
+$displayLatencyDroppedSampleCount = 0
+if ($displayLatencyColumn) {
+    foreach ($frame in $frames) {
+        $rawLatency = [string]$frame.DisplayLatencyRaw
+        if ([string]::IsNullOrWhiteSpace($rawLatency)) {
+            $displayLatencyMissingCount++
+            continue
+        }
+        $latency = $frame.DisplayLatencyMs
+        if ($null -eq $latency -or [double]$latency -lt 0 -or [double]$latency -gt 600000) {
+            $displayLatencyInvalidCount++
+            continue
+        }
+        $displayLatencyValues.Add([double]$latency) | Out-Null
+        if ($frame.Dropped) {
+            $displayLatencyDroppedSampleCount++
+        }
+    }
+}
+$displayLatencySampleCount = $displayLatencyValues.Count
+$averageDisplayLatencyMs = if ($displayLatencySampleCount -gt 0) {
+    ($displayLatencyValues | Measure-Object -Average).Average
+}
+else {
+    $null
+}
+$p95DisplayLatencyMs = if ($displayLatencySampleCount -gt 0) {
+    $sortedDisplayLatencies = @($displayLatencyValues | Sort-Object)
+    Get-Percentile -SortedValues $sortedDisplayLatencies -Percentile 0.95
+}
+else {
+    $null
+}
+$processIdSummaries = @(
+    $scopeFrames |
+        Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_.Application) } |
+        Group-Object Application |
+        ForEach-Object {
+            [pscustomobject][ordered]@{
+                application = $_.Name
+                processIds = @(
+                    $_.Group |
+                        ForEach-Object { $_.ProcessID } |
+                        Where-Object { $null -ne $_ } |
+                        Sort-Object -Unique
+                )
+            }
+        }
+)
+$processIdAmbiguities = @(
+    $processIdSummaries |
+        Where-Object { @($_.processIds).Count -gt 1 }
+)
+$presentationStreams = if ($swapChainColumn) {
+    @(
+        $scopeFrames |
+            Group-Object {
+                '{0}|{1}|{2}' -f $_.Application, $_.ProcessID, $_.SwapChainAddress
+            } |
+            ForEach-Object {
+                $sample = $_.Group[0]
+                [pscustomobject][ordered]@{
+                    application = $sample.Application
+                    processId = $sample.ProcessID
+                    swapChainAddress = $sample.SwapChainAddress
+                    rowCount = $_.Count
+                }
+            }
+    )
+}
+else {
+    @()
+}
+$swapChainAmbiguities = @(
+    $presentationStreams |
+        Where-Object {
+            $_.processId -ne $null -and
+            -not [string]::IsNullOrWhiteSpace([string]$_.swapChainAddress)
+        } |
+        Group-Object {
+            '{0}|{1}' -f $_.application, $_.processId
+        } |
+        Where-Object { $_.Count -gt 1 } |
+        ForEach-Object {
+            $sample = $_.Group[0]
+            [pscustomobject][ordered]@{
+                application = $sample.application
+                processId = $sample.processId
+                swapChainAddresses = @(
+                    $_.Group |
+                        ForEach-Object { $_.swapChainAddress } |
+                        Sort-Object -Unique
+                )
+            }
+        }
+)
+$presentModes = @(
+    $frames |
+        ForEach-Object { $_.PresentMode } |
+        Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) } |
+        ForEach-Object { ([string]$_).Trim() } |
+        Sort-Object -Unique
+)
+$syncIntervals = @(
+    $frames |
+        ForEach-Object { $_.SyncInterval } |
+        Where-Object { $null -ne $_ } |
+        ForEach-Object { [double]$_ } |
+        Sort-Object -Unique
+)
 
 if ($applications.Count -gt 1 -and [string]::IsNullOrWhiteSpace($ProcessName)) {
     $warnings.Add("The capture contains multiple applications; compare only frames from the intended process.") | Out-Null
 }
+if ($processIdAmbiguities.Count -gt 0) {
+    $warnings.Add("The capture contains the same application name under multiple process IDs; a process-name-only view can mix separate presentation streams.") | Out-Null
+}
+if ($swapChainAmbiguities.Count -gt 0) {
+    $warnings.Add("At least one process ID contains multiple SwapChainAddress values; the aggregate can mix multiple presentation streams from the same process.") | Out-Null
+}
 if ($invalidRows -gt 0) {
-    $warnings.Add("$invalidRows row(s) were skipped because the frame-time value was missing, non-positive, or implausible.") | Out-Null
+    $warnings.Add("$invalidRows row(s) were excluded from the selected primary frame-time basis; another recognized basis may still include some of those rows.") | Out-Null
+}
+if (
+    $presentFrameTimeColumn -and
+    $displayChangeFrameTimeColumn -and
+    $presentMetrics.sampleCount -ne $displayChangeMetrics.sampleCount
+) {
+    $warnings.Add("Present and display-change frame-time bases have different valid sample counts; compare their metrics as separate series, not row-for-row.") | Out-Null
+}
+if ($frameTimeBasis -eq "display-change") {
+    $warnings.Add("Frame-time metrics use display-change cadence; they describe displayed cadence, not render completion rate or frame-generation mode.") | Out-Null
 }
 
 $spikes = New-Object System.Collections.Generic.List[object]
@@ -288,6 +602,7 @@ for ($index = 0; $index -lt $orderedFrames.Count; $index++) {
             multipleOfMedian = [double]$frame.FrameTimeMs / [double]$median
             application = $frame.Application
             processId = $frame.ProcessID
+            swapChainAddress = $frame.SwapChainAddress
         }
         $spikes.Add($spike) | Out-Null
         if ($null -eq $clusterStart) {
@@ -334,25 +649,51 @@ $result = [pscustomobject][ordered]@{
         rowCount = $rows.Count
         validFrameCount = $frames.Count
         invalidRowCount = $invalidRows
+        validFrameCountsByBasis = [ordered]@{
+            present = $presentMetrics.sampleCount
+            displayChange = $displayChangeMetrics.sampleCount
+        }
+        invalidRowsByBasis = [ordered]@{
+            present = if ($presentFrameTimeColumn) { $invalidPresentRows } else { $null }
+            displayChange = if ($displayChangeFrameTimeColumn) { $invalidDisplayChangeRows } else { $null }
+        }
     }
     columns = [ordered]@{
         application = $applicationColumn
         processId = $processIdColumn
         frameTime = $frameTimeColumn
+        presentFrameTime = $presentFrameTimeColumn
+        displayChangeFrameTime = $displayChangeFrameTimeColumn
         time = $timeColumn
         presentMode = $presentModeColumn
         syncInterval = $syncIntervalColumn
         dropped = $droppedColumn
         displayLatency = $displayLatencyColumn
+        swapChainAddress = $swapChainColumn
     }
     scope = [ordered]@{
         processFilter = if ([string]::IsNullOrWhiteSpace($ProcessName)) { $null } else { $ProcessName.Trim() }
-        applications = $applications.ToArray()
-        processIds = $processIds.ToArray()
+        applications = $applications
+        processIds = $processIds
+        processIdSummaries = $processIdSummaries
+        processIdAmbiguities = $processIdAmbiguities
+        swapChainAddressAvailable = -not [string]::IsNullOrWhiteSpace($swapChainColumn)
+        swapChainAddressObserved = $swapChainAddresses.Count -gt 0
+        swapChainAddresses = $swapChainAddresses
+        presentationStreams = $presentationStreams
+        swapChainAmbiguities = $swapChainAmbiguities
         durationSeconds = $elapsedMs / 1000.0
     }
     analysis = [ordered]@{
         status = $status
+        frameTimeBasis = $frameTimeBasis
+        averageFpsFormula = "1000 / mean(selected frame time)"
+        frameTimeBases = [ordered]@{
+            present = $presentMetrics
+            displayChange = $displayChangeMetrics
+        }
+        presentModes = $presentModes
+        syncIntervals = $syncIntervals
         averageFps = $averageFps
         averageFrameTimeMs = $averageFrameTime
         medianFrameTimeMs = $median
@@ -366,6 +707,17 @@ $result = [pscustomobject][ordered]@{
         spikeFrameCount = $spikes.Count
         spikeClusterCount = $spikeClusters.Count
         droppedFrameCount = if ($sawDroppedValue) { $droppedFrames } else { $null }
+        displayLatencySampleCount = $displayLatencySampleCount
+        displayLatencyMissingCount = if ($displayLatencyColumn) { $displayLatencyMissingCount } else { $null }
+        displayLatencyInvalidCount = if ($displayLatencyColumn) { $displayLatencyInvalidCount } else { $null }
+        displayLatencyDroppedSampleCount = if ($displayLatencyColumn -and $droppedColumn) {
+            $displayLatencyDroppedSampleCount
+        }
+        else {
+            $null
+        }
+        averageDisplayLatencyMs = $averageDisplayLatencyMs
+        p95DisplayLatencyMs = $p95DisplayLatencyMs
     }
     topSpikes = $topSpikes
     spikeClusters = $spikeClusters.ToArray()
@@ -373,7 +725,13 @@ $result = [pscustomobject][ordered]@{
     boundaries = @(
         "PresentMon frame time is not a hardware diagnosis.",
         "A single spike does not identify a failed component or driver.",
-        "Long-term stability requires repeatable workloads and comparable runs."
+        "Long-term stability requires repeatable workloads and comparable runs.",
+        "Average FPS is 1000 divided by the mean of the selected frame-time column; it is not the mean of per-frame instantaneous FPS values.",
+        "Display-change cadence is not the same as render rate or frame-generation mode.",
+        "msUntilDisplayed is a field-specific display-latency observation, not click-to-photon latency.",
+        "Dropped is reported separately and does not implicitly filter selected frame-time or display-latency values.",
+        "Display-latency statistics use numeric, non-negative, plausible msUntilDisplayed values from selected valid frames; missing and invalid values are counted separately, and Dropped is not used as an implicit exclusion filter.",
+        "Multiple process IDs or SwapChainAddress values can represent separate presentation streams; name-only aggregation is not a single game-window summary."
     )
 }
 
@@ -387,7 +745,12 @@ $output = if ($Format -eq "Markdown") {
     $markdown.Add("- SHA-256: ``$sha256``") | Out-Null
     $markdown.Add("- Process filter: $(if ($ProcessName) { $ProcessName } else { 'none' })") | Out-Null
     $markdown.Add("- Applications: $($applications -join ', ')") | Out-Null
+    $markdown.Add("- Process IDs: $(if ($processIds.Count -gt 0) { $processIds -join ', ' } else { 'unavailable' })") | Out-Null
+    $markdown.Add("- SwapChainAddress: $(if ($swapChainColumn) { 'available' } else { 'unavailable' })") | Out-Null
     $markdown.Add("- Duration: $([math]::Round($elapsedMs / 1000.0, 3)) s") | Out-Null
+    $markdown.Add("- Frame-time basis: $frameTimeBasis") | Out-Null
+    $markdown.Add("- Present modes: $(if ($presentModes.Count -gt 0) { $presentModes -join ', ' } else { 'unavailable' })") | Out-Null
+    $markdown.Add("- Sync intervals: $(if ($syncIntervals.Count -gt 0) { $syncIntervals -join ', ' } else { 'unavailable' })") | Out-Null
     $markdown.Add("- Status: $status") | Out-Null
     $markdown.Add("") | Out-Null
     $markdown.Add("## Frame metrics") | Out-Null
@@ -402,10 +765,38 @@ $output = if ($Format -eq "Markdown") {
     $markdown.Add("| Maximum frame time | $([math]::Round($maximum, 3)) ms |") | Out-Null
     $markdown.Add("| 1% low | $([math]::Round($onePercentLowFps, 2)) FPS |") | Out-Null
     $markdown.Add("| 0.1% low | $([math]::Round($pointOnePercentLowFps, 2)) FPS |") | Out-Null
+    $markdown.Add('| Average FPS formula | `1000 / mean(selected frame time)` |') | Out-Null
+    $markdown.Add("| Dropped frames | $(if ($null -ne $result.analysis.droppedFrameCount) { $result.analysis.droppedFrameCount } else { 'unavailable' }) |") | Out-Null
+    if ($displayLatencySampleCount -gt 0) {
+        $markdown.Add("| Display latency samples | $displayLatencySampleCount |") | Out-Null
+        $markdown.Add("| Average display latency | $([math]::Round($averageDisplayLatencyMs, 3)) ms |") | Out-Null
+        $markdown.Add("| P95 display latency | $([math]::Round($p95DisplayLatencyMs, 3)) ms |") | Out-Null
+    }
+    else {
+        $markdown.Add("| Display latency | unavailable in this capture |") | Out-Null
+    }
+    if ($displayLatencyColumn) {
+        $markdown.Add("| Display latency missing | $($result.analysis.displayLatencyMissingCount) |") | Out-Null
+        $markdown.Add("| Display latency invalid | $($result.analysis.displayLatencyInvalidCount) |") | Out-Null
+        $markdown.Add("| Display latency samples marked Dropped | $(if ($null -ne $result.analysis.displayLatencyDroppedSampleCount) { $result.analysis.displayLatencyDroppedSampleCount } else { 'unavailable' }) |") | Out-Null
+    }
     $markdown.Add("| Spike threshold | $([math]::Round($spikeThresholdMs, 3)) ms |") | Out-Null
     $markdown.Add("| Spike frames | $($spikes.Count) |") | Out-Null
     $markdown.Add("| Spike clusters | $($spikeClusters.Count) |") | Out-Null
     $markdown.Add("") | Out-Null
+    if ($presentMetrics.available -or $displayChangeMetrics.available) {
+        $markdown.Add("## Frame-time basis comparison") | Out-Null
+        $markdown.Add("") | Out-Null
+        $markdown.Add("| Basis | Selected | Frames | Average FPS | 1% low | P95 frame time | Spike frames | Clusters |") | Out-Null
+        $markdown.Add("|---|---:|---:|---:|---:|---:|---:|---:|") | Out-Null
+        if ($presentMetrics.available) {
+            $markdown.Add("| present | $(if ($frameTimeBasis -eq 'present') { 'yes' } else { 'no' }) | $($presentMetrics.sampleCount) | $([math]::Round($presentMetrics.averageFps, 2)) | $([math]::Round($presentMetrics.onePercentLowFps, 2)) FPS | $([math]::Round($presentMetrics.p95FrameTimeMs, 3)) ms | $($presentMetrics.spikeFrameCount) | $($presentMetrics.spikeClusterCount) |") | Out-Null
+        }
+        if ($displayChangeMetrics.available) {
+            $markdown.Add("| display-change | $(if ($frameTimeBasis -eq 'display-change') { 'yes' } else { 'no' }) | $($displayChangeMetrics.sampleCount) | $([math]::Round($displayChangeMetrics.averageFps, 2)) | $([math]::Round($displayChangeMetrics.onePercentLowFps, 2)) FPS | $([math]::Round($displayChangeMetrics.p95FrameTimeMs, 3)) ms | $($displayChangeMetrics.spikeFrameCount) | $($displayChangeMetrics.spikeClusterCount) |") | Out-Null
+        }
+        $markdown.Add("") | Out-Null
+    }
     $markdown.Add("## Warnings") | Out-Null
     $markdown.Add("") | Out-Null
     if ($warnings.Count -eq 0) {

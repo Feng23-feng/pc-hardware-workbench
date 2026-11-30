@@ -19,7 +19,14 @@ Before asking for a path, confirm that the user has monitoring software and an e
 - **software installed, no record yet:** teach Sensors-only logging and the export steps before returning to analysis;
 - **no monitoring software:** provide the official HWiNFO download page, then the recording steps;
 - **user cancels:** state that no file was analyzed and keep the original goal or offer another option.
-- **When teaching a first capture:** Always relay the HWiNFO download-page specifics from `references/tuning/tools.md`: prefer the Installer card, order mirrors Local (U.S.) then SAC ftp then dAppCDN, describe dAppCDN as network-dependent and stop retrying after a timeout, say that "U.S." is a server location rather than a download restriction, name DWG FastView, LanSweeper, OPEN, and Try Now as advertisements, reject repacks and cloud-drive mirrors, and warn that a raw HWiNFO CSV may carry appended device metadata before external sharing.
+- **When teaching a first capture:** Use the current official HWiNFO download
+  page and Sensors-only recording steps. Preserve the official-source,
+  signature, no-repack, and no-cloud-mirror rules. The detailed card labels,
+  mirror order, and advertisement names in `references/tuning/tools.md` were
+  observed at a point in time: use those specifics only when the user asks for
+  download-page help and the current page still matches. Otherwise follow the
+  current labels. Always warn that a raw HWiNFO CSV may carry appended device
+  metadata before external sharing.
 
 Do not open with an unexplained file picker or assume that every user already has a monitoring tool.
 
@@ -112,12 +119,13 @@ point markers inside the plot and keep the numeric readout outside the data
 area so labels never cover the traces.
 
 When the user supplies a compatible CSV without requesting a specific output,
-produce the analysis summary and the smallest useful evidence pack from
-[chart-delivery.md](chart-delivery.md). If the pack renderer is unavailable,
-fall back to one overview SVG rather than inventing a conclusion. Do not create
-an empty or misleading chart when the analyzer finds no usable series. If the
-current host renders local media, embed each selected chart once with an
-absolute path instead of only printing the paths.
+produce the analysis summary first. Generate charts only when a trend,
+comparison, correlation, or requested artifact makes them useful; choose the
+minimum useful output from [chart-delivery.md](chart-delivery.md). A single
+metric query normally stays summary-only. Do not create an empty or misleading
+chart when the analyzer finds no usable series. If the current host renders local
+media, embed each selected chart once with an absolute path instead of only
+printing the paths.
 
 For a structured JSON snapshot, source provenance, mixed-source warnings, or a
 shared normalized document across CSV and future sensor adapters, read
@@ -180,12 +188,14 @@ Render one dependency-free SVG:
 powershell -NoProfile -ExecutionPolicy Bypass -File "<suite-folder>\scripts\render-gantt-chart.ps1" -InputPath "<plan.json>" -OutputPath "<new-plan.svg>"
 ```
 
-When a multi-phase plan has reliable timing, include one Gantt chart in the
-response and keep the surrounding text focused on pass/abort and recovery. Embed
-the local image once when the host supports it; otherwise provide the absolute
-path. The chart is a plan, not measured evidence; update statuses only when the
-user reports actual progress. Each task's accessible title includes its
-canonical status so the state is not encoded only by color.
+When a multi-phase plan has at least two known durations and the schedule itself
+changes the decision, include one Gantt chart in the response and keep the
+surrounding text focused on pass/abort and recovery. Omit it for a simple
+sequence or unknown timing. Embed the local image once when the host supports it;
+otherwise provide the absolute path. The chart is a plan, not measured evidence;
+update statuses only when the user reports actual progress. Each task's
+accessible title includes its canonical status so the state is not encoded only
+by color.
 
 For one-command packaging and an optional baseline/candidate comparison, read
 [evidence-package.md](evidence-package.md) and use

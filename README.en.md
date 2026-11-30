@@ -100,13 +100,14 @@ does not provide Agent conversation or the SkillDock panel.
 ## A redacted GPU frame-drop case
 
 This example uses a redacted GPU frame-drop record. The page does not produce a
-“hardware health score.” It starts with the limitation: 35 minutes contain only
-8 samples at a median interval of 5 minutes, so the record cannot precisely tie
-the drops to changes in temperature, power, or clock frequency. The record shows
-`59–118 FPS`, GPU temperature `73–87 °C`, effective clock `1760–2670 MHz`, and
-power `176–312 W`. Those values show that changes occurred, but they do not
-independently prove the cause of the frame drops. The next step is a continuous
-recording around the failure, not an immediate hardware replacement.
+“hardware health score.” It gives the judgement the evidence currently supports:
+frame-time spikes are concentrated in one repeated game scene, which narrows the
+investigation but does not identify one hardware cause. The example contains 12
+minutes and 12 valid samples from one repeated scene, with `59–118 FPS`, GPU
+temperature `73–87 °C`, effective clock `1760–2670 MHz`, and power `176–312 W`.
+The next step is one controlled follow-up recording in the same scene, comparing
+background GPU usage, power, and frame time. Do not change hardware parameters
+until the evidence supports that step.
 This is the core PCHW rule: **state what the evidence can and cannot prove before
 recommending the next action.**
 
@@ -114,7 +115,7 @@ recommending the next action.**
   <picture>
     <source media="(max-width: 700px)" srcset="docs/skill-evolution/assets/pchw-result-mobile.png">
     <img src="docs/skill-evolution/assets/pchw-result-desktop.png"
-         alt="SkillDock result for a redacted GPU frame-drop case showing an inconclusive verdict, next evidence step, and key metrics"
+         alt="SkillDock redacted example showing a located frame-drop scene, a controlled retest, and key metrics without an immediate hardware change"
          width="960">
   </picture>
 </p>

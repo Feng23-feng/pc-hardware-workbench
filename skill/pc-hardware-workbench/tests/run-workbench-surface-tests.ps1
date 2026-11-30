@@ -197,9 +197,9 @@ try {
     Assert-ContainsAll $envelope @(
         "status", "judgement", "evidence", "conflict", "uncertainty",
         "recommendations", "priority_action", "artifact_refs",
-        "not a response template", "concept question", "one or two paragraphs",
-        "two concise paragraphs", "at most two or three", "Omit empty fields",
-        "proposition in one place"
+        "not a response template", "concept question", "direct explanation",
+        "evidence that changes the next", "without a fixed count",
+        "Omit empty fields", "proposition in one place"
     ) "Result-envelope projection"
     Assert-ContainsAll $skilldock @(
         "Skill owns the semantic subject", "current unresolved item",
