@@ -4,9 +4,9 @@ Last updated: 2026-11-30
 
 Current stage: the V6 website baseline remains deployed and live-verified on
 the public PCHW `2.9.4-test.1` release. The Release source commit is `abe3410`;
-the post-release release-asset standardization baseline is `17e2cc8` on
-`codex/release-assets-standard`; a local documentation-sync commit sits on top
-and the branch is not yet merged to `main`.
+the post-release release-asset standardization and publication-state
+documentation synchronization are merged into `main`. Exact-`main` CI and Pages
+verification are the remaining release checks.
 
 **Maintenance rule:** update this file whenever an important implementation,
 review, release, or deployment stage completes. Keep it concise: update status,
@@ -16,8 +16,8 @@ of copying logs or the full conversation.
 ## Current objective
 
 Keep the published PCHW `2.9.4-test.1` release and its live `2.9.4` website as
-the current public baseline. Review and merge the release-asset standardization
-branch separately; any later release or behavior change requires a new commit,
+the current public baseline. The release-asset standardization is merged into
+`main`; any later release or behavior change requires a new commit,
 exact-commit CI/Pages verification, and live re-validation.
 
 The PCHW Skill and website are the mainline. Personal hardware tuning remains a
@@ -28,8 +28,8 @@ secondary workstream and does not block software development.
 | Area | State |
 |---|---|
 | Repository | `<repository-root>` |
-| Branch / HEAD | `codex/release-assets-standard` / local docs-sync commit after `17e2cc8` |
-| Upstream | `origin/codex/release-assets-standard`, same commit; `main` / `abe3410` |
+| Branch / HEAD | `main` / merged release-assets and docs-sync history |
+| Upstream | `origin/main`, synchronized after final verification |
 | PCHW release | public `2.9.4-test.1` Pre-release |
 | SkillDock release | `0.1.0-rc.7` |
 | Cross-package sign-off | Pending |
@@ -37,7 +37,7 @@ secondary workstream and does not block software development.
 | Local quality line | Published in `2.9.4-test.1` |
 | Local public assets | `outputs/release-assets/2.9.4-test.1`, exact six-file set |
 | Commit / deployment | `abe3410`; Release, CI, and Pages successful |
-| Post-release branch | Release-tooling baseline `17e2cc8`; docs sync on top; not merged |
+| Post-release branch | Release-tooling and docs-sync history merged into `main` |
 
 The worktree contains pre-existing untracked design and review directories.
 Preserve them. Do not clean, reset, overwrite, or commit unrelated content.
@@ -213,9 +213,9 @@ verification are separate states.
 
 ## Next actions
 
-1. Review and merge `codex/release-assets-standard` into `main` before another
-   release build; do not include unrelated untracked design or review
-   directories.
+1. Verify Windows CI and Pages on the exact final `main` commit before treating
+   the website synchronization as live acceptance; do not include unrelated
+   untracked design or review directories.
 2. Keep the local documentation and release-assets staging synchronized to the
    published `2.9.4-test.1` body, test report, unified checksums, and live
    Orrery.
