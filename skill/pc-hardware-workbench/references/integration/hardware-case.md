@@ -86,8 +86,8 @@ Read or validate:
 ```
 
 `Resume` prints a compact, redacted restart packet: device, goal, latest evidence,
-open hypotheses, recent baselines and experiments, recovery, persistence, next
-action, and the rule to revalidate current state. It omits external evidence
+open hypotheses, recent baselines and experiment outcomes/results, recovery,
+persistence, next action, and the rule to revalidate current state. It omits external evidence
 source paths. Use it when opening a new chat or after context compaction, then
 read only the specific evidence needed for the next decision.
 

@@ -902,6 +902,10 @@ switch ($Action) {
                 $experimentDecision = ConvertTo-CompactText (Get-OptionalPropertyValue $experiment "Decision" "not recorded")
                 $experimentPersistence = ConvertTo-CompactText (Get-OptionalPropertyValue $experiment "PersistenceStatus" "not recorded")
                 Write-Output "- $($experiment.Id) [$experimentOutcome] $(ConvertTo-CompactText $experiment.Change) / decision: $experimentDecision / persistence: $experimentPersistence"
+                $experimentResult = ConvertTo-CompactText (Get-OptionalPropertyValue $experiment "Result" "")
+                if (-not [string]::IsNullOrWhiteSpace($experimentResult)) {
+                    Write-Output "  Result: $experimentResult"
+                }
                 $experimentPass = ConvertTo-CompactText (Get-OptionalPropertyValue $experiment "PassCriteria" "")
                 $experimentAbort = ConvertTo-CompactText (Get-OptionalPropertyValue $experiment "AbortCriteria" "")
                 if (-not [string]::IsNullOrWhiteSpace($experimentPass) -or
