@@ -921,6 +921,7 @@ switch ($Action) {
 
         Write-Output ""
         Write-Output "## Resume rule"
+        Write-Output "- For a non-destructive review, use this packet; open case.json only for a missing, inconsistent, or explicitly audited field."
         Write-Output "- Revalidate historical settings and current state before any new state-changing action."
         Write-Output "- This packet records state; it does not prove diagnosis, stability, or persistence."
         break

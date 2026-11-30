@@ -199,6 +199,7 @@ try {
     Assert-True ($resume.Stdout -match "Recent baselines") "Resume baseline section is missing."
     Assert-True ($resume.Stdout -match "Recent experiments") "Resume experiment section is missing."
     Assert-True ($resume.Stdout -match "Next action") "Resume next action is missing."
+    Assert-True ($resume.Stdout -match "For a non-destructive review, use this packet; open case.json only for a missing, inconsistent, or explicitly audited field") "Resume does not identify the compact packet as sufficient for non-destructive review."
     Assert-True ($resume.Stdout -match "Criteria: pass: No stutter") "Resume pass criteria are missing."
     Assert-True ($resume.Stdout -match "Result: No stutter in two identical runs") "Resume omitted the observed experiment result."
     Assert-True ($resume.Stdout -match "Recovery: Restore the saved driver profile") "Resume recovery is missing."
