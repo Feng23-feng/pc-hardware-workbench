@@ -30,9 +30,9 @@ when choosing where to continue.
 Read [skilldock-surface.md](references/integration/skilldock-surface.md) only
 when the host has SkillDock Runtime and a chart, evidence table, artifact, or
 repeated structured interaction would materially improve the Task.
-For an explicit panel intent, use
-only its installed helpers and the current Codex Thread; fail closed on a binding
-mismatch. After sync, report “已同步面板结果”, then the judgement and one
+For explicit panel intent, prepare ChatContextFile, use only installed helpers
+in the current Thread, and stop on binding/compatibility errors. After
+sync, report “已同步面板结果”, then the judgement and one
 remaining action if needed; never expose raw JSON, credentials, or component
 trees.
 Use a private case only when durable continuity matters: cross-session evidence,

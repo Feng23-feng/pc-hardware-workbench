@@ -1343,6 +1343,7 @@ Assert-Contains $manualAcceptance 'GPU automatic candidate generation and result
 Assert-Contains $manualAcceptance 'Laptop power state and candidate fallback' "Manual acceptance has no laptop power-state and fallback area."
 Assert-Contains $manualAcceptance '(?m)^\| Q11 \|.*HWiNFO.*missing-target' "Manual acceptance has no missing HWiNFO target negative case."
 Assert-Contains $manualAcceptance '(?m)^\| Q12 \|.*PresentMon.*PID.*review' "Manual acceptance has no PresentMon scope-warning negative case."
+Assert-Contains $manualAcceptance '(?m)^\| Q13 \|.*SkillDock.*ChatContextFile.*terminal' "Manual acceptance has no SkillDock preflight and terminal-error case."
 foreach ($triageScenarioId in @("129", "132", "133", "136", "138", "140", "141", "142", "143", "144", "145", "146", "148")) {
     Assert-Contains $manualAcceptance ("(?m)^\\| " + $triageScenarioId + " \\|") "Manual acceptance is missing triage scenario $triageScenarioId."
 }
