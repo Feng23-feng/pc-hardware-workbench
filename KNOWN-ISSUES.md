@@ -19,8 +19,9 @@ candidate. It does not claim that the candidate has been published.
 ## Accepted limitations
 
 - The healthy rc.7 local workflow passed model-assisted startup, attachment
-  upload, one-time permission, and local HWiNFO analysis. This is not a complete
-  end-to-end Agent writeback acceptance.
+  upload, one-time permission, and local HWiNFO analysis. Its package contains
+  the older PCHW `2.9.3` subset, so this is not a byte-level sign-off of the new
+  `2.9.4-test.1` package and not a complete Agent-writeback acceptance.
 - Live Collector smoke and Live LHM Web/WMI remain `SKIP` when the required
   explicit live environment is absent.
 - API currency cost is `UNAVAILABLE`; subscription usage is not converted into

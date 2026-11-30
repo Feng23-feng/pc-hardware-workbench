@@ -67,6 +67,9 @@ Model-assisted local PASS:
 - one-time local read plus Task-artifact permission recorded;
 - local HWiNFO analysis completed.
 
+The tested rc.7 user package contains its own PCHW `2.9.3` release subset. This
+is not a byte-level sign-off of the new `2.9.4-test.1` package.
+
 PENDING:
 
 - SkillDock source-agent visual writeback through a real source Thread;
