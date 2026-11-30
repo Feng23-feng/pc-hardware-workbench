@@ -767,6 +767,9 @@ Assert-Contains $telemetry '(?is)warn that a raw HWiNFO CSV may carry appended d
 Assert-Contains $telemetry 'render-telemetry-chart\.ps1' "Telemetry guidance does not route to the chart renderer."
 Assert-Contains $telemetry 'chart is an evidence view, not a new measurement source' "Telemetry guidance treats a chart as independent evidence."
 Assert-Contains $telemetry 'supplies a compatible CSV[\s\S]*produce the analysis summary first' "CSV analysis no longer starts with the summary."
+Assert-Contains $telemetry '(?is)exits successfully[\s\S]*requested metric[\s\S]*authoritative[\s\S]*Do not reopen the CSV or manually recompute' "A complete analyzer result can still be discarded or recomputed."
+Assert-Contains $telemetry '(?is)status is `partial`[\s\S]*parsing, sampling,[\s\S]*warning[\s\S]*requested metric is absent[\s\S]*conflict' "Telemetry guidance does not preserve targeted source review for partial, warning, missing, or conflicting evidence."
+Assert-Contains $telemetry '(?is)inspect only the relevant header, warning, rows, or time window[\s\S]*Do not turn a targeted verification into a second ad hoc calculation' "Targeted telemetry verification can still expand into a full manual recalculation."
 Assert-Contains $telemetry 'A single\s+metric query normally stays summary-only' "Single-value CSV queries can still force chart generation."
 Assert-Contains $telemetry 'render-telemetry-pack\.ps1' "Telemetry guidance does not route to the chart pack renderer."
 Assert-Contains $telemetry 'render-gantt-chart\.ps1' "Timed plans do not route to the Gantt renderer."
@@ -905,6 +908,9 @@ Assert-Contains $presentMonDoc '(?is)frameTimeBases\.present[\s\S]*frameTimeBase
 Assert-Contains $presentMonDoc '(?is)Missing\s+`SwapChainAddress` is reported as unavailable' "PresentMon swap-chain scope can be inferred from a missing column."
 Assert-Contains $presentMonDoc '(?is)Missing fields, non-numeric values, negative sentinels, and implausible\s+values are excluded' "PresentMon display-latency filtering is not explicit."
 Assert-Contains $presentMonDoc '(?is)Dropped` marker is reported\s+separately' "PresentMon Dropped handling is not explicit."
+Assert-Contains $presentMonDoc '(?is)exits successfully[\s\S]*use the\s+analyzer result directly[\s\S]*Do not reopen the CSV or manually recompute' "A complete PresentMon result can still be discarded or recomputed."
+Assert-Contains $presentMonDoc '(?is)status is `review`[\s\S]*invalid rows[\s\S]*multiple applications, process IDs, swap chains[\s\S]*requested metric is absent[\s\S]*conflict' "PresentMon guidance does not preserve targeted source review for review, warning, missing, or conflicting evidence."
+Assert-Contains $presentMonDoc '(?is)Inspect only the relevant warning and rows or range[\s\S]*Preserve the warning' "PresentMon targeted review can still lose scope warnings."
 
 $lhmDoc = Read-RequiredFile `
     -Path (Join-Path $resolvedRoot "references/integration/lhm-adapter.md") `
@@ -1330,6 +1336,8 @@ Assert-Contains $manualAcceptance 'Fixed only when absent in all three rounds' "
 Assert-Contains $manualAcceptance 'For the 1\.4\.3\+ tone layer' "Manual acceptance does not preserve the tone-layer acceptance baseline."
 Assert-Contains $manualAcceptance 'GPU automatic candidate generation and result evaluation' "Manual acceptance has no integrated GPU candidate area."
 Assert-Contains $manualAcceptance 'Laptop power state and candidate fallback' "Manual acceptance has no laptop power-state and fallback area."
+Assert-Contains $manualAcceptance '(?m)^\| Q11 \|.*HWiNFO.*missing-target' "Manual acceptance has no missing HWiNFO target negative case."
+Assert-Contains $manualAcceptance '(?m)^\| Q12 \|.*PresentMon.*PID.*review' "Manual acceptance has no PresentMon scope-warning negative case."
 foreach ($triageScenarioId in @("129", "132", "133", "136", "138", "140", "141", "142", "143", "144", "145", "146", "148")) {
     Assert-Contains $manualAcceptance ("(?m)^\\| " + $triageScenarioId + " \\|") "Manual acceptance is missing triage scenario $triageScenarioId."
 }

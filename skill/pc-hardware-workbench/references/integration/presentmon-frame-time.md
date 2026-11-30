@@ -116,6 +116,27 @@ refresh rate, power mode, and capture window. A higher displayed FPS with simila
 render cadence can coexist with worse responsiveness; explain the observation,
 not an unmeasured causal conclusion.
 
+## Reuse and targeted review
+
+When the analyzer exits successfully, the requested metrics are present, and
+there is no source, window, or scope warning that can change the answer, use the
+analyzer result directly. Do not reopen the CSV or manually recompute the same
+frame statistics.
+
+Return to the relevant source rows or request a narrower capture when:
+
+- status is `review`, or a warning concerns parsing, invalid rows, differing
+  frame-time bases, multiple applications, process IDs, swap chains, or another
+  presentation-stream ambiguity;
+- the requested metric is absent or has no usable samples;
+- the capture window, workload, units, or supplied evidence conflict;
+- the user explicitly requests a row-level audit.
+
+Inspect only the relevant warning and rows or range. Preserve the warning, scope
+boundary, and short-sample limitation even when the aggregate values remain
+usable. A clean analyzer result does not prove stability or identify a hardware
+fault.
+
 ## Decision order
 
 When frame-time evidence shows a problem, keep these hypotheses separate:

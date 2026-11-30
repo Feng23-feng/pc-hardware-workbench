@@ -2,6 +2,26 @@
 
 Use the read-only analyzer to summarize an existing HWiNFO CSV, PresentMon CSV, or compatible text CSV. It does not launch monitoring software, install drivers, request elevation, initiate network access, or change hardware settings. UNC paths, mapped network drives, and Windows offline/cloud-placeholder files are rejected so the analyzer does not initiate remote reads or cloud hydration.
 
+## Reuse a completed analysis
+
+When the analyzer exits successfully and the requested metric exists with an
+acceptable window, unit, and source binding, treat that result as authoritative
+for the current question. Do not reopen the CSV or manually recompute the same
+metric merely to confirm it.
+
+Return to the source only when evidence can change the answer:
+
+- the facade status is `partial`, or the analyzer reports a parsing, sampling,
+  normalization, or scope warning relevant to the requested metric;
+- the requested metric is absent, has no usable samples, or is ambiguous;
+- units, source identity, selected rows, or another supplied evidence source
+  conflict;
+- the analyzer failed or the user explicitly requests a row-level audit.
+
+In those cases, inspect only the relevant header, warning, rows, or time window.
+Do not turn a targeted verification into a second ad hoc calculation of the
+whole file. A successful summary is not proof of hardware stability.
+
 For routine Agent use, prefer `scripts/pcwb.ps1 analyze telemetry` (or
 `analyze presentmon`); it returns the fixed result contract in
 [pcwb-cli.md](pcwb-cli.md). The direct commands below remain the low-level
