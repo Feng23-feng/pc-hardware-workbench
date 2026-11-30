@@ -299,9 +299,9 @@ Assert-Contains $skill 'checkpoint material changes' "The Skill does not define 
 Assert-Contains $skill 'not every turn' "The case rule can turn into an indiscriminate chat transcript."
 Assert-Contains $skill 'outside public\s+artifacts' "Case storage has no public-release boundary."
 Assert-Contains $skill 'use `Resume` when reopening' "A resumed case can replay the old conversation instead of using the compact packet."
-Assert-Contains $skill '(?is)personalized tuning,[\s\S]*tuning-modes\.md[\s\S]*fixed-workloads\.md' "Tuning procedures are not scoped to personalized work."
-Assert-Contains $skill '(?is)named stable terms use[\s\S]*\[glossary\]\(references/integration/explanation-style\.md\)' "Stable concept routing does not identify the compact terminology table."
-Assert-Contains $skill '(?is)named stable terms.*Dynamic RAG[\s\S]*current vendor facts' "Stable concepts can still expand into Dynamic RAG."
+Assert-Contains $skill '(?is)supplied tuning candidate[\s\S]*only[\s\S]*fixed-workloads\.md[\s\S]*else read[\s\S]*tuning-modes\.md' "Tuning procedures are not scoped to supplied candidates and incomplete work."
+Assert-Contains $skill '(?is)stable terms bypass tuning[\s\S]*\[glossary\]\(references/integration/explanation-style\.md\)' "Stable concept routing does not identify the compact terminology table."
+Assert-Contains $skill '(?is)stable terms bypass tuning[\s\S]*RAG for[\s\S]*vendor facts' "Stable concepts can still expand into Dynamic RAG."
 $hardwareCaseReference = Read-RequiredFile `
     -Path (Join-Path $resolvedRoot "references/integration/hardware-case.md") `
     -Label "references/integration/hardware-case.md"
@@ -431,9 +431,6 @@ Assert-Contains $tuningModes 'Vendor-profile fast path' "Vendor-profile fast pat
 Assert-Contains $tuningModes 'without a stock workload result' "XMP/EXPO can be enabled without a stock workload baseline."
 Assert-Contains $tuningModes 'Cooling context is collected only after inventory' "Cooling timing rule is missing."
 Assert-Contains $tuningModes 'fast path is inside the normal tuning gate, not a bypass' "XMP/EXPO fast path is described as a gate bypass."
-Assert-Contains $tuningModes '(?is)Complete gate with a supplied candidate[\s\S]*five gate facts[\s\S]*without repeating intake or deriving a candidate' "A complete gate with a supplied candidate still repeats intake or candidate generation."
-Assert-Contains $tuningModes '(?is)Load only the\s+selected control reference[\s\S]*missing, return to the incomplete-gate' "The supplied-candidate path can load unrelated references or bypass missing gate facts."
-Assert-Contains $tuningModes '(?is)Run\s+the helper only to derive a new candidate; do not inspect its source' "A supplied candidate can still trigger unnecessary helper/source work."
 Assert-True ($tuningModes -notmatch 'CPU cooling type, whether the GPU') "Tuning modes still ask both cooling groups unconditionally."
 
 $intake = Get-Content -LiteralPath (Join-Path $resolvedRoot "references/tuning/intake.md") -Raw -Encoding UTF8
@@ -557,8 +554,12 @@ Assert-Contains $beginnerGpu 'selected variable may be a core offset/clock targe
 Assert-Contains $beginnerGpu 'compact card takes precedence' "Beginner compact-card precedence over the full template is missing."
 Assert-True ($beginnerGpu -notmatch 'Keep memory, voltage, power ceiling') "Beginner guidance still claims the first round preserves voltage and power unconditionally."
 Assert-Contains $fixedWorkloads 'This full template is a data\s+checklist, not a form to dump on a novice' "The full workload card can still be dumped on a novice."
+Assert-Contains $fixedWorkloads '(?is)Complete gate with a supplied candidate[\s\S]*five gate facts[\s\S]*without repeating intake or deriving another candidate' "A complete gate with a supplied candidate still repeats intake or candidate generation."
+Assert-Contains $fixedWorkloads '(?is)Load only the\s+control/advice references[\s\S]*Missing facts return to the\s+incomplete-gate' "The supplied-candidate path can load unrelated references or bypass missing gate facts."
+Assert-Contains $fixedWorkloads '(?is)Run the helper only to derive a candidate, never merely to\s+validate an existing one, and do not inspect its source' "A supplied candidate can still trigger unnecessary helper/source work."
+Assert-Contains $fixedWorkloads '(?is)supplied GPU curve[\s\S]*uses only[\s\S]*gpu-curve-baseline\.md[\s\S]*gpu-clock-behavior\.md[\s\S]*unless safety\s+is unclear' "A supplied GPU curve candidate can still load derivation-only references."
 Assert-Contains $beginnerGuide 'do not print this whole list' "A novice can still receive the entire HWiNFO fallback list in one turn."
-Assert-Contains $skill 'Concept-only questions bypass them and the entry gate' "Concept-only questions are still forced through tuning or the entry gate."
+Assert-Contains $skill '(?is)Concept-only questions and stable terms bypass tuning[\s\S]*RAG for[\s\S]*vendor facts' "Concept-only questions are still forced through tuning or Dynamic RAG."
 Assert-Contains $skill 'nontechnical symptom' "Plain-language symptom requests do not trigger the beginner route."
 Assert-Contains $laptopPowerState 'power-limit ceiling[\s\S]+not the GPU[\s\S]+power draw' "Laptop power limits are not separated from measured draw."
 Assert-Contains $laptopPowerState 'assumed-stock' "An undeclared laptop power state lacks a correctable default."

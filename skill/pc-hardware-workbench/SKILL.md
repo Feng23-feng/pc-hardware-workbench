@@ -111,11 +111,12 @@ choosing evidence-only versus conclusion charts. Keep runtime V/F lanes separate
 
 ### Tune
 
-For personalized tuning, read [tuning-modes.md](references/integration/tuning-modes.md)
-and [fixed-workloads.md](references/integration/fixed-workloads.md).
-Concept-only questions bypass them and the entry gate. Named stable terms use
-only the [glossary](references/integration/explanation-style.md); Dynamic RAG
-is for current vendor facts.
+A supplied tuning candidate uses only
+[fixed-workloads.md](references/integration/fixed-workloads.md); else read
+[tuning-modes.md](references/integration/tuning-modes.md) and fixed workloads.
+Concept-only questions and stable terms bypass tuning; use the
+[glossary](references/integration/explanation-style.md), with RAG for
+vendor facts.
 When the canonical trigger applies, include the exact parameter safety notice
 above.
 

@@ -22,15 +22,6 @@ When the request is only to enable an official one-toggle profile such as XMP, E
 
 This fast path is inside the normal tuning gate, not a bypass. Its single “experiment unit” is the complete vendor profile, not each frequency, timing, and voltage it changes. Attribute a result to the profile as a whole; do not claim a specific timing or voltage caused the improvement. If the prerequisite gate facts are missing, teach the user how to obtain them before applying the profile.
 
-### Complete gate with a supplied candidate
-
-When all five gate facts and one bounded user-applied candidate are explicit,
-validate control identity/unit, exposure, recovery, one-variable scope, and
-pass/abort without repeating intake or deriving a candidate. Load only the
-selected control reference and applicable advice trigger. If a gate fact,
-current value, or exposure is missing, return to the incomplete-gate path. Run
-the helper only to derive a new candidate; do not inspect its source.
-
 ## Safety floor shared by both modes
 
 - Pass the mandatory tuning entry gate in `SKILL.md` and `intake.md` before proposing a personalized setting.
