@@ -3,7 +3,7 @@
   "skill": {
     "id": "pc-hardware-workbench",
     "name": "PC Hardware Workbench",
-    "version": "2.9.3",
+    "version": "2.9.4",
     "root": "."
   },
   "runtime": {

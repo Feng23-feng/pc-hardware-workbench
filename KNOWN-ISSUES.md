@@ -2,7 +2,7 @@
 
 Date: 2026-11-30
 
-This file tracks release boundaries for the frozen local `2.9.3-test.3` beta
+This file tracks release boundaries for the frozen local `2.9.4-test.1` beta
 candidate. It does not claim that the candidate has been published.
 
 ## Release-blocking or pending

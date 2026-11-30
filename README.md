@@ -6,13 +6,12 @@
 或其他兼容 Agent 中读取本机硬件信息，分析 HWiNFO、PresentMon、日志和截图，
 先整理证据与缺失项，再给出排查、调参或升级建议。所有硬件变更都由你手动完成。
 
-当前版本为 **2.9.3 公开 Pre-release 测试版**（PCHW 资产标签
-`2.9.3-test.2`）。目前没有正式稳定版。
+当前源码版本为 **2.9.4 本地 Pre-release Beta 候选**（PCHW 资产标签
+`2.9.4-test.1`）。目前公开下载仍为 `2.9.3-test.2`，且没有正式稳定版。
 
-本地已冻结 **2.9.3-test.3** 发布候选供下一轮 Beta
-验收，但尚未推送、打标签或发布；下方公开下载链接仍指向当前
-`2.9.3-test.2`。候选范围和未决项见
-[2.9.3-test.3 候选说明](docs/releases/2.9.3-test.3.md)、
+`2.9.4-test.1` 已冻结供下一轮 Beta 验收，但尚未推送、打标签或发布。
+候选范围和未决项见
+[2.9.4-test.1 候选说明](docs/releases/2.9.4-test.1.md)、
 [已知问题](KNOWN-ISSUES.md)和[测试报告](TEST-REPORT.md)。
 
 [下载 PCHW Skill](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.3-test.2/pc-hardware-workbench-v2.9.3-test.2-installer.zip) ·

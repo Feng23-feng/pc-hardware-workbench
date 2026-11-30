@@ -3,7 +3,7 @@
 Last updated: 2026-11-30
 
 Current stage: the V6 website baseline remains deployed and live-verified on
-commit `ad22c29`; the PCHW `2.9.3-test.3` beta candidate is frozen locally for
+commit `ad22c29`; the PCHW `2.9.4-test.1` beta candidate is frozen locally for
 release review and has not been pushed, tagged, published, or deployed. The
 public PCHW release remains `2.9.3-test.2`.
 
@@ -15,7 +15,7 @@ of copying logs or the full conversation.
 ## Current objective
 
 Keep the deployed V6 website as the current public baseline while awaiting
-explicit approval to publish the frozen PCHW `2.9.3-test.3` beta candidate. Any
+explicit approval to publish the frozen PCHW `2.9.4-test.1` beta candidate. Any
 later release or behavior change requires a new commit, exact-commit CI/Pages
 verification, and live re-validation.
 
@@ -29,7 +29,7 @@ secondary workstream and does not block software development.
 | Repository | `<repository-root>` |
 | Branch / HEAD | `codex/token-efficiency-c` / frozen local beta candidate |
 | Upstream | `origin/main` / deployed baseline `ad22c29` |
-| PCHW release | public `2.9.3-test.2`; local frozen `2.9.3-test.3` candidate |
+| PCHW release | public `2.9.3-test.2`; local frozen `2.9.4-test.1` candidate |
 | SkillDock release | `0.1.0-rc.7` |
 | Cross-package sign-off | Pending |
 | Formal website baseline | Deployed and live-verified on GitHub Pages |

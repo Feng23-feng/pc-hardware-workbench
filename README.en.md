@@ -8,13 +8,13 @@ inventory, analyze HWiNFO and PresentMon CSV files, logs, and screenshots, and
 turn the evidence into troubleshooting, tuning, or upgrade guidance. Every
 persistent hardware change remains manual.
 
-The current PCHW public pre-release is **2.9.3-test.2**. There is no stable
-release.
+The current source version is the local **2.9.4-test.1** PCHW beta candidate.
+The public download remains **2.9.3-test.2**, and there is no stable release.
 
-A **2.9.3-test.3** release candidate is frozen locally for the next beta review,
-but it has not been pushed, tagged, or published. The public download links
-below still point to `2.9.3-test.2`. See the
-[2.9.3-test.3 candidate notes](docs/releases/2.9.3-test.3.md),
+The `2.9.4-test.1` candidate is frozen for the next beta review, but it has not
+been pushed, tagged, or published. The public download links below still point
+to `2.9.3-test.2`. See the
+[2.9.4-test.1 candidate notes](docs/releases/2.9.4-test.1.md),
 [known issues](KNOWN-ISSUES.md), and [test report](TEST-REPORT.md).
 
 [Download PCHW Skill](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.3-test.2/pc-hardware-workbench-v2.9.3-test.2-installer.zip) ·

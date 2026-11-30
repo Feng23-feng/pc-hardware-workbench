@@ -272,7 +272,7 @@ Assert-Contains $phase1SkillDock 'multiple turns alone do not justify' "SkillDoc
 Assert-Contains $phase1CollectorWorkflow '(?is)Collect only the fields needed.*-Sections.*omitted sections do not run.*sensitive' "Collector guidance does not enforce scoped probes and Agent-context privacy."
 Assert-NotContains $phase1WorkbenchSurface 'Support `auto`, `chat-first`, and `panel-first`' "An unimplemented surface preference remains in executable guidance."
 
-Assert-Contains $skill '(?m)^  version: "2\.9\.3"\r?$' "metadata.version should be 2.9.3."
+Assert-Contains $skill '(?m)^  version: "2\.9\.4"\r?$' "metadata.version should be 2.9.4."
 Assert-Contains $skill 'r23 collector' "The Skill maintenance summary collector revision disagrees with the collector code."
 Assert-Contains $skill 'while power-path\s+evidence is incomplete' "The Advice intensity route does not include incomplete power-path evidence."
 Assert-Contains $skill 'hidden or\s+manufacturer-limited power' "The Advice intensity summary is narrower than the hidden or manufacturer-limited scope."

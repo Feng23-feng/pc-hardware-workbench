@@ -1,4 +1,4 @@
-# PCHW 2.9.3-test.3 test report
+# PCHW 2.9.4-test.1 test report
 
 Date: 2026-11-30
 
@@ -48,12 +48,13 @@ Result: PASS.
 - Orrery `zh-CN`: PASS
 - Orrery `en-US`: PASS
 - Orrery aggregate SHA-256:
-  `B8D8DED647FC5D8C9FDC00098A413AE771299477BE9CCA5F9BC79E0791098D66`
+  `AEB30E84E917C572EF3C0800B0DDB263EDCCF969646343190B6DCCEDC6424EA8`
 - Orrery page SHA-256:
-  `1E7CE271A5974222EE714B6942AC422ABE34DE0B187DAFAB18044FE47FC37BC0`
+  `37928AA0A8185A10E26D9C17ED52CF57BC6FE2B013E496A77ECCD962A2ED3F7B`
 - Orrery page bytes: 180,473
 - Skill evolution site check: PASS
-- Version consistency: PASS (`2.9.3`)
+- Skill evolution browser runtime: PASS (desktop, compact desktop, and mobile)
+- Version consistency: PASS (`2.9.4-test.1`; public release remains `2.9.3-test.2`)
 - Release index smoke: PASS; Codex Skill 92, Portable 84, DSH 53 releases
   indexed using the environment-neutral default releases path.
 

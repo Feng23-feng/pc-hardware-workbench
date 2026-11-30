@@ -26,7 +26,7 @@ $installationFile = Join-Path $RepositoryRoot "docs\installation.md"
 $installationEnFile = Join-Path $RepositoryRoot "docs\en\installation.md"
 $usageFile = Join-Path $RepositoryRoot "docs\usage.md"
 $troubleshootingFile = Join-Path $RepositoryRoot "docs\troubleshooting.md"
-$releaseNotesFile = Join-Path $RepositoryRoot "docs\releases\2.9.3-test.2.md"
+$releaseNotesFile = Join-Path $RepositoryRoot "docs\releases\2.9.4-test.1.md"
 
 foreach ($path in @(
     $skillFile,
@@ -58,15 +58,18 @@ if ($errors.Count -eq 0) {
     else {
         $version = $match.Groups[1].Value
     }
+    $candidateVersion = "$version-test.1"
+    $publishedVersion = "2.9.3"
+    $publishedTag = "$publishedVersion-test.2"
 
     $readmeText = Get-Content -Raw -LiteralPath $readmeFile -Encoding UTF8
-    $readmeVersionPattern = '\u5f53\u524d\u7248\u672c\u4e3a \*\*' + [regex]::Escape($version) + '[^*]*\*\*'
+    $readmeVersionPattern = '\u5f53\u524d\u6e90\u7801\u7248\u672c\u4e3a \*\*' + [regex]::Escape($version) + '[^*]*\*\*'
     if ($readmeText -notmatch $readmeVersionPattern) {
-        $errors.Add("README current version does not match $version.") | Out-Null
+        $errors.Add("README current source version does not match $version.") | Out-Null
     }
     $readmeEnText = Get-Content -Raw -LiteralPath $readmeEnFile -Encoding UTF8
-    if ($readmeEnText -notmatch [regex]::Escape("**$version-test.2**")) {
-        $errors.Add("English README current pre-release does not match $version-test.2.") | Out-Null
+    if ($readmeEnText -notmatch [regex]::Escape("**$candidateVersion**")) {
+        $errors.Add("English README beta candidate does not match $candidateVersion.") | Out-Null
     }
     foreach ($path in @(
         $readmeFile,
@@ -91,8 +94,8 @@ if ($errors.Count -eq 0) {
     }
 
     $changelogText = Get-Content -Raw -LiteralPath $changelogFile -Encoding UTF8
-    if ($changelogText -notmatch [regex]::Escape("## $version ")) {
-        $errors.Add("CHANGELOG top version does not match $version.") | Out-Null
+    if ($changelogText -notmatch [regex]::Escape("## $candidateVersion ")) {
+        $errors.Add("CHANGELOG top version does not match $candidateVersion.") | Out-Null
     }
 
     $portableGuideText = Get-Content -Raw -LiteralPath $portableGuide -Encoding UTF8
@@ -106,16 +109,16 @@ if ($errors.Count -eq 0) {
         $errors.Add("Portable start title does not match $version.") | Out-Null
     }
 
-    $siteVersionRecordPattern = '\["' + [regex]::Escape($version) + '"[^\r\n]*CURRENT PRE-RELEASE'
+    $siteVersionRecordPattern = '\["' + [regex]::Escape($publishedVersion) + '"[^\r\n]*CURRENT PRE-RELEASE'
     foreach ($path in @($indexFile, $interactiveFile)) {
         $html = Get-Content -Raw -LiteralPath $path -Encoding UTF8
         if ($html -notmatch $siteVersionRecordPattern) {
-            $errors.Add("Site version archive does not contain current record $version : $path") | Out-Null
+            $errors.Add("Site version archive does not contain current public record $publishedTag : $path") | Out-Null
         }
     }
 
     if ($errors.Count -eq 0) {
-        Write-Host "Version consistency: PASS ($version)" -ForegroundColor Green
+        Write-Host "Version consistency: PASS ($candidateVersion; public $publishedTag)" -ForegroundColor Green
         exit 0
     }
 }

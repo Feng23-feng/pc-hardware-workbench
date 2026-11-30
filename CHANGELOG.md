@@ -1,6 +1,6 @@
 # 电脑硬件工作台版本记录
 
-## 2.9.3-test.3 — 2026-11-30（本地 Beta 候选，未发布）
+## 2.9.4-test.1 — 2026-11-30（本地 Beta 候选，未发布）
 
 - 冻结 Token Efficiency C 收尾候选：稳定术语直答、完整 HWiNFO/PresentMon
   结果复用、目标指标异常回看、Hardware Case Resume、SkillDock 上下文预检和
