@@ -3,9 +3,10 @@
 Last updated: 2026-11-30
 
 Current stage: the V6 website baseline remains deployed and live-verified on
-commit `ad22c29`; the PCHW `2.9.4-test.1` beta candidate is frozen locally for
-release review and has not been pushed, tagged, published, or deployed. The
-public PCHW release remains `2.9.3-test.2`.
+the public PCHW `2.9.4-test.1` release. The Release source commit is `abe3410`;
+the post-release release-asset standardization is on
+`codex/release-assets-standard` at `17e2cc8` and is pushed but not yet merged to
+`main`.
 
 **Maintenance rule:** update this file whenever an important implementation,
 review, release, or deployment stage completes. Keep it concise: update status,
@@ -14,10 +15,10 @@ of copying logs or the full conversation.
 
 ## Current objective
 
-Keep the deployed V6 website as the current public baseline while awaiting
-explicit approval to publish the frozen PCHW `2.9.4-test.1` beta candidate. Any
-later release or behavior change requires a new commit, exact-commit CI/Pages
-verification, and live re-validation.
+Keep the published PCHW `2.9.4-test.1` release and its live `2.9.4` website as
+the current public baseline. Review and merge the release-asset standardization
+branch separately; any later release or behavior change requires a new commit,
+exact-commit CI/Pages verification, and live re-validation.
 
 The PCHW Skill and website are the mainline. Personal hardware tuning remains a
 secondary workstream and does not block software development.
@@ -27,14 +28,16 @@ secondary workstream and does not block software development.
 | Area | State |
 |---|---|
 | Repository | `<repository-root>` |
-| Branch / HEAD | `codex/token-efficiency-c` / frozen local beta candidate |
-| Upstream | `origin/main` / deployed baseline `ad22c29` |
-| PCHW release | public `2.9.3-test.2`; local frozen `2.9.4-test.1` candidate |
+| Branch / HEAD | `codex/release-assets-standard` / `17e2cc8` |
+| Upstream | `origin/codex/release-assets-standard`, same commit; `main` / `abe3410` |
+| PCHW release | public `2.9.4-test.1` Pre-release |
 | SkillDock release | `0.1.0-rc.7` |
 | Cross-package sign-off | Pending |
-| Formal website baseline | Deployed and live-verified on GitHub Pages |
-| Local quality line | Frozen locally; not pushed, tagged, or deployed |
-| Commit / deployment | `ad22c29`; CI and Pages both successful for the baseline |
+| Formal website baseline | Live `2.9.4`, deployed from `abe3410` |
+| Local quality line | Published in `2.9.4-test.1` |
+| Local public assets | `outputs/release-assets/2.9.4-test.1`, exact six-file set |
+| Commit / deployment | `abe3410`; Release, CI, and Pages successful |
+| Post-release branch | `17e2cc8`; pushed to its feature branch, not merged |
 
 The worktree contains pre-existing untracked design and review directories.
 Preserve them. Do not clean, reset, overwrite, or commit unrelated content.
@@ -78,12 +81,12 @@ refactor or a safety-boundary downgrade.
 - Ten quality-improvement behavior prompts were added to the manual acceptance
   template. They are not yet independently executed.
 
-The current local Orrery snapshot is `2.9.3`, dated `2026-11-30`, with 157 files,
-aggregate digest
-`AACDDD827A43E19AA9DB57B443F0B1A2722FA3C6E67493AE4A603E8E7009BEA7`,
-180,511 bytes, and page SHA-256
-`CC176DF45E485CD672F8F6AC000AE3873DC02B470F3BF73A8744DFFC6F2D03F7`.
-This is a local generated candidate, not the live page.
+The current published Orrery snapshot is `2.9.4`, dated `2026-11-30`, with
+157 files, aggregate digest
+`D2D20534F8C76C337733D297D232A319901A374DCA31CBB30C60ED6F78F8C007`,
+180,473 bytes, and page SHA-256
+`B687A521E3503FCD09D2D7A01D4F37425F4583AC9CB070E6CC24971FD416740B`.
+The live `FROZEN.json` matches these values.
 
 ## Website candidate
 
@@ -162,10 +165,10 @@ verification are separate states.
   keyboard focus uses copper outlines and no controls overflow.
 - File-orbiter group selection, file selection, zoom, auto-view, back navigation,
   and reduced-motion mode were exercised without console or request errors.
-- The previously deployed file orrery reports 157 files and aggregate
-  `F59B5ECAFB54517961D9798BD2CDBC5E9028E67A4B6FE4CBD37A026E3C6E184A`;
-  `FROZEN.json` matches the 180,457-byte generated page hash
-  `4A29D63528096D69023C43599E8E143BBEE290E87CE6CD5582ABCA34AC982F8D`.
+- The live file orrery reports 157 files and aggregate
+  `D2D20534F8C76C337733D297D232A319901A374DCA31CBB30C60ED6F78F8C007`;
+  `FROZEN.json` matches the 180,473-byte generated page hash
+  `B687A521E3503FCD09D2D7A01D4F37425F4583AC9CB070E6CC24971FD416740B`.
 - Representative visible text contrast checks passed at 4.5:1 or better.
 - Repository-required Orrery, evolution-site, version-consistency, and diff
   checks pass on the synchronized formal site.
@@ -178,17 +181,18 @@ verification are separate states.
   reads `实际界面 · 脱敏示例`.
 - Full site runtime regression passes for desktop, compact desktop, tablet,
   mobile, and compact mobile viewports.
-- Windows CI passed on exact commit `ad22c2943ce06792b4d0b16205723ee56a9e1313`.
-- GitHub Pages passed on the same commit.
+- Windows validation passed on the final PR head `f7e48d5`, merged `main`
+  `abe3410`, and tag `v2.9.4-test.1`.
+- GitHub Pages deployment passed from merged `main` `abe3410`.
 - Live HTML exposes the new four-stage illustration and no old version-stack
   artwork. Four cards align at 1440, 960, 390, and 320 px without horizontal
   overflow.
-- Interactive archive introduction, selected status and merge state all identify
-  the current `2.9.3-test.2` public test release; the `2.7.4` entry remains only
-  as historical data.
+- Interactive archive introduction, selected status and merge state identify the
+  current `2.9.4-test.1` public test release; the `2.9.3-test.2` entry remains
+  historical data.
 - Live home, interactive and file-planet pages return HTTP 200. Live
-  `FROZEN.json` reports 157 files, 180,457 bytes, page hash `4A29D635…F8D`, and
-  aggregate digest `F59B5ECA…6E184A`.
+  `FROZEN.json` reports 157 files, 180,473 bytes, page hash `B687A521…740B`, and
+  aggregate digest `D2D20534…C007`.
 - Current local Skill baseline tests: PASS across contract, encoding,
   PowerShell 7 parsing, telemetry, chart packs, hardware cases, RAG, GPU
   candidates, Doctor, PCWB CLI, Workbench Runtime, interaction, and PresentMon.
@@ -201,7 +205,7 @@ verification are separate states.
 - The source and installed Skill both return `Skill is valid!`.
 - The installed copy was refreshed to 157 matching Skill files, excluding the
   installer-generated `INSTALL-INFO.json`. Rollback backup:
-  `%USERPROFILE%\.codex\skill-backups\pc-hardware-workbench\pc-hardware-workbench-20261130-151605`.
+  `%USERPROFILE%\.codex\skill-backups\pc-hardware-workbench\pc-hardware-workbench-20261130-203800`.
 - Portable `-SelfTest` passes without live collection;
   `check-portable-sync.ps1` reports 25 shared scripts synchronized.
 - Orrery build check, evolution-site check, version consistency, `git diff
@@ -209,19 +213,17 @@ verification are separate states.
 
 ## Next actions
 
-1. Push the local quality-remediation commit only after a separate publication
-   decision; do not include unrelated untracked design, review, or historical
+1. Review and merge `codex/release-assets-standard` into `main` before another
+   release build; do not include unrelated untracked design or review
    directories.
-2. After pushing, verify Windows CI and Pages on the exact new commit before
-   calling the website update deployed.
-3. Execute the ten quality-improvement prompts against independent Codex and
-   DSH Agent threads and record `PASS / FAIL / SKIP / PENDING` before broad
-   release approval.
+2. Keep the local documentation and release-assets staging synchronized to the
+   published `2.9.4-test.1` body, test report, unified checksums, and live
+   Orrery.
+3. Execute the ten quality-improvement prompts and remaining real Agent/human
+   acceptance gates and record `PASS / FAIL / SKIP / PENDING`.
 4. Rebuild or retag a public release only after a separate explicit release
-   decision. Do not alter the published `2.9.3-test.2` or
-   `0.1.0-rc.7` assets in place.
-5. Keep `ad22c29` as the current deployed website baseline until a later exact
-   commit passes CI, Pages, and live verification.
+   decision. Do not alter the published `2.9.4-test.1` or `0.1.0-rc.7` assets
+   in place.
 
 ## Hard boundaries
 

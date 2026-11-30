@@ -2,8 +2,8 @@
 
 Date: 2026-11-30
 
-This file tracks release boundaries for the frozen local `2.9.4-test.1` beta
-candidate. It does not claim that the candidate has been published.
+This file tracks release boundaries for the published GitHub Pre-release
+`v2.9.4-test.1`.
 
 ## Release-blocking or pending
 

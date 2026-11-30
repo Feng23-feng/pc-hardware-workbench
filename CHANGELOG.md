@@ -1,6 +1,6 @@
 # 电脑硬件工作台版本记录
 
-## 2.9.4-test.1 — 2026-11-30（本地 Beta 候选，未发布）
+## 2.9.4-test.1 — 2026-11-30（公开 Pre-release）
 
 - 冻结 Token Efficiency C 收尾候选：稳定术语直答、完整 HWiNFO/PresentMon
   结果复用、目标指标异常回看、Hardware Case Resume、SkillDock 上下文预检和
@@ -14,7 +14,8 @@
 - 区分模型 Input/Output/Reasoning Tokens 与工具输出字符数；
 - 健康 rc.7 本地启动、附件上传、一次性权限确认和本地分析已通过模型辅助验收；
   source-agent 视觉写回、独立人工签收和干净 Windows 生命周期继续 PENDING；
-- 该候选尚未推送、打标签或发布，公开下载仍指向 `2.9.3-test.2`。
+- 本版已由合并提交 `abe3410ab4bf967355f2e025ad3e2f5d638bab7a` 构建并发布为
+  GitHub Pre-release `v2.9.4-test.1`；GitHub Pages 同步部署 `2.9.4`；
 
 ## 2.9.3-test.2 — 2026-11-28
 
