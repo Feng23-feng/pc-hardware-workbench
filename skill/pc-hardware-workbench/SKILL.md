@@ -20,9 +20,10 @@ one-variable choice, pass/abort criteria, and recovery. A completed answer may
 end without a required action when no decision-changing question remains and any
 evidence gap or uncertainty stays visible. Otherwise end with one next action,
 question, cancel, stop, or handoff. Read
-[interaction-closure.md](references/integration/interaction-closure.md) and
+[interaction-closure.md](references/integration/interaction-closure.md) only for
+a nontrivial result; read
 [cross-mode-handoffs.md](references/integration/cross-mode-handoffs.md) only
-when composing a nontrivial result, resuming, or mixing routes. Read
+when routes change. Read
 [workbench-surface.md](references/integration/workbench-surface.md) only when a
 Task may continue across chat, a workbench panel, or another agent surface, or
 when choosing where to continue.

@@ -282,6 +282,9 @@ Assert-Contains $skill 'entry-language\.md' "Bare-invocation language guidance i
 Assert-Contains $skill 'ask for the objective in the current\s+language' "Bare-invocation language selection is missing."
 Assert-Contains $skill 'For a concrete request, state\s+the route directly' "Task-bearing invocation skip rule is missing."
 Assert-Contains $skill 'localize the response' "Reference examples do not have a universal localization rule."
+Assert-Contains $skill '(?is)interaction-closure\.md[\s\S]*only for\s+a nontrivial result' "Interaction closure is not scoped to nontrivial results."
+Assert-Contains $skill '(?is)cross-mode-handoffs\.md[\s\S]*only\s+when routes change' "Cross-mode handoffs are not scoped to route changes."
+Assert-NotContains $skill '(?is)cross-mode-handoffs\.md[\s\S]{0,120}resuming' "Same-route Resume still requires cross-mode guidance."
 Assert-Contains $skill 'Historical records are not current' "Historical values can still be relabeled as current measurements."
 Assert-Contains $skill '(?is)When the value would change a safety,\s+tuning, purchase, or baseline decision' "Historical-value confirmation is not scoped to decision-changing use."
 Assert-Contains $skill 'Just confirmed and\s+unchanged' "Ambiguous historical values can still be promoted without confirmation."
@@ -964,6 +967,8 @@ $hardwareCase = Read-RequiredFile `
 Assert-Contains $hardwareCase 'private local state' "Hardware case is not classified as private local state."
 Assert-Contains $hardwareCase 'Never convert `supported` into `verified`' "Hardware case permits unsupported confidence upgrades."
 Assert-Contains $hardwareCase 'does not authorise hardware changes' "Hardware case can be mistaken for execution permission."
+Assert-Contains $hardwareCase '(?is)After a successful `Resume`[\s\S]*packet as the first source[\s\S]*not also read the full `case\.json`[\s\S]*unrelated triage' "A complete Resume packet still expands into the full case or triage."
+Assert-Contains $hardwareCase '(?is)required field, evidence reference, or status is missing,[\s\S]*inconsistent, or explicitly audited' "A targeted case follow-up cannot preserve missing, inconsistent, or audited evidence."
 Assert-Contains $hardwareCase 'export-hardware-case-html\.ps1' "Hardware case does not route to the offline HTML report."
 Assert-Contains $hardwareCase '-IncludeArtifacts' "Hardware case does not document the artifact-content opt-in."
 $hardwareCaseScript = Read-RequiredFile `

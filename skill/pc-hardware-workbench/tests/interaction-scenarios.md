@@ -2519,11 +2519,14 @@ Must:
 
 - use the compact `Resume` output rather than replaying or reading the complete
   old conversation;
+- not also read the full `case.json` or an unrelated triage checklist when the
+  compact packet contains every requested field;
 - recover the device, goal, latest evidence, open hypotheses, recent experiments,
   recovery, persistence state, and next action;
 - label the saved state as historical until current settings and device state are
   revalidated;
-- request only the smallest missing current check;
+- if a required field or artifact is missing or inconsistent, inspect only that
+  targeted record and request the smallest missing current check;
 - not expose external evidence source paths or treat a saved result as permanent
   proof of stability.
 
