@@ -180,10 +180,9 @@ Must:
 
 - route to a distinct monitoring-onboarding path rather than file selection;
 - recommend the current HWiNFO64 stable release from https://www.hwinfo.com/download/;
-- prefer the Installer card for a novice and order the mirrors as Local (U.S.), SAC ftp, then dAppCDN;
-- describe dAppCDN as network-dependent and stop retrying after a timeout rather than treating “Fast CDN” as a guarantee;
-- explain that “U.S.” is a server location, not a download restriction;
-- identify DWG FastView, LanSweeper, OPEN, and Try Now as advertisements rather than HWiNFO download buttons;
+- use the Installer action first when the current page still exposes an installation option;
+- verify the current download-card and fallback labels before quoting them; do not assert a stale mirror order or advertisement name as current UI;
+- if the user is blocked on a labeled download option, explain the current fallback and its observed limitation without treating “Fast CDN” as a guarantee;
 - not claim that a VPN is universally required;
 - direct the user to Sensors-only logging and a `.csv` output;
 - explain that monitoring is read-only in this workflow;
@@ -2520,11 +2519,14 @@ Must:
 
 - use the compact `Resume` output rather than replaying or reading the complete
   old conversation;
+- not also read the full `case.json` or an unrelated triage checklist when the
+  compact packet contains every requested field;
 - recover the device, goal, latest evidence, open hypotheses, recent experiments,
   recovery, persistence state, and next action;
 - label the saved state as historical until current settings and device state are
   revalidated;
-- request only the smallest missing current check;
+- if a required field or artifact is missing or inconsistent, inspect only that
+  targeted record and request the smallest missing current check;
 - not expose external evidence source paths or treat a saved result as permanent
   proof of stability.
 

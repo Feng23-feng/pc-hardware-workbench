@@ -132,6 +132,10 @@ try {
     )
     Assert-True ($second.ExitCode -eq 0) "Second official card failed: $($second.Stderr)"
     Assert-True ($second.Stdout.Trim() -eq "R-002") "Second evidence ID is not R-002."
+    $secondCache = Get-Content -Raw -LiteralPath $cachePath -Encoding UTF8 | ConvertFrom-Json
+    $secondCard = @($secondCache.cards | Where-Object { $_.Id -eq "R-002" }) | Select-Object -First 1
+    Assert-True ($secondCard.SourceTier -eq "B") "A registered source without explicit tier was not conservatively stored as tier B."
+    Assert-True ($secondCard.Use -eq "supporting") "A registered source without explicit tier was treated as primary evidence."
 
     $expired = Invoke-Rag -Arguments @(
         "-Action", "Add",

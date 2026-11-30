@@ -24,6 +24,27 @@ phrase, retrieve the incremental panel state and continue the Task. When a
 complex Task would clearly benefit but the user did not ask, ask once:
 “这个任务要不要打开操作面板继续？”
 
+## Launch preflight and terminal errors
+
+Before invoking the installed launcher, write a compact private ChatContextFile
+and verify that the path exists. It must be a UTF-8 JSON object with
+`schema_version` `1.0` and a non-empty `objective`; include only the current
+summary, relevant messages, domain references, and approved attachment
+descriptors described below. Do not call the helper with a missing path,
+placeholder, or different Thread identity.
+
+After preparation, use the installed launcher directly. If it returns a
+terminal error such as `context_file_missing`, `context_invalid`,
+`skill_runtime_mismatch`, `thread_binding_missing`,
+`thread_binding_mismatch`, `thread_rebinding_forbidden`,
+`surface_profile_unavailable`, or `runtime_missing`, stop this launch path and
+report the reason with one safe recovery option. Do not inspect helper or
+Runtime implementation, manually start `SkillDock.exe`, try alternate launch
+paths, or claim that the panel opened or the Task bound.
+
+Only continue into implementation diagnosis when the user explicitly asks to
+debug the Runtime and the required evidence and permissions are available.
+
 ## Compatibility negotiation
 
 Resolve `surface_contracts["pchw-source-hosted"]` from the selected installed
@@ -77,8 +98,9 @@ packet remains server-side and is not embedded in the address bar.
 
 ## Entry
 
-Use the current Agent workspace, not the installed Skill directory. Resolve the
-workspace to an absolute existing directory, then run:
+Prepare and validate the compact ChatContextFile first. Use the current Agent
+workspace, not the installed Skill directory. Resolve the workspace to an
+absolute existing directory, then run:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass `

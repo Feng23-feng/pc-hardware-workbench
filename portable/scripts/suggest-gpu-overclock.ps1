@@ -607,7 +607,7 @@ if ($ReportFreshness -ne "Fresh") {
 
 $result = [ordered]@{
     ScriptVersion = "2.0.4"
-    SuiteVersion = "2.9.3"
+    SuiteVersion = "2.9.4"
     NoHardwareChange = $true
     HardwareWrite = "none"
     SafetyNoticeRequired = $true

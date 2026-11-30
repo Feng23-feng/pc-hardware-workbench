@@ -31,7 +31,7 @@ If a fresh hardware snapshot is already available, reuse it in later tuning or t
 - **Configuration only:** explain the privacy output choice as “只给自己看” versus “要发给别人看”; then use the inventory route after consent.
 - **Fault or instability:** begin with the observable symptom and whether Windows starts. Use the triage route. Stop escalation for burning smell, liquid, arcing, damaged connectors, or visible electrical damage; do not tell the user to keep power-cycling it.
 - **No monitoring record yet:** use the monitoring-software onboarding below. Do not ask the user to select a file or explain CSV columns first.
-- **Monitoring analysis:** before asking for a file, confirm the user has monitoring software and an exported record. If the software is installed but no record exists, teach the HWiNFO Sensors-only logging steps. When the user does not yet have the software installed, first give only the official download page and the first Installer action; retain the download card rules, mirror order, advertisement warnings, and CDN caveat for later troubleshooting. With a record available, explain that it is commonly a `.csv` file and use the telemetry route. If the user cannot specify warm-up or duration, analyze the whole file and label the result as mixing idle, loading, load, or recovery phases. Do not call a mixed window stable evidence.
+- **Monitoring analysis:** before asking for a file, confirm the user has monitoring software and an exported record. If the software is installed but no record exists, teach the HWiNFO Sensors-only logging steps. When the user does not yet have the software installed, first give only the official download page and the first Installer action; check the current page before using the download card rules, detailed labels, mirror order, advertisement warnings, or CDN caveat from the troubleshooting reference. With a record available, explain that it is commonly a `.csv` file and use the telemetry route. If the user cannot specify warm-up or duration, analyze the whole file and label the result as mixing idle, loading, load, or recovery phases. Do not call a mixed window stable evidence.
 - **Tuning:** explain that a beginner can still inventory and monitor, but no voltage, frequency, timing, power, fan, BIOS, or firmware setting is issued before the exact machine, known-good baseline, fixed workload, and rollback route are known. For a concrete GPU overclock request, read [../tuning/beginner-gpu-auto-oc.md](../tuning/beginner-gpu-auto-oc.md) and assist evidence collection before presenting one user action. If the user does not know another gate item, teach them how to obtain it using the matching section of `references/tuning/intake.md`; do not end with only “not possible.” Prefer quick evidence only after those facts exist.
 - **Purchase:** first classify the goal as functional, capability, repair, preference, or future planning. For a functional need, ask what currently feels inadequate and establish the workload; for an explicit preference purchase, do not invent a performance problem or call “keep” the default.
 
@@ -50,7 +50,8 @@ When the user needs to create a monitoring record:
 
 After giving download or recording instructions, return to the monitoring-analysis preflight instead of ending at the main menu. The user can then confirm that a record exists and continue.
 
-For the HWiNFO download card, teach this order instead of letting the user guess:
+For the HWiNFO download card, use this order only when the current official page
+still matches the labels and layout described below:
 
 For a first-time user, do not print this whole list. Give only the official page
 and the first Installer action; reveal the next fallback only if that action
@@ -65,8 +66,9 @@ fails. The ordered list below is a troubleshooting reference, not a first reply.
 7. do not bundle the third-party installer in a shareable Skill or portable package. Provide the official page, this choice order, and optional local signature verification.
 
 The download-card labels and advertisement names above were observed on
-2026-10-26 and may change. Always verify that the user is on the current
-official page; keep the source/signature rules even if the layout changes.
+2026-10-26 and may change. Always verify that the user is on the current official
+page; keep the source/signature rules even if the layout changes, and do not
+invent or insist on missing labels.
 
 This is a distinct beginner route from analyzing a file that already exists. Do not phrase “I have a record” as cover for users who have not started monitoring.
 
@@ -94,7 +96,7 @@ Translate terms when first needed:
 - baseline -> “原配置、没改设置时，在同一场景下重复测到的正常表现”;
 - fixed workload -> “同一游戏场景、设置和测试步骤，重复比较前后结果”;
 - thermal headroom -> “温度和散热还剩多少余量”;
-- effective clock -> “实际持续跑到的频率或性能，不是软件里请求的目标值”;
+- effective clock -> “监控工具在采样区间里测到的有效平均频率；受工具口径影响，不是请求上限或实际性能”;
 - rollback -> “出问题时怎么恢复原来的设置”.
 
 Use [explanation-style.md](explanation-style.md) for the fuller user-facing

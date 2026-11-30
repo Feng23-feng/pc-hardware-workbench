@@ -6,7 +6,9 @@ new GPUs or CPUs, BIOS/vBIOS behavior, driver regressions, firmware limits,
 motherboard revisions, compatibility lists, recalls, or vendor support scope.
 
 Stable terminology, safety rules, and generic diagnostic procedure remain in the
-Skill references. Do not search merely to restate them.
+Skill references. A stable term covered by the terminology table in
+[explanation-style.md](explanation-style.md) is answered directly without opening
+this workflow. Do not search merely to restate it.
 
 ## Immediate citation
 
@@ -52,10 +54,40 @@ local paths, IP addresses, private case text, or unrelated device identifiers.
 | C | Community report, forum post, video, or secondary article | Investigative lead only; confirm against A/B or local evidence |
 | Reject | SEO spam, repacks, unlock utilities, anonymous cloud-drive mirrors, unrelated scraped copies | Do not use as evidence or download source |
 
+Choosing the tier and deciding whether `-SourceTier A` is justified is the
+Agent's semantic evidence judgement. The script does not inspect the meaning of
+the page, recognize whether it is a specification versus marketing copy, verify
+that a remote page still contains the quoted claim, or decide that the claim is
+true. The Agent must inspect the applicable page, claim type, model/version
+scope, and conditions before recording A-level primary evidence.
+
 The domain registry is
 [`scripts/rag/source-registry.json`](../../scripts/rag/source-registry.json).
-Registered vendor domains default to tier A. Adding a new vendor domain requires
-a registry change and review rather than accepting it from the page itself.
+The registry establishes publisher identity and the maximum tier a domain may
+claim. It does not certify every page or statement as primary evidence. A
+registered domain defaults to tier B (supporting) unless `-SourceTier A` is
+explicitly selected for a directly applicable specification, manual, release
+note, support bulletin, QVL, security notice, or similarly scoped official
+record. Marketing pages, generic landing pages, and broad performance claims stay
+supporting or lead-only even on a registered domain. Adding a new vendor domain
+requires a registry change and review rather than accepting it from the page
+itself.
+
+Classify both the source and the claim:
+
+- official technical or support material directly supports only the exact
+  model, version, condition, and claim scope it states;
+- vendor marketing, press material, and response-time examples do not prove
+  measured performance on the user's device;
+- independent test results and local telemetry remain separate evidence with
+  their own workload and methodology;
+- community posts can identify a lead or test, not establish the vendor claim.
+
+Registry validation, URL checks, and local hashes can prove publisher identity,
+recorded location, and the integrity of locally supplied bytes. They do not
+prove that a statement is true, applicable, or correctly interpreted; they also
+do not verify the current remote webpage content or prove that the page still
+exists in the recorded form.
 
 ## Persistent evidence card
 
@@ -63,7 +95,7 @@ When persistent evidence is required, record the source before using it in a
 durable conclusion:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "<skill>\scripts\rag\rag-evidence.ps1" -Action Add -CachePath "<local-cache>\rag-evidence.json" -Url "https://www.nvidia.com/<official-page>" -Title "<page title>" -FetchedAt "2026-11-03T12:30:00+08:00" -PublishedAt "2026-10-30T09:00:00+08:00" -AppliesTo "RTX 50 series" -Claim "<what the source establishes>" -EvidenceQuote "<short necessary excerpt>"
+powershell -NoProfile -ExecutionPolicy Bypass -File "<skill>\scripts\rag\rag-evidence.ps1" -Action Add -CachePath "<local-cache>\rag-evidence.json" -Url "https://www.nvidia.com/<official-page>" -Title "<page title>" -SourceTier A -FetchedAt "2026-11-03T12:30:00+08:00" -PublishedAt "2026-10-30T09:00:00+08:00" -AppliesTo "RTX 50 series" -Claim "<what the source establishes>" -EvidenceQuote "<short necessary excerpt>"
 ```
 
 The record contains:

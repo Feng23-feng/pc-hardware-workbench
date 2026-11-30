@@ -6,8 +6,13 @@
 或其他兼容 Agent 中读取本机硬件信息，分析 HWiNFO、PresentMon、日志和截图，
 先整理证据与缺失项，再给出排查、调参或升级建议。所有硬件变更都由你手动完成。
 
-当前版本为 **2.9.3 公开 Pre-release 测试版**（PCHW 资产标签
-`2.9.3-test.2`）。目前没有正式稳定版。
+当前源码版本为 **2.9.4 本地 Pre-release Beta 候选**（PCHW 资产标签
+`2.9.4-test.1`）。目前公开下载仍为 `2.9.3-test.2`，且没有正式稳定版。
+
+`2.9.4-test.1` 已冻结供下一轮 Beta 验收，但尚未推送、打标签或发布。
+候选范围和未决项见
+[2.9.4-test.1 候选说明](docs/releases/2.9.4-test.1.md)、
+[已知问题](KNOWN-ISSUES.md)和[测试报告](TEST-REPORT.md)。
 
 [下载 PCHW Skill](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.3-test.2/pc-hardware-workbench-v2.9.3-test.2-installer.zip) ·
 [下载 SkillDock 面板包](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.7/SkillDock-PCHW-0.1.0-rc.7-win-x64-user.zip) ·
@@ -87,18 +92,19 @@ SkillDock 面板。
 
 ## 一个脱敏的 GPU 掉帧案例
 
-下面使用的是脱敏 GPU 掉帧记录。页面没有生成“硬件健康分”，而是先说明记录不足：
-35 分钟只有 8 个采样点，采样间隔中位数为 5 分钟，无法把掉帧与温度、功耗或频率
-变化精确对应。本次记录显示帧率 `59–118 FPS`、显卡温度 `73–87 °C`、有效频率
-`1760–2670 MHz`、功耗 `176–312 W`。这些数值说明记录中发生了变化，但不能单独
-证明掉帧原因。面板给出的下一步是记录故障前后的连续数据，并暂不建议直接更换硬件。
+下面使用的是脱敏 GPU 掉帧示例。页面没有生成“硬件健康分”，而是先给出当前能够
+支持的判断：帧时间尖峰集中在同一游戏场景，现有证据足以缩小排查方向，但还不能
+把原因归到某一个硬件参数。示例记录包含 `12` 分钟、`12` 条有效采样和一个重复场景；
+帧率为 `59–118 FPS`、显卡温度为 `73–87 °C`、有效频率为 `1760–2670 MHz`、
+功耗为 `176–312 W`。面板给出的下一步是固定同一场景补录对照数据，先比较后台 GPU
+占用、功耗和帧时间变化，证据不足时不直接修改硬件参数。
 这就是 PCHW 的核心原则：**先说明证据能证明什么、不能证明什么，再给下一步。**
 
 <p align="center">
   <picture>
     <source media="(max-width: 700px)" srcset="docs/skill-evolution/assets/pchw-result-mobile.png">
     <img src="docs/skill-evolution/assets/pchw-result-desktop.png"
-         alt="SkillDock 对脱敏 GPU 掉帧记录给出暂时无法确定原因、补充连续记录和关键指标"
+         alt="SkillDock 脱敏示例：已定位掉帧场景、建议固定场景复测并暂不直接修改硬件"
          width="960">
   </picture>
 </p>
@@ -132,7 +138,9 @@ SkillDock 面板。
 - `BroadDistributionApproved: false`。
 - `SKIP`：缺少已运行且明确授权的本地 LibreHardwareMonitor 环境时，Live LHM
   Web/WMI 读取跳过。
-- `PENDING`：真实 Codex Thread 权限允许/拒绝与恢复、人工交互、干净 Windows
+- `PASS（模型辅助本地验收）`：健康 rc.7 临时环境的启动、附件上传、一次性权限
+  确认和本地 HWiNFO 分析已实际完成。
+- `PENDING`：SkillDock source-agent 视觉写回、独立人工签收、干净 Windows
   安装升级修复卸载、多平台和最终发行字节的实际 Edge 验收。
 
 这些状态不会被自动测试结果改写为 `PASS`，也不能据此宣称正式稳定版。

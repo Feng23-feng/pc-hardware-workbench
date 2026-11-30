@@ -158,7 +158,7 @@ class TestSkillRuntime {
   buildTaskContext({ task }) {
     return {
       skill_id: "pc-hardware-workbench",
-      skill_version: "2.9.3",
+      skill_version: "2.9.4",
       runtime_id: "pc-hardware-workbench",
       domain_context: task?.domain_state ?? {},
       domain_refs: task?.domain_refs ?? [],

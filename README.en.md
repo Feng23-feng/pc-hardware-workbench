@@ -8,8 +8,14 @@ inventory, analyze HWiNFO and PresentMon CSV files, logs, and screenshots, and
 turn the evidence into troubleshooting, tuning, or upgrade guidance. Every
 persistent hardware change remains manual.
 
-The current PCHW public pre-release is **2.9.3-test.2**. There is no stable
-release.
+The current source version is the local **2.9.4-test.1** PCHW beta candidate.
+The public download remains **2.9.3-test.2**, and there is no stable release.
+
+The `2.9.4-test.1` candidate is frozen for the next beta review, but it has not
+been pushed, tagged, or published. The public download links below still point
+to `2.9.3-test.2`. See the
+[2.9.4-test.1 candidate notes](docs/releases/2.9.4-test.1.md),
+[known issues](KNOWN-ISSUES.md), and [test report](TEST-REPORT.md).
 
 [Download PCHW Skill](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.3-test.2/pc-hardware-workbench-v2.9.3-test.2-installer.zip) ·
 [Download SkillDock panel](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.7/SkillDock-PCHW-0.1.0-rc.7-win-x64-user.zip) ·
@@ -100,13 +106,14 @@ does not provide Agent conversation or the SkillDock panel.
 ## A redacted GPU frame-drop case
 
 This example uses a redacted GPU frame-drop record. The page does not produce a
-“hardware health score.” It starts with the limitation: 35 minutes contain only
-8 samples at a median interval of 5 minutes, so the record cannot precisely tie
-the drops to changes in temperature, power, or clock frequency. The record shows
-`59–118 FPS`, GPU temperature `73–87 °C`, effective clock `1760–2670 MHz`, and
-power `176–312 W`. Those values show that changes occurred, but they do not
-independently prove the cause of the frame drops. The next step is a continuous
-recording around the failure, not an immediate hardware replacement.
+“hardware health score.” It gives the judgement the evidence currently supports:
+frame-time spikes are concentrated in one repeated game scene, which narrows the
+investigation but does not identify one hardware cause. The example contains 12
+minutes and 12 valid samples from one repeated scene, with `59–118 FPS`, GPU
+temperature `73–87 °C`, effective clock `1760–2670 MHz`, and power `176–312 W`.
+The next step is one controlled follow-up recording in the same scene, comparing
+background GPU usage, power, and frame time. Do not change hardware parameters
+until the evidence supports that step.
 This is the core PCHW rule: **state what the evidence can and cannot prove before
 recommending the next action.**
 
@@ -114,7 +121,7 @@ recommending the next action.**
   <picture>
     <source media="(max-width: 700px)" srcset="docs/skill-evolution/assets/pchw-result-mobile.png">
     <img src="docs/skill-evolution/assets/pchw-result-desktop.png"
-         alt="SkillDock result for a redacted GPU frame-drop case showing an inconclusive verdict, next evidence step, and key metrics"
+         alt="SkillDock redacted example showing a located frame-drop scene, a controlled retest, and key metrics without an immediate hardware change"
          width="960">
   </picture>
 </p>
@@ -157,9 +164,12 @@ Read [Privacy and safety boundaries](docs/en/privacy-and-safety.md) for details.
 - `BroadDistributionApproved: false`.
 - `SKIP`: Live LHM Web/WMI reads when no authorized running LibreHardwareMonitor
   environment is available.
-- `PENDING`: real Codex Thread permission allow/deny and recovery, human
-  interaction, clean-Windows install/upgrade/repair/uninstall, multi-platform
-  acceptance, and final packaged-byte Edge acceptance.
+- `PASS (model-assisted local acceptance)`: a healthy temporary rc.7 Runtime
+  started, accepted an attachment, recorded a one-time permission decision, and
+  completed local HWiNFO analysis.
+- `PENDING`: SkillDock source-agent visual writeback, independent human
+  sign-off, clean Windows install/upgrade/repair/uninstall, multi-platform, and
+  final packaged-byte Edge acceptance.
 
 Automated tests do not rewrite these items to `PASS`, and they do not establish a
 stable release.

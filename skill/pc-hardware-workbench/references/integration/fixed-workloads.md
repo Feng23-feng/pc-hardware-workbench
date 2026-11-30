@@ -22,6 +22,18 @@ For a deep record, read
 [workload-record-templates.md](workload-record-templates.md) only when the user
 needs the full game, synthetic, production, or stability template.
 
+## Complete gate with a supplied candidate
+
+When all five gate facts and one bounded candidate are explicit, validate
+control identity/unit, exposure, recovery, one-variable scope, and pass/abort
+without repeating intake or deriving another candidate. Load only the
+control/advice references that apply. Missing facts return to the
+incomplete-gate path. Run the helper only to derive a candidate, never merely to
+validate an existing one, and do not inspect its source. A supplied GPU curve
+uses only [../tuning/gpu-curve-baseline.md](../tuning/gpu-curve-baseline.md) and
+[../tuning/gpu-clock-behavior.md](../tuning/gpu-clock-behavior.md) unless safety
+is unclear.
+
 ## One-screen experiment card
 
 Use this before the user applies a candidate. Present the required information

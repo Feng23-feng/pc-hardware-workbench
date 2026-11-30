@@ -19,10 +19,23 @@ When both are useful, produce the evidence pack first and derive the conclusion
 from it. Do not repeat a verdict in every curve, and do not make the conclusion
 chart the only copy of the underlying data.
 
-## First CSV without an objective
+## Choosing the first deliverable
 
-For a timestamped HWiNFO-style CSV and no stated tuning goal, produce an
-evidence pack and no conclusion:
+For a timestamped HWiNFO-style CSV with no stated tuning goal, start with the
+analyzer summary. Do not generate a chart pack merely because the input is a CSV.
+
+- A single-value lookup, extrema query, or narrow status question normally stays
+  summary-only.
+- When a trend, comparison, correlation, or visual artifact would change the
+  decision, generate the smallest useful evidence view. A first-pass pack is
+  usually one to four charts.
+- Use the full `FirstPass` preset when the user requests a broad visual
+  diagnostic export or the task is a complex multi-signal comparison.
+- An explicit user request takes priority. A requested chart or evidence package
+  may be larger, but it still keeps evidence separate from conclusions.
+
+When a first-pass evidence pack is justified, generate these evidence-only
+charts and no conclusion:
 
 1. telemetry overview with data window, sample count, warnings, run segments,
    and a small set of performance/context series, including memory clock when
@@ -33,8 +46,8 @@ evidence pack and no conclusion:
 4. laptop CPU/GPU shared-budget timeline when CPU package power/temperature and
    GPU power/temperature exist.
 
-The first-pass pack is normally two to four charts. Do not expand every
-recognized metric unless the user asks for a full diagnostic export.
+Do not expand every recognized metric unless the user asks for a full diagnostic
+export.
 
 Generate it with:
 
@@ -158,3 +171,8 @@ The input contains the title, verdict tone and label, context, performance or
 other metrics, telemetry observations, up to three decisions, limitations,
 sources, and an optional safety notice. Do not put unsupported claims into the
 conclusion merely to fill the layout.
+
+The three-row limit applies only to this compact SVG layout. It does not cap the
+chat response or the number of supported next actions. Select the decisions that
+change the next step; keep additional detail in the conversation or evidence
+record when the user asks for it.

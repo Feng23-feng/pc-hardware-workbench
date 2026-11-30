@@ -74,10 +74,12 @@ hypothesis until electrical, event, or substitution evidence supports it.
 
 ## Question selection
 
-Advance one decision per turn. Ask only a decision-changing question; for a
-novice, safety-critical branch, or dependent follow-up, ask one question. For an
-experienced user, collect up to three independent facts together only when
-they serve the same decision and can be answered compactly.
+Advance one unresolved decision at a time as the default. Ask only a
+decision-changing question; for a novice, safety-critical branch, or dependent
+follow-up, ask one question. For an experienced user, collect independent facts
+together when they serve the same decision and can be answered compactly. If the
+user volunteers a fuller account first, use it instead of forcing the information
+to be repeated in separate turns.
 
 Use this order:
 

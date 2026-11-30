@@ -61,11 +61,13 @@ Compare the same position, room, workload, and fan mode. A lower RPM can still s
 | Reading | Meaning | Does not prove |
 | --- | --- | --- |
 | Requested clock/offset | Requested target | Actual sustained clock or completed work |
-| Effective clock | Device-reported active operation | A performance or stability improvement |
+| Effective clock | Tool-reported effective operating rate over the sampling interval | A request target, a calibrated performance score, or a stability improvement |
 | Core/package temperature | Temperature at the named location | Another core, hotspot, memory junction, or whole-device temperature |
 | GPU hotspot | High-temperature processor point | Global memory temperature |
 | GPU memory junction | A memory temperature sensor when exposed | Core temperature or thermal headroom elsewhere |
 | Power and limit reason | Observed draw and a limiting cap | The full performance bottleneck |
+| GPU TGP | Vendor-defined GPU board or chip power target/range, depending on the product | Current measured board power, a performance guarantee, or a CPU thermal-design definition |
+| CPU TDP | Vendor/platform thermal-design-power category used for cooling and power-delivery planning | Current package power, a performance guarantee, or an interchangeable GPU TGP definition |
 | Voltage request/reading | Requested point or reported rail | That firmware accepted it or the sensor is calibrated |
 | Fan percentage/RPM | Requested duty or measured rotation | Effective airflow at the hottest component |
 | Average FPS | Average frames in the sample | Minimum FPS or frame-time consistency |

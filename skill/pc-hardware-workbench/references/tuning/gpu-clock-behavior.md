@@ -4,7 +4,7 @@ Use this reference before interpreting GPU clocks, a clock offset, a voltage
 offset, a voltage/frequency curve, a performance-limit reason, or whether a GPU
 setting actually applied.
 
-Last source review: 2026-11-02.
+Last source review: 2026-11-30.
 
 ## Core distinction
 
@@ -13,7 +13,8 @@ Keep these states separate:
 1. the value requested in a tuning tool;
 2. the profile that is saved and currently active;
 3. the clock/voltage points the GPU selects while running the workload;
-4. the measured effective clock and performance;
+4. the tool-reported effective clock and independently observed workload
+   performance;
 5. stability across reboot, idle/light load, sleep/wake, and normal use.
 
 Evidence for one state does not prove the next. An applied curve is a
@@ -35,14 +36,18 @@ exact voltage and MHz coordinate.
   point under power, thermal, voltage, reliability, and workload constraints.
 - **Requested clock / configured max:** a control input, not proof of the
   current effective clock.
-- **Effective clock:** the measured clock actually delivered over a sampling
-  window. It may be lower than the requested maximum.
+- **Effective clock:** the tool-reported effective operating rate over a
+  sampling window. Its calculation and sensor basis can vary by utility and
+  hardware. It may be lower than the requested maximum, but it is not a
+  guaranteed sustained clock or a calibrated performance score.
 - **Operating-point distribution:** the range or clusters of voltage/frequency
   samples observed during a fixed workload. This is an analysis term, not a
   vendor API field.
-- **Performance-limit reason / PerfCap:** the dominant cap reported by the GPU
-  or monitoring tool, such as power, thermal, voltage, reliability, or
-  utilization.
+- **Performance-limit reason / PerfCap:** a performance- or boost-limiting
+  reason reported by the GPU or monitoring tool. Depending on the vendor,
+  driver, and tool version, the label can refer to power, thermal, voltage,
+  reliability, or utilization. It may describe the current or recent limiting
+  condition rather than every performance bottleneck.
 - **GPU memory clock:** a source-dependent observation. It may represent a
   physical memory clock, effective data rate, or vendor-scaled value; the label
   alone does not establish which.

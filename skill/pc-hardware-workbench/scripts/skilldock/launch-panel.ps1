@@ -186,6 +186,48 @@ function Get-AttachmentMimeType {
     }
 }
 
+function Get-ChatContextPreflight {
+    param([Parameter(Mandatory = $true)][string]$Path)
+
+    if ([string]::IsNullOrWhiteSpace($Path)) {
+        throw "A valid compact chat context file is required before launch."
+    }
+    try {
+        $resolved = (Resolve-Path -LiteralPath $Path -ErrorAction Stop).Path
+    }
+    catch {
+        throw "Chat context file is missing: $Path"
+    }
+    $item = Get-Item -LiteralPath $resolved -Force
+    if ($item.PSIsContainer) {
+        throw "Chat context path is not a file: $resolved"
+    }
+    if ($item.Length -le 0 -or $item.Length -gt 262144) {
+        throw "Chat context file is empty or exceeds 256 KiB: $resolved"
+    }
+    $body = Get-Content -LiteralPath $resolved -Raw -Encoding UTF8
+    try {
+        $context = $body | ConvertFrom-Json -ErrorAction Stop
+    }
+    catch {
+        throw "Chat context file is not valid JSON: $($_.Exception.Message)"
+    }
+    if ($context -is [string] -or $context -is [array]) {
+        throw "Chat context file must contain one JSON object."
+    }
+    if ([string]$context.schema_version -ne "1.0") {
+        throw "Chat context schema_version must be 1.0."
+    }
+    if ([string]::IsNullOrWhiteSpace([string]$context.objective)) {
+        throw "Chat context objective is required."
+    }
+    return [pscustomobject]@{
+        Path = $resolved
+        Body = $body
+        Context = $context
+    }
+}
+
 function Resolve-ContextAttachment {
     param([Parameter(Mandatory = $true)][object]$Attachment)
 
@@ -541,7 +583,23 @@ function Stop-LaunchPanelRuntime {
     }
 }
 
+$preflightedChatContext = $null
 try {
+    if ($SurfaceProfile -eq "pchw-source-hosted") {
+        try {
+            $preflightedChatContext = Get-ChatContextPreflight -Path $ChatContextFile
+        }
+        catch {
+            $failureCode = if ($_.Exception.Message -match "required before launch|file is missing") {
+                "context_file_missing"
+            }
+            else {
+                "context_invalid"
+            }
+            throw
+        }
+    }
+
     $resolvedWorkspace = (Resolve-Path -LiteralPath $Workspace -ErrorAction Stop).Path
     if (-not (Test-Path -LiteralPath $resolvedWorkspace -PathType Container)) {
         throw "Workspace is not a directory: $resolvedWorkspace"
@@ -759,17 +817,15 @@ try {
     $channelId = ""
     $finalUrl = [string]$result.url
     if (-not [string]::IsNullOrWhiteSpace($ChatContextFile)) {
-        $resolvedContext = (
-            Resolve-Path -LiteralPath $ChatContextFile -ErrorAction Stop
-        ).Path
-        if (-not (Test-Path -LiteralPath $resolvedContext -PathType Leaf)) {
-            throw "Chat context file is missing: $resolvedContext"
+        $contextPreflight = if ($null -ne $preflightedChatContext) {
+            $preflightedChatContext
         }
-        if ((Get-Item -LiteralPath $resolvedContext).Length -gt 262144) {
-            throw "Chat context file exceeds 256 KiB."
+        else {
+            Get-ChatContextPreflight -Path $ChatContextFile
         }
-        $contextBody = Get-Content -LiteralPath $resolvedContext -Raw -Encoding UTF8
-        $context = $contextBody | ConvertFrom-Json
+        $resolvedContext = [string]$contextPreflight.Path
+        $contextBody = [string]$contextPreflight.Body
+        $context = $contextPreflight.Context
         $tokenPath = Join-Path $runtimeDirectory "capability-token"
         if (-not (Test-Path -LiteralPath $tokenPath -PathType Leaf)) {
             $failureCode = "runtime_capability_unavailable"

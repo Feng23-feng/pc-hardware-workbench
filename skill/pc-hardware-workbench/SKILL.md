@@ -2,7 +2,7 @@
 name: pc-hardware-workbench
 description: Integrate Windows-focused read-only hardware inventory, telemetry charting, evidence-gated troubleshooting, guided overclocking with deterministic GPU starting candidates, and upgrade-purchase decisions through one routed workflow. Other systems receive manual guidance only. Keep tuning-only requests free of unsolicited purchase advice; never modify hardware automatically or bypass permissions or anti-cheat.
 metadata:
-  version: "2.9.3"
+  version: "2.9.4"
   short-description: "One routed entry for hardware inventory, telemetry visuals, triage, deterministic GPU candidates, and purchase decisions"
 ---
 
@@ -20,27 +20,27 @@ one-variable choice, pass/abort criteria, and recovery. A completed answer may
 end without a required action when no decision-changing question remains and any
 evidence gap or uncertainty stays visible. Otherwise end with one next action,
 question, cancel, stop, or handoff. Read
-[interaction-closure.md](references/integration/interaction-closure.md) and
+[interaction-closure.md](references/integration/interaction-closure.md) only for
+a nontrivial result; read
 [cross-mode-handoffs.md](references/integration/cross-mode-handoffs.md) only
-when composing a nontrivial result, resuming, or mixing routes. Read
+when routes change. Read
 [workbench-surface.md](references/integration/workbench-surface.md) only when a
 Task may continue across chat, a workbench panel, or another agent surface, or
 when choosing where to continue.
 Read [skilldock-surface.md](references/integration/skilldock-surface.md) only
 when the host has SkillDock Runtime and a chart, evidence table, artifact, or
 repeated structured interaction would materially improve the Task.
-Multiple turns alone do not justify SkillDock. For an explicit panel intent, use
-only its installed helpers and the current Codex Thread; fail closed on a binding
-mismatch. After sync, report “已同步面板结果”, then the judgement and one
+For explicit panel intent, prepare ChatContextFile, use only installed helpers
+in the current Thread, and stop on binding/compatibility errors. After
+sync, report “已同步面板结果”, then the judgement and one
 remaining action if needed; never expose raw JSON, credentials, or component
 trees.
 Use a private case only when durable continuity matters: cross-session evidence,
-baseline/change/test, large evidence, or chat-loss risk. Multiple turns alone do
-not justify a case. Checkpoint material changes, not every turn; keep the case
+baseline/change/test, large evidence, or chat-loss risk. Checkpoint material changes, not every turn; keep the case
 outside public artifacts and use `Resume` when reopening. See
 [hardware-case.md](references/integration/hardware-case.md).
 
-Track identity provenance with [device-identity.md](references/integration/device-identity.md).
+Track [device-identity.md](references/integration/device-identity.md).
 
 ## Hard-stop precedence
 
@@ -111,9 +111,12 @@ choosing evidence-only versus conclusion charts. Keep runtime V/F lanes separate
 
 ### Tune
 
-Read [tuning-modes.md](references/integration/tuning-modes.md) and
-[fixed-workloads.md](references/integration/fixed-workloads.md) first;
-concept-only questions bypass the entry gate.
+A supplied tuning candidate uses only
+[fixed-workloads.md](references/integration/fixed-workloads.md); else read
+[tuning-modes.md](references/integration/tuning-modes.md) and fixed workloads.
+Concept-only questions and stable terms bypass tuning; use the
+[glossary](references/integration/explanation-style.md), with RAG for
+vendor facts.
 When the canonical trigger applies, include the exact parameter safety notice
 above.
 
@@ -192,12 +195,13 @@ stabilize and measure first; evaluate purchase only if the target remains unmet.
 
 ## Response shape
 
-Reply in the user's language and lead with the judgement. Include one priority
-action only when needed. A concept answer is one or two paragraphs and may end
-when complete; troubleshooting uses two paragraphs plus an action; complex
-evidence adds only decision-changing details and two or three recommendations.
-Hide internal fields and translate terms for novices. Timed multi-phase plans use
-one Gantt from telemetry-analysis.md.
+Reply in the user's language and lead with the judgement. Start with the
+shortest complete answer and expand only when the request or evidence needs it.
+Concept answers may end without an action. Troubleshooting normally keeps the
+decisive evidence and next step together. Complex evidence may use as much
+structure as the decision needs, with no fixed recommendation count. Hide
+internal fields and translate terms for novices. Use one Gantt only when
+reliable multi-phase timing itself changes the decision.
 
 ## Maintenance
 

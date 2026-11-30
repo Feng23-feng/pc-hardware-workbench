@@ -86,10 +86,17 @@ Read or validate:
 ```
 
 `Resume` prints a compact, redacted restart packet: device, goal, latest evidence,
-open hypotheses, recent baselines and experiments, recovery, persistence, next
-action, and the rule to revalidate current state. It omits external evidence
+open hypotheses, recent baselines and experiment outcomes/results, recovery,
+persistence, next action, and the rule to revalidate current state. It omits external evidence
 source paths. Use it when opening a new chat or after context compaction, then
 read only the specific evidence needed for the next decision.
+
+After a successful `Resume`, use the packet as the first source for that task. Do
+not also read the full `case.json` or unrelated triage guidance when the packet
+contains every field needed for the current answer. Open a targeted case record
+or artifact only when a required field, evidence reference, or status is missing,
+inconsistent, or explicitly audited. Resuming the same route is not a new triage
+request.
 
 Export a static offline HTML report:
 

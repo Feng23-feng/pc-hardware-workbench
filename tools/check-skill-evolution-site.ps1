@@ -364,10 +364,10 @@ if ($errors.Count -eq 0) {
     else {
         $segment = $homeTemplate.Substring($start, $end - $start)
         $versionCount = [regex]::Matches($segment, '(?m)^\s*\["\d+\.\d+\.\d+(?:-r\d+)?",').Count
-        if ($versionCount -ne 119) {
-            $errors.Add("Home source version count is $versionCount, expected 119.") | Out-Null
+        if ($versionCount -ne 120) {
+            $errors.Add("Home source version count is $versionCount, expected 120.") | Out-Null
         }
-        $currentVersionPattern = '\["' + [regex]::Escape($expectedVersion) + '"[^\r\n]*CURRENT PRE-RELEASE'
+        $currentVersionPattern = '\["' + [regex]::Escape($expectedVersion) + '"[^\r\n]*(?:CURRENT PRE-RELEASE|LOCAL BETA CANDIDATE)'
         if ($segment -notmatch $currentVersionPattern) {
             $errors.Add("Home source current $expectedVersion archive record is missing.") | Out-Null
         }

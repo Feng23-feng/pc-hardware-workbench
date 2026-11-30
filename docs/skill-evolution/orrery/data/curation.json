@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "snapshot": {
-    "frozenAt": "2026-11-28",
-    "changes": "Current public pre-release snapshot narrows Runtime decision authority, preserves current user safety evidence, separates ordinary blocked states from physical danger, binds analyzer and ChartData reuse to exact source bytes, generates charts only when requested, scopes hardware probes by section, and keeps evidence persistence on demand."
+    "frozenAt": "2026-11-30",
+    "changes": "2.9.4-test.1 freezes the token-efficiency iteration: stable terminology routing, reuse of complete telemetry results with targeted review for partial or warning-bearing evidence, compact Resume reuse, SkillDock preflight, and supplied-candidate gate blocking. It preserves the five tuning gates, source evidence, read-only hardware behavior, and physical-danger hard stops."
   },
   "sectors": {
     "core": {
@@ -345,7 +345,7 @@
     "references/integration/presentmon-frame-time.md": {
       "cluster": "integration/evidence",
       "role": "PresentMon 帧时间",
-      "summary": "定义仅读取用户导出 CSV 的帧时间指标、卡顿窗口、证据边界和本地抓取同意规则。"
+      "summary": "定义双呈现口径、进程与 SwapChain 范围、显示延迟筛选、卡顿窗口和证据边界。"
     },
       "references/integration/evidence-package.md": {
         "cluster": "integration/evidence",
@@ -624,7 +624,7 @@
     "scripts/analyze-presentmon.ps1": {
       "cluster": "scripts/telemetry",
       "role": "PresentMon 帧时间分析",
-      "summary": "只读解析 PresentMon CSV，输出 FPS、长尾帧时间、1%/0.1% low、尖峰和来源哈希。"
+      "summary": "只读输出主口径、两个独立帧时间基线、低帧与尖峰、进程和 SwapChain 歧义、延迟样本筛选及来源哈希。"
     },
     "scripts/pcwb.ps1": {
       "cluster": "scripts/evidence",
@@ -840,7 +840,7 @@
     "tests/run-presentmon-analysis-tests.ps1": {
       "cluster": "tests/telemetry",
       "role": "PresentMon 帧时间回归",
-      "summary": "验证合成 PresentMon CSV 的慢帧、低帧、尖峰、输出格式和防覆盖边界。"
+      "summary": "验证单列与双列帧时间、慢帧、低帧、显示延迟筛选、PID/SwapChain 歧义和防覆盖边界。"
     },
     "tests/run-pcwb-cli-tests.ps1": {
       "cluster": "tests/harness",

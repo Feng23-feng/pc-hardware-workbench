@@ -62,11 +62,11 @@ try {
         "references/integration/skilldock-surface.md",
         "when the host has SkillDock Runtime",
         "chart, evidence table, artifact, or repeated structured interaction",
-        "Multiple turns alone do not justify SkillDock",
         "explicit panel intent",
+        "ChatContextFile",
         "installed helpers",
-        "current Codex Thread",
-        "fail closed on a binding mismatch",
+        "current Thread",
+        "stop on binding/compatibility errors",
         "never expose raw JSON, credentials, or component"
     ) "SKILL.md SkillDock execution boundary"
     Assert-ContainsAll $agentInterface @(
@@ -112,7 +112,11 @@ try {
         "thread_binding_mismatch", "thread_rebinding_forbidden",
         "source_attachment_id", "恢复当前 Task",
         "Windows ShellExecute", "runtime_access_blocked",
-        "interactive_desktop_unavailable"
+        "interactive_desktop_unavailable",
+        "Launch preflight and terminal errors",
+        "schema_version", "context_file_missing", "context_invalid",
+        "Do not inspect helper or Runtime implementation",
+        "terminal error"
     ) "SkillDock-triggered surface"
     Assert-ContainsAll $skilldockLauncher @(
         "--ensure", "--workspace", "launch-result.json",
@@ -125,6 +129,7 @@ try {
         "channel_id", "error_code", "fallback_reason",
         "SKILLDOCK_AGENT_DRIVER", "SKILLDOCK_INTERNAL_PREVIEW",
         "Resolve-ContextAttachment", "/api/attachments",
+        "Get-ChatContextPreflight", "context_file_missing", "context_invalid",
         "CODEX_THREAD_ID", "thread_binding_mismatch",
         "X-Source-Attachment-Id", "source_attachment_id",
         "RuntimeLaunchId", "runtime_binding", "runtime_launch_id",
@@ -197,9 +202,9 @@ try {
     Assert-ContainsAll $envelope @(
         "status", "judgement", "evidence", "conflict", "uncertainty",
         "recommendations", "priority_action", "artifact_refs",
-        "not a response template", "concept question", "one or two paragraphs",
-        "two concise paragraphs", "at most two or three", "Omit empty fields",
-        "proposition in one place"
+        "not a response template", "concept question", "direct explanation",
+        "evidence that changes the next", "without a fixed count",
+        "Omit empty fields", "proposition in one place"
     ) "Result-envelope projection"
     Assert-ContainsAll $skilldock @(
         "Skill owns the semantic subject", "current unresolved item",
@@ -304,6 +309,36 @@ try {
     ) "Triage decision projection"
 
     New-Item -ItemType Directory -Path $tempRoot -Force | Out-Null
+    $launcherPath = Join-Path $resolvedRoot "scripts/skilldock/launch-panel.ps1"
+    $missingContextPath = Join-Path $tempRoot "missing-chat-context.json"
+    $missingContextOutput = & powershell -NoProfile -ExecutionPolicy Bypass -File $launcherPath `
+        -Workspace $tempRoot `
+        -ChatContextFile $missingContextPath `
+        -SurfaceProfile pchw-source-hosted `
+        -SurfaceMode read-only `
+        -NoBrowser 2>&1
+    $missingContextExit = $LASTEXITCODE
+    $missingContextResult = (($missingContextOutput | ForEach-Object { [string]$_ }) -join "`n") | ConvertFrom-Json
+    Assert-True ($missingContextExit -eq 1) "Missing ChatContextFile did not fail closed."
+    Assert-True ($missingContextResult.error_code -eq "context_file_missing") "Missing ChatContextFile did not fail during launch preflight."
+
+    $invalidContextPath = Join-Path $tempRoot "invalid-chat-context.json"
+    [IO.File]::WriteAllText(
+        $invalidContextPath,
+        "{",
+        (New-Object System.Text.UTF8Encoding($false))
+    )
+    $invalidContextOutput = & powershell -NoProfile -ExecutionPolicy Bypass -File $launcherPath `
+        -Workspace $tempRoot `
+        -ChatContextFile $invalidContextPath `
+        -SurfaceProfile pchw-source-hosted `
+        -SurfaceMode read-only `
+        -NoBrowser 2>&1
+    $invalidContextExit = $LASTEXITCODE
+    $invalidContextResult = (($invalidContextOutput | ForEach-Object { [string]$_ }) -join "`n") | ConvertFrom-Json
+    Assert-True ($invalidContextExit -eq 1) "Invalid ChatContextFile did not fail closed."
+    Assert-True ($invalidContextResult.error_code -eq "context_invalid") "Invalid ChatContextFile did not fail during launch preflight."
+
     $caseScript = Join-Path $resolvedRoot "scripts/hardware-case.ps1"
     $caseDirectory = Join-Path $tempRoot "case"
     $caseFile = & $caseScript -Action New `
