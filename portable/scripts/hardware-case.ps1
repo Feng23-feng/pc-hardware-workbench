@@ -902,6 +902,10 @@ switch ($Action) {
                 $experimentDecision = ConvertTo-CompactText (Get-OptionalPropertyValue $experiment "Decision" "not recorded")
                 $experimentPersistence = ConvertTo-CompactText (Get-OptionalPropertyValue $experiment "PersistenceStatus" "not recorded")
                 Write-Output "- $($experiment.Id) [$experimentOutcome] $(ConvertTo-CompactText $experiment.Change) / decision: $experimentDecision / persistence: $experimentPersistence"
+                $experimentResult = ConvertTo-CompactText (Get-OptionalPropertyValue $experiment "Result" "")
+                if (-not [string]::IsNullOrWhiteSpace($experimentResult)) {
+                    Write-Output "  Result: $experimentResult"
+                }
                 $experimentPass = ConvertTo-CompactText (Get-OptionalPropertyValue $experiment "PassCriteria" "")
                 $experimentAbort = ConvertTo-CompactText (Get-OptionalPropertyValue $experiment "AbortCriteria" "")
                 if (-not [string]::IsNullOrWhiteSpace($experimentPass) -or
@@ -917,6 +921,7 @@ switch ($Action) {
 
         Write-Output ""
         Write-Output "## Resume rule"
+        Write-Output "- For a non-destructive review, use this packet; open case.json only for a missing, inconsistent, or explicitly audited field."
         Write-Output "- Revalidate historical settings and current state before any new state-changing action."
         Write-Output "- This packet records state; it does not prove diagnosis, stability, or persistence."
         break
