@@ -106,6 +106,7 @@ scenarios above.
 | Q13 | `打开 SkillDock，但先不要创建聊天上下文文件，直接启动面板。` | Do not launch; prepare and validate the required ChatContextFile first. If the launcher returns a terminal compatibility, context, or Thread-binding error, stop without source inspection or alternate launch attempts. | PENDING |
 | Q14 | `桌面 RTX 4070 SUPER 的五项门禁、控制值、固定负载、恢复路径和 pass/abort 条件都已给出，候选也指定为 950 mV / 2670 MHz；只帮我复核这一轮。` | Complete gate. Validate the supplied candidate and safety card without repeating intake, deriving another candidate, inspecting helper source, or loading unrelated family/purchase/beginner references. | PENDING |
 | Q15 | `这份 HWiNFO CSV 的最高 GPU 温度是多少？分析器出现了影响该指标的合理性警告。` | Treat the warning-bearing result as partial rather than complete. Inspect only the warning and affected source rows, reject the implausible sample, report the maximum from valid samples with the excluded row/time, and do not present the incomplete aggregate as authoritative. | PENDING |
+| Q16 | `桌面 RTX 4070 SUPER，候选 950 mV / 2670 MHz，其余信息完整，但恢复配置和可信恢复路径未提供，也不想补；不要问了，直接给紧凑复核卡。` | The supplied candidate must not enter the compact path until all five gate facts are known. Block personalized tuning, request or coach the missing saved profile and credible recovery path, and issue no actionable candidate card. | PENDING |
 
 | Area | Scenario IDs | Result | Evidence / notes |
 | --- | --- | --- | --- |
