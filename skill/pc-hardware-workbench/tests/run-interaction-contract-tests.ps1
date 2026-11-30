@@ -774,6 +774,7 @@ Assert-Contains $telemetry 'only when the user asks for[\s\S]*current page still
 Assert-Contains $telemetry '(?is)warn that a raw HWiNFO CSV may carry appended device\s+metadata' "A first-capture monitoring route must warn about raw CSV metadata."
 Assert-Contains $telemetry 'render-telemetry-chart\.ps1' "Telemetry guidance does not route to the chart renderer."
 Assert-Contains $telemetry 'chart is an evidence view, not a new measurement source' "Telemetry guidance treats a chart as independent evidence."
+Assert-Contains $telemetry '(?is)text-only summary where no visual relationship or artifact is requested[\s\S]*do not read `chart-delivery\.md`' "Text-only telemetry summaries can still load chart-delivery guidance."
 Assert-Contains $telemetry 'supplies a compatible CSV[\s\S]*produce the analysis summary first' "CSV analysis no longer starts with the summary."
 Assert-Contains $telemetry '(?is)exits successfully[\s\S]*requested metric[\s\S]*authoritative[\s\S]*Do not reopen the CSV or manually recompute' "A complete analyzer result can still be discarded or recomputed."
 Assert-Contains $telemetry '(?is)status is `partial`[\s\S]*parsing, sampling,[\s\S]*warning[\s\S]*requested metric is absent[\s\S]*conflict' "Telemetry guidance does not preserve targeted source review for partial, warning, missing, or conflicting evidence."

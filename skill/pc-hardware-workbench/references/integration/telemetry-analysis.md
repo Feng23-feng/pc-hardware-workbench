@@ -2,6 +2,10 @@
 
 Use the read-only analyzer to summarize an existing HWiNFO CSV, PresentMon CSV, or compatible text CSV. It does not launch monitoring software, install drivers, request elevation, initiate network access, or change hardware settings. UNC paths, mapped network drives, and Windows offline/cloud-placeholder files are rejected so the analyzer does not initiate remote reads or cloud hydration.
 
+For a text-only summary where no visual relationship or artifact is requested,
+do not read `chart-delivery.md` or create a chart. Load that reference only when
+choosing a chart deliverable is part of the current decision.
+
 ## Reuse a completed analysis
 
 When the analyzer exits successfully and the requested metric exists with an
