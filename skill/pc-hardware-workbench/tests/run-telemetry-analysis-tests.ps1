@@ -35,6 +35,7 @@ try {
 
     $hwinfoPath = Join-Path $tempRoot "hwinfo.csv"
     $hwinfoChineseFooterPath = Join-Path $tempRoot "hwinfo-chinese-footer.csv"
+    $hwinfoImplausibleTargetPath = Join-Path $tempRoot "hwinfo-implausible-target.csv"
     $amdHwinfoPath = Join-Path $tempRoot "hwinfo-amd.csv"
     $amdOffsetOnlyPath = Join-Path $tempRoot "hwinfo-amd-offset-only.csv"
     $amdDieAveragePath = Join-Path $tempRoot "hwinfo-amd-die-average.csv"
@@ -53,6 +54,15 @@ try {
 "2026-10-25","12:00:03.000","2430","2380","0.965","63","73","75","315","72","102","9.8","1830"
 "2026-10-25","12:00:04.000","2440","2390","0.970","64","74","76","320","73","103","9.7","1840"
 "2026-10-25","12:00:05.000","2450","2400","0.975","65","75","77","325","74","104","9.6","1850"
+'@, $utf8)
+
+    [IO.File]::WriteAllText($hwinfoImplausibleTargetPath, @'
+Date,Time,GPU Temperature [C],GPU Power [W],GPU Effective Clock [MHz],FPS
+2026-11-29,12:00:00.000,68.0,181.0,2380,120
+2026-11-29,12:00:01.000,70.0,185.2,2405,121
+2026-11-29,12:00:02.000,999.0,189.3,2410,122
+2026-11-29,12:00:03.000,72.0,193.6,2432,123
+2026-11-29,12:00:04.000,71.0,198.1,2450,124
 '@, $utf8)
 
     [IO.File]::WriteAllText($hwinfoChineseFooterPath, @'
@@ -179,6 +189,25 @@ bad-row,with-too-few-fields
     Assert-True ($null -ne $gpuVoltage -and [Math]::Abs($gpuVoltage.Mean - 0.965) -lt 0.0001) "HWiNFO GPU core voltage mean is incorrect."
     Assert-True ($null -ne $cpuCoreMax -and $cpuCoreMax.Max -eq 73) "HWiNFO CPU core maximum temperature is incorrect."
     Assert-True ($null -ne $fps -and [Math]::Abs($fps.Mean - 102) -lt 0.001) "HWiNFO FPS mean should be 102."
+
+    $hwinfoImplausibleTargetJson = & $resolvedAnalyzer -Path $hwinfoImplausibleTargetPath -Format Json | ConvertFrom-Json
+    $implausibleGpuTemp = @(
+        $hwinfoImplausibleTargetJson.Metrics |
+            Where-Object { $_.Metric -eq "GPU temperature (C)" }
+    ) | Select-Object -First 1
+    $implausibleTargetWarning = @(
+        $hwinfoImplausibleTargetJson.Warnings |
+            Where-Object {
+                $_ -match "1 value\(s\) for 'GPU temperature \(C\)'" -and
+                $_ -match "outside the analyzer's plausible range and were ignored"
+            }
+    ) | Select-Object -First 1
+    Assert-True ($null -ne $implausibleTargetWarning) "An implausible target metric did not produce the required warning."
+    Assert-True (
+        $null -ne $implausibleGpuTemp -and
+        $implausibleGpuTemp.Samples -eq 4 -and
+        $implausibleGpuTemp.Max -eq 72
+    ) "An implausible target sample was not excluded while valid samples were preserved."
 
     $chineseJson = & $resolvedAnalyzer -Path $hwinfoChineseFooterPath -Format Json -WarmupSeconds 1 -DurationSeconds 2 | ConvertFrom-Json
     Assert-True ($chineseJson.TotalRows -eq 4) "Appended HWiNFO metadata should not be counted as telemetry rows."

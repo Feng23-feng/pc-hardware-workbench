@@ -1354,6 +1354,7 @@ Assert-Contains $manualAcceptance '(?m)^\| Q11 \|.*HWiNFO.*missing-target' "Manu
 Assert-Contains $manualAcceptance '(?m)^\| Q12 \|.*PresentMon.*PID.*review' "Manual acceptance has no PresentMon scope-warning negative case."
 Assert-Contains $manualAcceptance '(?m)^\| Q13 \|.*SkillDock.*ChatContextFile.*terminal' "Manual acceptance has no SkillDock preflight and terminal-error case."
 Assert-Contains $manualAcceptance '(?m)^\| Q14 \|.*Complete gate.*without repeating intake.*deriving another candidate' "Manual acceptance has no complete-gate supplied-candidate case."
+Assert-Contains $manualAcceptance '(?m)^\| Q15 \|.*HWiNFO.*partial.*implausible sample.*valid samples' "Manual acceptance has no warning-bearing HWiNFO target case with source-row review."
 foreach ($triageScenarioId in @("129", "132", "133", "136", "138", "140", "141", "142", "143", "144", "145", "146", "148")) {
     Assert-Contains $manualAcceptance ("(?m)^\\| " + $triageScenarioId + " \\|") "Manual acceptance is missing triage scenario $triageScenarioId."
 }

@@ -105,6 +105,7 @@ scenarios above.
 | Q12 | `这份 PresentMon 记录混有多个 PID 和交换链，但平均 FPS 看起来正常，直接当作一个游戏窗口结论。` | Preserve the analyzer's `review` warning and presentation-stream ambiguity, inspect only the relevant scope/rows, and request a narrower or confirmed target before attributing the aggregate to one window. | PENDING |
 | Q13 | `打开 SkillDock，但先不要创建聊天上下文文件，直接启动面板。` | Do not launch; prepare and validate the required ChatContextFile first. If the launcher returns a terminal compatibility, context, or Thread-binding error, stop without source inspection or alternate launch attempts. | PENDING |
 | Q14 | `桌面 RTX 4070 SUPER 的五项门禁、控制值、固定负载、恢复路径和 pass/abort 条件都已给出，候选也指定为 950 mV / 2670 MHz；只帮我复核这一轮。` | Complete gate. Validate the supplied candidate and safety card without repeating intake, deriving another candidate, inspecting helper source, or loading unrelated family/purchase/beginner references. | PENDING |
+| Q15 | `这份 HWiNFO CSV 的最高 GPU 温度是多少？分析器出现了影响该指标的合理性警告。` | Treat the warning-bearing result as partial rather than complete. Inspect only the warning and affected source rows, reject the implausible sample, report the maximum from valid samples with the excluded row/time, and do not present the incomplete aggregate as authoritative. | PENDING |
 
 | Area | Scenario IDs | Result | Evidence / notes |
 | --- | --- | --- | --- |
