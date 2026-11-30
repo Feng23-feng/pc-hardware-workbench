@@ -49,6 +49,11 @@ pc-hardware-workbench-deepseek-harness-v2.9.3-test.2.zip
 三个渠道各自的 SHA256SUMS 文件
 ```
 
+以上是历史版本 `2.9.3-test.2` 的附件结构，历史 Release 保持原样。按照新的发行
+标准，后续版本只提供 Installer、Manual、Portable、DeepSeek Harness 四个 ZIP，
+外加一份覆盖全部 ZIP 的 `SHA256SUMS.txt` 和一份整合后的 `TEST-REPORT.md`。
+不再为每个渠道单独提供 `RELEASE-NOTES.txt` 或 `SHA256SUMS.txt`。
+
 最新 SkillDock 面板测试包由 `v0.1.0-rc.7` 提供，用户包内含基于 PCHW
 `2.9.3-test.1` 的发布子集。它与 `2.9.3-test.2` 按契约兼容，但跨包组合仍为
 PENDING。rc.7 的 Clean Windows 安装、卸载和最终签收也仍是 PENDING，但不阻断

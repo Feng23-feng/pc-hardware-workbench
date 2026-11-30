@@ -53,6 +53,12 @@ pc-hardware-workbench-deepseek-harness-v2.9.3-test.2.zip
 One SHA256SUMS file per channel
 ```
 
+The list above is the historical `2.9.3-test.2` layout and remains unchanged.
+Starting with the next release under the new policy, each release provides the
+Installer, Manual, Portable, and DeepSeek Harness ZIPs plus one `SHA256SUMS.txt`
+covering every ZIP and one consolidated `TEST-REPORT.md`. Per-channel
+`RELEASE-NOTES.txt` and `SHA256SUMS.txt` files are no longer published.
+
 The current SkillDock panel test build is `v0.1.0-rc.7` with a PCHW `2.9.3`
 release subset based on `2.9.3-test.1`. It is contract-compatible with
 `2.9.3-test.2`, but the cross-package combination remains PENDING.
