@@ -1973,12 +1973,21 @@ try {
   );
   assert(result.data.panel?.schema_version === "1.2", "analysis panel schema is not 1.2");
   const consumedAfterAnalysis = (stateData) =>
-    stateData.task?.permission_request === null &&
+    (
+      stateData.task?.permission_request === null ||
+      stateData.task?.permission_request?.status === "approved"
+    ) &&
     stateData.task?.grants?.some(
       (grant) =>
         grant.request_id === approvedRequestId &&
         grant.status === "consumed" &&
         grant.scope === "one-time",
+    ) &&
+    stateData.task?.grants?.every(
+      (grant) =>
+        grant.request_id !== approvedRequestId ||
+        grant.scope !== "one-time" ||
+        grant.status !== "active",
     );
   let capabilityState = result.data;
   if (!consumedAfterAnalysis(capabilityState)) {
