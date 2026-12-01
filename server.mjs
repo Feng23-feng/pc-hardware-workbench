@@ -82,6 +82,9 @@ import {
   resolveStorageExportDownload,
   verifyTaskDataExport,
 } from "./lib/storage-exports.mjs";
+import {
+  runtimeBindingHintCookieName,
+} from "./public/runtime-binding.js";
 
 const root = resolve(import.meta.dirname);
 const host = "127.0.0.1";
@@ -201,10 +204,18 @@ function panelCookie() {
   return `panel_token=${encodeURIComponent(panelCapabilityToken)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400`;
 }
 
-function runtimeBindingCookie() {
-  return `runtime_binding_hint=${encodeURIComponent(
-    JSON.stringify(publicRuntimeBinding()),
-  )}; SameSite=Strict; Path=/; Max-Age=86400`;
+function runtimeBindingCookies() {
+  const binding = publicRuntimeBinding();
+  const cookieName = runtimeBindingHintCookieName(binding.launch_id);
+  if (!cookieName) {
+    throw new Error("Runtime launch ID cannot form a binding cookie name.");
+  }
+  return [
+    `${cookieName}=${encodeURIComponent(
+      JSON.stringify(binding),
+    )}; SameSite=Strict; Path=/; Max-Age=86400`,
+    "runtime_binding_hint=; SameSite=Strict; Path=/; Max-Age=0",
+  ];
 }
 
 const browserHandoffProbes = new Map();
@@ -2837,7 +2848,7 @@ function receiveHandoff(
     "Cache-Control": "no-store",
     "Set-Cookie": [
       panelCookie(),
-      runtimeBindingCookie(),
+      ...runtimeBindingCookies(),
       ...(
         url.searchParams.has("handoff_probe") &&
         browserHandoffProbes.has(url.searchParams.get("handoff_probe"))
@@ -2870,7 +2881,7 @@ async function route(request, response) {
       "Referrer-Policy": "no-referrer",
     };
     if (url.pathname === "/") {
-      headers["Set-Cookie"] = [panelCookie(), runtimeBindingCookie()];
+      headers["Set-Cookie"] = [panelCookie(), ...runtimeBindingCookies()];
       const probeId = getRequestCookie(request, "skilldock_handoff_probe");
       const probe = browserHandoffProbes.get(probeId);
       if (probe && probe.expires_at_ms > Date.now()) {

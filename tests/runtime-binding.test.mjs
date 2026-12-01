@@ -3,6 +3,7 @@ import {
   evaluateRuntimeBinding,
   parseRuntimeBindingHint,
   parseRuntimeBindingQuery,
+  runtimeBindingHintCookieName,
 } from "../public/runtime-binding.js";
 
 const binding = {
@@ -77,5 +78,14 @@ assert.deepEqual(
   ),
   binding,
 );
+assert.equal(
+  runtimeBindingHintCookieName(binding.launch_id),
+  "runtime_binding_hint_12345678-1234-1234-1234-123456789abc",
+);
+assert.equal(
+  runtimeBindingHintCookieName("runtime-4242-2026-12-01T10:00:00.000Z"),
+  "runtime_binding_hint_runtime-4242-2026-12-01T10_00_00.000Z",
+);
+assert.equal(runtimeBindingHintCookieName("too-short"), "");
 
 console.log("Runtime exact origin/PID/port binding: PASS");

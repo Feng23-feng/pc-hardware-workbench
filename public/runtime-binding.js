@@ -27,6 +27,15 @@ export function parseRuntimeBindingHint(value) {
   }
 }
 
+export function runtimeBindingHintCookieName(launchId) {
+  const value = String(launchId ?? "").trim();
+  if (!/^[A-Za-z0-9._:-]{16,100}$/u.test(value)) {
+    return "";
+  }
+  const cookieSafeLaunchId = value.replace(/[^A-Za-z0-9._-]/gu, "_");
+  return `runtime_binding_hint_${cookieSafeLaunchId}`;
+}
+
 export function parseRuntimeBindingQuery(search = "", locationValue) {
   const params = new URLSearchParams(search);
   if (

@@ -7,6 +7,7 @@ import {
   evaluateRuntimeBinding,
   parseRuntimeBindingHint,
   parseRuntimeBindingQuery,
+  runtimeBindingHintCookieName,
 } from "/runtime-binding.js";
 import {
   evaluateSourceHostedPhase,
@@ -1919,10 +1920,15 @@ function readCookie(name) {
 }
 
 function runtimeBindingEvaluation(stateBinding = null) {
+  const hintCookieName = runtimeBindingHintCookieName(
+    runtimeBindingHealth?.runtime_binding?.launch_id,
+  );
   return evaluateRuntimeBinding({
     health: runtimeBindingHealth,
     locationValue: window.location,
-    hint: parseRuntimeBindingHint(readCookie("runtime_binding_hint")),
+    hint: hintCookieName
+      ? parseRuntimeBindingHint(readCookie(hintCookieName))
+      : null,
     queryBinding: parseRuntimeBindingQuery(
       window.location.search,
       window.location,
