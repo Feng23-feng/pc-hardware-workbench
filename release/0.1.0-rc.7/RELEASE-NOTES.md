@@ -14,9 +14,8 @@
 
 ## Highlights
 
-- Apply the Graphite Copper × Cobalt Archive palette with semantic roles for
-  warm canvas, copper operations, steel-blue data, amber pending states, and
-  rust-red errors.
+- Apply a consistent visual hierarchy with warm neutral surfaces, copper
+  actions, steel-blue data, amber pending states, and rust-red errors.
 - Collapse a verified Runtime binding into a compact disclosure strip.
 - Render `panel.uncertainty[0]` as the current unresolved subject and avoid
   duplicating it in the later unresolved list.

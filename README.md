@@ -43,7 +43,7 @@ PCHW 是一个 Agent Skill，不是独立聊天机器人。Agent 负责对话与
 | 你的场景 | 选择 | 安装后得到 |
 | --- | --- | --- |
 | 在 Codex 或其他兼容 Agent 中聊天、采集和分析 | **PCHW Skill** | 完整 Skill、脚本、证据规则与本地分析能力，无面板 |
-| 需要 Graphite Copper 2.0 图形操作面板 | **SkillDock + PCHW** | 当前 Codex 对话中的本地图形界面、附件、图表与结果同步；rc.8 用户包内嵌 PCHW `2.9.4-test.1` |
+| 需要以判断结果和下一步行动为先的图形操作面板 | **SkillDock + PCHW** | 当前 Codex 对话中的本地图形界面、附件、图表与结果同步；rc.8 用户包内嵌 PCHW `2.9.4-test.1` |
 | 不使用 Agent，或希望零安装运行 | **PCHW Portable** | 独立 Windows 菜单、采集、CSV/日志分析和证据工具 |
 
 ### 1. PCHW Skill

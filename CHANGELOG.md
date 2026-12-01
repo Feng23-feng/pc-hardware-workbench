@@ -2,8 +2,9 @@
 
 ## SkillDock 0.1.0-rc.8 + PCHW 2.9.4-test.1 — 2026-12-01（公开 Pre-release）
 
-- 保留通过视觉评审的 Graphite Copper 2.0 结果优先界面和已完成的 Runtime
-  result、recovery、artifact ownership、schema 与权限行为；
+- 图形界面优先呈现判断结果、建议的下一步和关键证据，附件、图表、权限确认和
+  任务恢复保持在同一操作流程中；
+- Runtime 的 result、recovery、artifact ownership、schema 与权限行为完成回归；
 - SkillDock rc.8 用户包集成 PCHW `2.9.4-test.1`，继续使用独立版本线；
 - Runtime binding Cookie 按 launch ID 隔离，修复同 host 多端口互相覆盖；
 - 修复发行构建误删 `interactive: true` 导致附件分析入口消失的问题；

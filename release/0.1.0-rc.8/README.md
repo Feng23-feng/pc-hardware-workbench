@@ -3,15 +3,17 @@
 Status: **public Pre-release; not a stable release**.
 
 This release combines SkillDock application `0.1.0-rc.8` with PC Hardware
-Workbench `2.9.4-test.1`. It preserves the reviewed Graphite Copper 2.0 UI and
-does not enable the formal default entry, default traffic, background write,
-coordinator recovery, or automatic hardware changes.
+Workbench `2.9.4-test.1`. Its graphical workflow puts the current result and
+next action first. It does not enable the formal default entry, default traffic,
+background write, coordinator recovery, or automatic hardware changes.
 
 ## What changed
 
-- Preserve the reviewed Graphite Copper 2.0 result-first UI.
-- Preserve completed Runtime result, schema, recovery, artifact-ownership,
-  permission, and evidence behavior.
+- Present the current judgment, recommended next step, and key evidence first,
+  while keeping attachments, charts, permission confirmations, and task recovery
+  in one workflow.
+- Runtime continues to cover results, schema checks, recovery,
+  artifact ownership, permissions, and evidence.
 - Integrate the exact PCHW `2.9.4-test.1` release tree from commit
   `abe3410ab4bf967355f2e025ad3e2f5d638bab7a`.
 - Isolate Runtime binding cookies by launch ID so two local Runtime ports do not

@@ -31,7 +31,7 @@ SkillDock 的产品概念。
 
 ## 当前范围
 
-- Graphite Copper 2.0 结果优先界面；
+- 以判断结果、建议的下一步和关键证据为先的图形界面；
 - 当前 Codex 对话中的本地面板、附件、图表、证据和 Task 恢复；
 - PCHW `2.9.4-test.1` 集成与 `pchw-source-hosted` contract `1.0.0`；
 - UI state schema `1.2`、Event schema `1.0`；
