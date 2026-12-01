@@ -6,6 +6,8 @@ param(
     [ValidateSet("Markdown", "Json", "ChartData")]
     [string]$Format = "Markdown",
 
+    [switch]$IncludeChartData,
+
     [ValidateRange(0.0, [double]::MaxValue)]
     [double]$WarmupSeconds = 0,
 
@@ -378,6 +380,41 @@ function Get-CsvFields {
     }
 }
 
+function Get-EffectiveHeaderCount {
+    param([string[]]$CandidateNames)
+    $count = $CandidateNames.Count
+    while (
+        $count -gt 1 -and
+        [string]::IsNullOrWhiteSpace([string]$CandidateNames[$count - 1])
+    ) {
+        $count--
+    }
+    return $count
+}
+
+function Test-IgnorableTrailingFields {
+    param(
+        [string[]]$Fields,
+        [int]$StartIndex
+    )
+    if ($StartIndex -lt 0 -or $StartIndex -ge $Fields.Count) {
+        return $true
+    }
+    $extraCount = $Fields.Count - $StartIndex
+    if ($extraCount -gt 8) {
+        return $false
+    }
+    for ($index = $StartIndex; $index -lt $Fields.Count; $index++) {
+        if (
+            -not [string]::IsNullOrWhiteSpace([string]$Fields[$index]) -and
+            $null -eq (ConvertTo-Number -Value $Fields[$index])
+        ) {
+            return $false
+        }
+    }
+    return $true
+}
+
 function ConvertTo-CsvLine {
     param([object[]]$Fields)
 
@@ -403,6 +440,7 @@ function Test-HeaderCandidateHasData {
         }
     }
 
+    $effectiveHeaderCount = Get-EffectiveHeaderCount -CandidateNames $CandidateNames
     $lookaheadEnd = [Math]::Min($Lines.Count - 1, $HeaderIndex + 50)
     for ($lineIndex = $HeaderIndex + 1; $lineIndex -le $lookaheadEnd; $lineIndex++) {
         if ([string]::IsNullOrWhiteSpace($Lines[$lineIndex])) {
@@ -410,11 +448,16 @@ function Test-HeaderCandidateHasData {
         }
 
         $fields = @(Get-CsvFields -Line $Lines[$lineIndex])
-        if ($fields.Count -ne $CandidateNames.Count) {
+        if (
+            $fields.Count -lt $effectiveHeaderCount -or
+            -not (Test-IgnorableTrailingFields `
+                -Fields $fields `
+                -StartIndex $effectiveHeaderCount)
+        ) {
             continue
         }
 
-        for ($fieldIndex = 0; $fieldIndex -lt $fields.Count; $fieldIndex++) {
+        for ($fieldIndex = 0; $fieldIndex -lt $effectiveHeaderCount; $fieldIndex++) {
             if ($timeColumns.ContainsKey($fieldIndex)) {
                 continue
             }
@@ -511,6 +554,76 @@ function Get-NumericColumnValues {
         }
     }
     return [double[]]$values.ToArray()
+}
+
+function Get-CategoricalColumnSummaries {
+    param(
+        [object[]]$Rows,
+        [string[]]$Columns
+    )
+
+    $candidateColumns = @(
+        $Columns |
+            Where-Object {
+                $_ -match "perf\s*cap|performance.?limit|limit.?reason|限制原因|性能限制"
+            } |
+            Select-Object -First 3
+    )
+    $summaries = New-Object System.Collections.Generic.List[object]
+    foreach ($column in $candidateColumns) {
+        $counts = [ordered]@{}
+        foreach ($row in $Rows) {
+            $property = $row.PSObject.Properties[$column]
+            if ($null -eq $property) {
+                continue
+            }
+            $value = [string]$property.Value
+            if ([string]::IsNullOrWhiteSpace($value)) {
+                continue
+            }
+            $value = $value.Trim()
+            if ($value.Length -gt 120) {
+                $value = $value.Substring(0, 120)
+            }
+            $counts[$value] = 1 + [int]$counts[$value]
+        }
+        $values = @(
+            $counts.GetEnumerator() |
+                ForEach-Object {
+                    [pscustomobject]@{
+                        value = [string]$_.Key
+                        count = [int]$_.Value
+                    }
+                } |
+                Sort-Object -Property @{ Expression = "count"; Descending = $true }, @{ Expression = "value"; Descending = $false } |
+                Select-Object -First 8
+        )
+        if ($values.Count -gt 0) {
+            $summaries.Add([pscustomobject]@{
+                column = $column
+                values = $values
+            }) | Out-Null
+        }
+    }
+    return @($summaries.ToArray())
+}
+
+function Get-CandidateColumnPattern {
+    param([string[]]$Columns)
+
+    $selected = @(
+        $Columns |
+            Where-Object {
+                $_ -match "(?i)temp|temperature|power|watt|clock|effective|mhz|fps|frame|voltage|fan|usage|load|温度|功耗|频率|帧率|瓦" -and
+                $_ -notmatch "(?i)date|time|timestamp|perfcap|limit|offset|目标|上限" -and
+                $_.Length -le 120
+            } |
+            Select-Object -First 8
+    )
+    if ($selected.Count -eq 0) {
+        return $null
+    }
+    return "^(?:" + (($selected | ForEach-Object { [regex]::Escape($_) }) -join "|") + ")$"
 }
 
 function Get-Percentile {
@@ -853,6 +966,16 @@ function Read-TelemetryLines {
     if ($offset -lt $bytes.Length) {
         $bytes = @($bytes[0..($offset - 1)])
     }
+    $sha256 = [Security.Cryptography.SHA256]::Create()
+    try {
+        $sourceSha256 = -join (
+            $sha256.ComputeHash([byte[]]$bytes) |
+                ForEach-Object { $_.ToString("x2") }
+        )
+    }
+    finally {
+        $sha256.Dispose()
+    }
 
     $strictUtf8 = New-Object System.Text.UTF8Encoding($false, $true)
     try {
@@ -879,6 +1002,8 @@ function Read-TelemetryLines {
     return [pscustomobject]@{
         Lines = @($text -split "\r?\n")
         InvalidUtf8 = $invalidUtf8
+        SourceSha256 = $sourceSha256
+        SourceBytes = [int64]$bytes.Length
     }
 }
 
@@ -969,6 +1094,19 @@ if ($headerLineIndex -lt 0 -or $rawHeaderNames.Count -lt 2) {
     throw "Could not identify a telemetry header row with recognizable numeric sensor columns.$encodingHint"
 }
 
+$trimmedEmptyHeaderTail = 0
+while (
+    $rawHeaderNames.Count -gt 2 -and
+    [string]::IsNullOrWhiteSpace([string]$rawHeaderNames[$rawHeaderNames.Count - 1])
+) {
+    $rawHeaderNames = @($rawHeaderNames[0..($rawHeaderNames.Count - 2)])
+    $trimmedEmptyHeaderTail++
+}
+if ($trimmedEmptyHeaderTail -gt 0) {
+    $warnings.Add(
+        "$trimmedEmptyHeaderTail trailing empty header field(s) were ignored because the labeled columns still aligned with telemetry data.")
+}
+
 $seenHeaders = @{}
 $normalizedHeaders = New-Object System.Collections.Generic.List[string]
 for ($index = 0; $index -lt $rawHeaderNames.Count; $index++) {
@@ -999,6 +1137,8 @@ $dataLines = New-Object System.Collections.Generic.List[string]
 $stoppedAtFooter = $false
 $invalidDataRows = 0
 $trimmedTrailingEmptyRows = 0
+$maxIgnoredTrailingFields = 0
+$ignoredTrailingFieldValues = $false
 $firstInvalidDataLine = $null
 if ($headerLineIndex + 1 -lt $lines.Count) {
     for ($index = $headerLineIndex + 1; $index -lt $lines.Count; $index++) {
@@ -1026,11 +1166,25 @@ if ($headerLineIndex + 1 -lt $lines.Count) {
             break
         }
 
-        if (
-            $fields.Count -eq $headerNames.Count + 1 -and
-            [string]::IsNullOrWhiteSpace($fields[$fields.Count - 1])
-        ) {
-            $fields = @($fields[0..($fields.Count - 2)])
+        if ($fields.Count -gt $headerNames.Count) {
+            $ignoredCount = $fields.Count - $headerNames.Count
+            if (-not (Test-IgnorableTrailingFields `
+                -Fields $fields `
+                -StartIndex $headerNames.Count)) {
+                $invalidDataRows++
+                if ($null -eq $firstInvalidDataLine) {
+                    $firstInvalidDataLine = $index + 1
+                }
+                continue
+            }
+            for ($ignoredIndex = $headerNames.Count; $ignoredIndex -lt $fields.Count; $ignoredIndex++) {
+                if (-not [string]::IsNullOrWhiteSpace([string]$fields[$ignoredIndex])) {
+                    $ignoredTrailingFieldValues = $true
+                    break
+                }
+            }
+            $maxIgnoredTrailingFields = [Math]::Max($maxIgnoredTrailingFields, $ignoredCount)
+            $fields = @($fields[0..($headerNames.Count - 1)])
             $line = ConvertTo-CsvLine -Fields $fields
             $trimmedTrailingEmptyRows++
         }
@@ -1058,8 +1212,14 @@ if ($invalidDataRows -gt 0) {
         "$invalidDataRows data row(s) were skipped because their field count did not match the header; first bad row was line $firstInvalidDataLine.")
 }
 if ($trimmedTrailingEmptyRows -gt 0) {
-    $warnings.Add(
-        "$trimmedTrailingEmptyRows data row(s) contained one surplus trailing empty field; it was ignored because all header-aligned fields were present.")
+    if ($ignoredTrailingFieldValues) {
+        $warnings.Add(
+            "$trimmedTrailingEmptyRows data row(s) contained up to $maxIgnoredTrailingFields surplus trailing field(s) without non-empty headers; they were ignored because all header-aligned fields were present and the surplus values were numeric or empty.")
+    }
+    else {
+        $warnings.Add(
+            "$trimmedTrailingEmptyRows data row(s) contained one surplus trailing empty field; it was ignored because all header-aligned fields were present.")
+    }
 }
 if ($readResult.InvalidUtf8) {
     if ($stoppedAtFooter) {
@@ -1696,24 +1856,41 @@ if ($samplingSummary.Consistency -eq "variable") {
 }
 
 $result = [pscustomobject]@{
-    AnalyzerVersion = "1.2.4"
+    AnalyzerVersion = "1.2.7"
+    SourceSha256 = $readResult.SourceSha256
+    SourceBytes = [int64]$readResult.SourceBytes
     FileName = if ($HideFileName) { "[hidden]" } else { [System.IO.Path]::GetFileName($resolvedPath) }
     HeaderLine = $headerLineIndex + 1
     InvalidRows = $invalidDataRows
     TrimmedTrailingEmptyRows = $trimmedTrailingEmptyRows
+    IgnoredTrailingHeaderFields = $trimmedEmptyHeaderTail
+    MaxIgnoredTrailingFields = $maxIgnoredTrailingFields
     TotalRows = $rows.Count
     AnalyzedRows = $selectedRows.Count
+    AnalyzedRowStart = $startIndex
+    AnalyzedRowEnd = $endIndex
     RequestedWindow = $requestedWindowLabel
     Window = $windowLabel
     SampledSpanSeconds = $sampledSpanSeconds
     Sampling = $samplingSummary
+    CategoricalColumns = @(
+        Get-CategoricalColumnSummaries `
+            -Rows $selectedRows `
+            -Columns $headerNames
+    )
     Columns = $headerNames
+    CandidateColumnPattern = if ($series.Count -eq 0) {
+        Get-CandidateColumnPattern -Columns $headerNames
+    }
+    else {
+        $null
+    }
     DuplicateHeaderNames = @($duplicateHeaderNames.ToArray())
     Metrics = @($series.ToArray())
     Warnings = @($warnings.ToArray())
 }
 
-if ($Format -eq "ChartData") {
+if ($Format -eq "ChartData" -or $IncludeChartData) {
     $chartSeries = New-Object System.Collections.Generic.List[object]
     foreach ($metric in $series) {
         $points = New-Object System.Collections.Generic.List[object]
@@ -1765,6 +1942,8 @@ if ($Format -eq "ChartData") {
     $chartResult = [pscustomobject]@{
         ChartDataVersion = "1.0"
         AnalyzerVersion = $result.AnalyzerVersion
+        SourceSha256 = $result.SourceSha256
+        SourceBytes = $result.SourceBytes
         FileName = $result.FileName
         HeaderLine = $result.HeaderLine
         TotalRows = $result.TotalRows
@@ -1779,12 +1958,17 @@ if ($Format -eq "ChartData") {
         Series = @($chartSeries.ToArray())
         Warnings = @($result.Warnings)
     }
-    $chartResult | ConvertTo-Json -Depth 10
-    return
+    if ($Format -eq "ChartData") {
+        $chartResult | ConvertTo-Json -Depth 10
+        return
+    }
+    $result | Add-Member `
+        -NotePropertyName "ChartData" `
+        -NotePropertyValue $chartResult
 }
 
 if ($Format -eq "Json") {
-    $result | ConvertTo-Json -Depth 8
+    $result | ConvertTo-Json -Depth 10
     return
 }
 

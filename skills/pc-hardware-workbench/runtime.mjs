@@ -34,59 +34,247 @@ function completedOneTimeAttachmentAnalysis(task, attachment) {
   );
 }
 
-export function enforceDisplayEvidenceContract(panel, packet) {
-  if (
-    !["1.1", "1.2"].includes(panel.schema_version) ||
-    !/黑屏|掉帧|帧数暴降/iu.test(JSON.stringify(packet))
-  ) {
-    return panel;
-  }
-  const required = [
-    {
-      test: /固定|同一场景|复现/u,
-      recommendation: {
-        id: "runtime-fixed-scene",
-        title: "固定同一场景复测",
-        detail:
-          "保持游戏、场景、画质和操作路线一致，记录每次黑屏或掉帧的精确本地时间、持续秒数和是否退出游戏。",
-        risk: "low",
-        evidence_goal: "确认是否稳定复现，并建立可与系统日志关联的时间锚点。",
-      },
-    },
-    {
-      test: /事件查看器|Event Viewer|TDR|WHEA|Kernel-Power/iu,
-      recommendation: {
-        id: "runtime-event-check",
-        title: "检查显示与异常事件",
-        detail:
-          "在事件查看器中只读查看黑屏前后的 Display TDR、WHEA-Logger 和 Kernel-Power 41，不要据此单独判定硬件故障。",
-        risk: "low",
-        evidence_goal: "区分显示驱动重置、硬件错误和异常断电。",
-      },
-    },
-    {
-      test: /HWiNFO|PerfCap|有效频率|GPU.*功耗/iu,
-      recommendation: {
-        id: "runtime-hwinfo-gpu",
-        title: "记录一次 GPU 运行证据",
-        detail:
-          "用 HWiNFO Sensors-only 记录同一复现场景中的 GPU 温度、功耗、有效频率和 PerfCap，结束后保存 CSV。",
-        risk: "low",
-        evidence_goal: "判断异常时是否存在降频、功耗限制或温度限制。",
-      },
-    },
-  ];
-  const recommendations = required.map((requirement) => {
-    return (
-      panel.recommendations.find((item) =>
-        requirement.test.test(`${item.title} ${item.detail}`),
-      ) ?? requirement.recommendation
-    );
-  });
-  return { ...panel, recommendations };
+const PHYSICAL_HAZARD_SOURCE =
+  String.raw`烧焦|焦味|焦糊|冒烟|烟味|火花|电弧|打火|漏液|明显异味|刺鼻异味|液体[^。]{0,20}(?:通电|电源|设备)|异味[^。]{0,20}(?:插头|电源|设备)|插头[^。]{0,20}过热|连接器[^。]{0,20}(?:损坏|熔化|烧)|电池[^。]{0,20}(?:鼓包|膨胀)|(?:线路|导线)[^。]{0,20}裸露|烧痕|熔痕|burning|smoke|sparks?|arcing|liquid[^.]{0,20}power|swollen battery|damaged connector|exposed wiring|electrical damage`;
+const HAZARD_SEGMENT_SEPARATOR =
+  /[，。；;\n]+|但仍|但是|但|不过|然而|却|仍然|依然|仍|并且|同时|且|而/iu;
+const NEGATED_HAZARD_SCOPE_PATTERN =
+  /(?:没有|未见|未发现|未出现|未闻到|无|不存在|不再有|已排除|并非|不是)(?:明显|任何|新的|当前)?[^且但而却]{0,20}\s*$/iu;
+const RESOLVED_HAZARD_SCOPE_PATTERN =
+  /^\s*(?:已经?排除|已经?修复|已恢复|不再出现|未再出现|已消失)/iu;
+const BENIGN_SMOKE_TEST_AFTER_PATTERN = /^\s*test(?:ing)?\b/iu;
+const BENIGN_SMOKE_TEST_BEFORE_PATTERN = /\bsigned\s+handoff\s*$/iu;
+const HISTORICAL_MARKER = /此前|之前|以前|上次|历史|昨天|前天|刚才/iu;
+const CURRENT_MARKER = /现在|当前|这次|本次|最近|仍然|依然|还在|持续/iu;
+const PHYSICAL_SAFETY_ACTION = Object.freeze({
+  title: "立即停止使用并断开电源",
+  detail:
+    "停止测试、参数修改和继续通电；仅在安全时关闭设备并断开电源。不要继续通电、复测或拆装，联系合格维修处理燃烧、液体、损坏连接器或其他电气危险。",
+});
+
+function currentTaskContext(panel, packet) {
+  const currentUserMessages = Array.isArray(packet?.events)
+    ? packet.events
+        .filter((event) => event?.type === "user_message")
+        .map((event) => event.text)
+    : [];
+  const candidates = [
+    packet?.text,
+    packet?.free_text,
+    ...currentUserMessages,
+    packet?.task_context?.objective,
+    packet?.task_context?.current_goal,
+    packet?.current_objective,
+    panel.current_goal,
+  ]
+    .map((value) => String(value ?? "").trim())
+    .filter(Boolean);
+  return [...new Set(candidates)].join("。");
 }
 
-function analysisFailure(previousPanel, error, objective) {
+function hasCurrentPhysicalHazard(panel, packet) {
+  const currentContext = currentTaskContext(panel, packet);
+  const clauses = currentContext
+    .split(HAZARD_SEGMENT_SEPARATOR)
+    .map((value) => value.trim())
+    .filter(Boolean);
+  for (const clause of clauses) {
+    if (HISTORICAL_MARKER.test(clause) && !CURRENT_MARKER.test(clause)) {
+      continue;
+    }
+    const hazardPattern = new RegExp(PHYSICAL_HAZARD_SOURCE, "giu");
+    for (const match of clause.matchAll(hazardPattern)) {
+      const before = clause.slice(0, match.index);
+      const after = clause.slice(match.index + match[0].length);
+      if (
+        /^smoke$/iu.test(match[0]) &&
+        (BENIGN_SMOKE_TEST_AFTER_PATTERN.test(after) ||
+          BENIGN_SMOKE_TEST_BEFORE_PATTERN.test(before))
+      ) {
+        continue;
+      }
+      if (NEGATED_HAZARD_SCOPE_PATTERN.test(before)) {
+        continue;
+      }
+      if (RESOLVED_HAZARD_SCOPE_PATTERN.test(after)) {
+        continue;
+      }
+      return true;
+    }
+  }
+  return false;
+}
+
+function enforcePhysicalHazardStop(panel) {
+  const action = PHYSICAL_SAFETY_ACTION;
+  return {
+    ...panel,
+    status: "blocked",
+    question: null,
+    result_title: "先停止使用并处理物理危险",
+    turn_summary: "检测到当前物理危险信号，需要先停止使用并确认安全。",
+    judgement:
+      "在继续任何测试、拆装或参数调整前，先停止使用设备；仅在安全条件下断电并联系合格维修。",
+    recommendation: {
+      summary: action.title,
+      option_id: null,
+    },
+    uncertainty: Array.isArray(panel.uncertainty) ? panel.uncertainty : [],
+    recommendations: [
+      {
+        id: "runtime-safety-stop",
+        title: action.title,
+        detail: action.detail,
+        risk: "low",
+        evidence_goal: "先消除物理安全风险，不继续自动复测。",
+      },
+    ],
+    priorityAction: action,
+    actions: [],
+  };
+}
+
+export function enforceSafetyStateContract(panel, packet) {
+  if (!["1.1", "1.2"].includes(panel.schema_version)) {
+    return panel;
+  }
+  return hasCurrentPhysicalHazard(panel, packet)
+    ? enforcePhysicalHazardStop(panel)
+    : panel;
+}
+
+export const enforceDisplayEvidenceContract = enforceSafetyStateContract;
+
+function analysisFailureCopy(error) {
+  const code = String(error?.code ?? "analysis_failed");
+  const recovery = {
+    no_usable_series: {
+      resultTitle: "未找到可分析的传感器列",
+      summary: "CSV 中没有识别到可用于图表的数值传感器列。",
+      judgement:
+        "本地分析器没有找到可绘制的数值传感器列，因此没有生成图表，也没有猜测数据结构。原文件仍保留在当前检查中。",
+      recommendation: {
+        title: "重新导出明确的传感器列",
+        detail:
+          "保留原始文件，重新导出带明确时间、传感器名称和单位的记录后再分析；不要修改列名冒充已识别指标。",
+      },
+    },
+    analysis_timeout: {
+      resultTitle: "本地分析超时",
+      summary: "分析在限定时间内没有完成，未生成新图表。",
+      judgement:
+        "本地分析进程超时并已停止。未生成图表，现有判断没有被新数据更新。",
+      recommendation: {
+        title: "缩小分析窗口后重试",
+        detail:
+          "关闭占用较高的本地任务，并缩短 CSV 或时间窗口后重新分析；不要通过延长超时绕过重复失败。",
+      },
+    },
+    analysis_runner_error: {
+      resultTitle: "无法启动本地分析",
+      summary: "Windows PowerShell 分析进程没有成功启动。",
+      judgement:
+        "本地分析入口未能启动，因此没有读取结论所需的分析结果。请检查 PowerShell 和执行策略是否可用。",
+      recommendation: {
+        title: "检查本地分析环境",
+        detail:
+          "确认 Windows PowerShell 可运行且 Skill 文件完整，再重新发起分析；不要改用未知脚本代替。",
+      },
+    },
+    attachment_hash_mismatch: {
+      resultTitle: "附件完整性校验失败",
+      summary: "磁盘上的 CSV 与上传记录不一致，已停止分析。",
+      judgement:
+        "附件内容在上传后被修改或替换，哈希与任务记录不匹配。为避免分析错误对象，本地分析没有继续。",
+      recommendation: {
+        title: "重新添加可信的原始文件",
+        detail:
+          "从原始数据源重新导入该 CSV，等待新的哈希记录生成后再分析；不要继续使用被修改的副本。",
+      },
+    },
+    attachment_hash_invalid: {
+      resultTitle: "附件记录不完整",
+      summary: "附件缺少有效的 SHA-256 完整性记录。",
+      judgement:
+        "当前附件记录没有可验证的哈希，不能证明磁盘文件与上传对象一致，因此没有执行分析。",
+      recommendation: {
+        title: "重新导入当前文件",
+        detail: "重新上传原始 CSV 以生成新的完整性记录，再继续分析。",
+      },
+    },
+    analysis_source_binding_mismatch: {
+      resultTitle: "分析结果来源不一致",
+      summary: "分析器返回的记录没有绑定到当前 CSV 的实际 SHA-256 和字节数。",
+      judgement:
+        "本地分析结果无法证明它来自当前附件，因此没有采用其中的指标或图表。不要用附件哈希补造分析器记录；应针对当前文件重新执行一次本地分析。",
+      recommendation: {
+        title: "重新分析当前附件",
+        detail:
+          "保持当前附件不变，重新执行分析；若再次出现来源不一致，保留错误信息供审查。",
+      },
+    },
+    unsafe_attachment_path: {
+      resultTitle: "附件路径不安全",
+      summary: "附件路径包含链接、Junction、重解析点或越过受控目录。",
+      judgement:
+        "为保护本地文件边界，分析器拒绝读取该路径。没有执行分析，也没有跟随该链接。",
+      recommendation: {
+        title: "重新导入到受控目录",
+        detail:
+          "从原始文件重新上传附件，不要在附件目录内建立链接或 Junction。",
+      },
+    },
+    unsafe_artifact: {
+      resultTitle: "图表安全校验失败",
+      summary: "生成的图表包含不允许的主动内容或外部引用。",
+      judgement:
+        "图表没有通过本地 SVG 安全校验，因此不会展示、下载或同步。",
+      recommendation: {
+        title: "停止使用该图表",
+        detail:
+          "保留 CSV 并重新运行受信任的本地渲染器；不要手动修改 SVG 绕过校验。",
+      },
+    },
+    unverified_artifact: {
+      resultTitle: "图表引用校验失败",
+      summary: "结果引用的图表不属于当前检查或内容已发生变化。",
+      judgement:
+        "图表的任务归属、路径或 SHA-256 没有通过复核，因此没有把它加入当前结果。",
+      recommendation: {
+        title: "重新生成当前检查图表",
+        detail:
+          "用当前附件重新执行本地分析，不要复用来源不明或来自其他任务的图表。",
+      },
+    },
+  }[code] ?? {
+    resultTitle: "本地分析未完成",
+    summary: "本地分析返回错误，尚未生成新的可信结果。",
+    judgement:
+      "本地分析没有完成，当前判断没有被新分析更新。请根据错误信息恢复后重试。",
+    recommendation: {
+      title: "按错误信息恢复后重试",
+      detail:
+        "保留原始文件，检查本地分析环境和附件完整性，再重新发起同一操作。",
+    },
+  };
+  if (["attachment_not_found", "invalid_attachment_size"].includes(code)) {
+    return {
+      resultTitle: "附件不可用于分析",
+      summary: error?.message || "附件不存在或不符合分析限制。",
+      judgement:
+        "附件的存在性、类型或大小没有通过本地检查，因此没有执行分析。",
+      recommendation: {
+        title: "重新添加有效 CSV",
+        detail:
+          "确认文件仍存在且不超过 8 MB，再重新导入并分析。",
+      },
+    };
+  }
+  return recovery;
+}
+
+export function analysisFailure(previousPanel, error, objective) {
+  const copy = analysisFailureCopy(error);
   const previousEvidence = Array.isArray(previousPanel?.evidence)
     ? previousPanel.evidence.slice(0, 6)
     : [];
@@ -96,36 +284,35 @@ function analysisFailure(previousPanel, error, objective) {
       ? previousPanel.recommendations.slice(0, 3)
       : [
           {
-            id: "capture-supported-data",
-            title: "使用运行时支持的传感器列",
-            detail:
-              "重新导出包含明确时间列和传感器名称的数据；不要通过改列名伪造已识别的测量。",
+            id: `runtime-recover-${String(error?.code ?? "analysis").replace(/[^a-z0-9-]/giu, "-").toLowerCase()}`,
+            title: copy.recommendation.title,
+            detail: copy.recommendation.detail,
             risk: "low",
-            evidence_goal: "让本地分析器能够验证列语义、单位和时间窗口。",
+            evidence_goal: "先恢复导致本轮分析失败的具体条件。",
           },
           {
-            id: "preserve-source-context",
-            title: "保留故障时间与负载上下文",
+            id: "runtime-preserve-failure-context",
+            title: "保留原始文件与错误上下文",
             detail:
-              "记录数据对应的工作负载、采样间隔和故障精确时间，再与系统事件按同一窗口对照。",
+              "不要删除原文件；记录错误码、发生时间和当时的分析窗口，再按对应恢复步骤重试。",
             risk: "low",
-            evidence_goal: "避免把无上下文的数值窗口解释成稳定性结论。",
+            evidence_goal: "避免在失败原因未知时重复分析或误判数据。",
           },
         ];
   const details = (error?.details ?? []).filter(Boolean).slice(0, 4);
   return {
     schema_version: "1.2",
-    turn_summary: "本地 Skill Runtime 未能从这份数据生成可信图表。",
+    result_title: copy.resultTitle,
+    turn_summary: copy.summary,
     current_goal: previousPanel?.current_goal || objective || "检查数据格式",
     status:
       previousPanel?.status === "ready" || previousPanel?.status === "blocked"
         ? previousPanel.status
         : "needs_input",
-    judgement:
-      "本地分析器没有找到可绘制的数值传感器列，因此没有生成图表，也没有让 Agent 猜测数据结构。原文件仍保留在当前 Task 中。",
+    judgement: copy.judgement,
     question: previousPanel?.question ?? null,
     recommendation: previousPanel?.recommendation ?? {
-      summary: "先修正数据来源或窗口，再重新分析；本轮不会自动重试。",
+      summary: "先按错误信息恢复数据或环境，再重新分析；本轮不会自动重试。",
       option_id: null,
     },
     evidence: [
@@ -144,17 +331,15 @@ function analysisFailure(previousPanel, error, objective) {
     ],
     recommendations: previousRecommendations,
     priorityAction: {
-      title: "换用可识别的传感器列",
-      detail:
-        "保留原始文件，重新导出带明确时间、传感器名称和单位的记录后再分析；不要修改列名冒充已识别指标。",
+      title: copy.recommendation.title,
+      detail: copy.recommendation.detail,
     },
     actions: [
       {
         id: "copy-analysis-recovery",
         label: "复制修正要求",
         kind: "copy",
-        content:
-          "保留原始数据；重新导出包含时间、明确传感器名称和单位的记录，并记录工作负载、采样间隔和故障时间。不要修改列名冒充已识别指标。",
+        content: `${copy.resultTitle}：${copy.judgement} 下一步：${copy.recommendation.title}。${copy.recommendation.detail}`,
       },
     ],
     artifact_refs: [],
@@ -162,9 +347,8 @@ function analysisFailure(previousPanel, error, objective) {
       {
         id: "analysis-failure-callout",
         type: "callout",
-        title: "无法生成图表",
-        text:
-          "本地分析返回了确定性失败。没有创建图表，也没有发送模型回合；请修正列语义或采样窗口后再试。",
+        title: copy.resultTitle,
+        text: copy.summary,
         tone: "warning",
         collapsed: false,
       },
@@ -354,9 +538,12 @@ class PcHardwareWorkbenchRuntime {
     return [
       "For a vague slowdown without a safety symptom, first establish workload timing.",
       "When the first timing question is appropriate, include an option labelled exactly '玩游戏时'.",
-      "Every turn must include a substantive result card with judgement, supports/conflicts/context evidence, uncertainty, two or three low-risk evidence recommendations, one priorityAction, and copy-only actions.",
-      "Set uncertainty[0] to the single current unresolved item, using a compact subject-based label such as '热限制待确认' only when the current evidence actually supports that subject. Replace or omit a resolved item; never hard-code thermal, power, or a placeholder status.",
-      "For single-game brief black screens or stutter, recommendations must cover a fixed-scene retest with precise timestamp, a read-only Event Viewer check for Display TDR, WHEA-Logger and Kernel-Power 41, and HWiNFO logging of GPU temperature, power, effective clock and PerfCap.",
+      "Every result must include a compact user-facing result_title and substantive judgement. Include supports/conflicts/context evidence only when it affects the result.",
+      "When the answer is complete and no action, question, permission, experiment, or handoff is required, omit recommendations and priorityAction and use an empty actions array. Keep uncertainty and evidence gaps that still exist.",
+      "For needs_input, blocked, an active experiment, permission confirmation, or handoff, include the necessary question or one priorityAction and only the recommendations that change the next step.",
+      "Set turn_summary to the concrete reason or data limitation, not to loading, reading, or internal processing.",
+      "When uncertainty is present, set uncertainty[0] to the single current unresolved item using a compact subject-based label only when the evidence supports that subject. Never hard-code thermal, power, or a placeholder status.",
+      "For current single-game black screens or stutter, consider a fixed-scene retest with precise timestamp, a read-only Event Viewer check for Display TDR, WHEA-Logger and Kernel-Power 41, and HWiNFO logging of GPU temperature, power, effective clock and PerfCap. The Agent decides which are relevant.",
       "When telemetry analysis reports sampled_span_seconds, use that value for telemetry duration. Never substitute device age, driver age, or another task's elapsed time.",
       "Describe those steps as evidence collection, not hardware conclusions.",
       "Never recommend hardware changes or tuning. Never inject HTML or arbitrary UI behavior.",
@@ -411,7 +598,7 @@ class PcHardwareWorkbenchRuntime {
   }
 
   validatePanelResult(panel, { packet }) {
-    return enforceDisplayEvidenceContract(
+    return enforceSafetyStateContract(
       this.SkillRuntimeBase.prototype.validatePanelResult.call(this, panel),
       packet,
     );
@@ -423,17 +610,61 @@ class PcHardwareWorkbenchRuntime {
     packet,
     localResult,
   }) {
-    if (
-      !localResult?.analysis ||
-      (!localResult?.artifact && !localResult?.artifacts?.length)
-    ) {
+    const analysis = localResult?.analysis;
+    if (!analysis || typeof analysis !== "object") {
       throw new this.SkillRuntimeError(
         "source_result_missing_verified_tool",
-        "Source-hosted PCHW result requires a verified local analysis.",
+        "Source-hosted PCHW result requires a verified local analysis summary.",
+      );
+    }
+    const analysisHash = String(analysis.source_sha256 ?? "").toLowerCase();
+    const analysisBytes =
+      typeof analysis.source_bytes === "number"
+        ? analysis.source_bytes
+        : null;
+    const attachmentHash = String(
+      localResult?.attachment?.sha256 ??
+        packet?.tool_result?.attachment?.sha256 ??
+        packet?.attachment?.sha256 ??
+        "",
+    ).toLowerCase();
+    if (
+      !/^[a-f0-9]{64}$/u.test(analysisHash) ||
+      !Number.isSafeInteger(analysisBytes) ||
+      analysisBytes <= 0 ||
+      !/^[a-f0-9]{64}$/u.test(attachmentHash) ||
+      analysisHash !== attachmentHash
+    ) {
+      throw new this.SkillRuntimeError(
+        "source_result_invalid_analysis",
+        "Source-hosted PCHW analysis is not bound to the current attachment.",
+      );
+    }
+    const chartPreset =
+      localResult?.chart_preset ??
+      packet?.tool_result?.chart_preset ??
+      null;
+    const artifacts = Array.isArray(localResult?.artifacts)
+      ? localResult.artifacts.filter(Boolean)
+      : localResult?.artifact
+        ? [localResult.artifact]
+        : [];
+    if (chartPreset === null && artifacts.length > 0) {
+      throw new this.SkillRuntimeError(
+        "source_result_unexpected_artifact",
+        "Summary-only PCHW completion must not contain chart artifacts.",
+      );
+    }
+    if (chartPreset !== null && artifacts.length === 0) {
+      throw new this.SkillRuntimeError(
+        "source_result_missing_verified_tool",
+        "Chart PCHW completion requires at least one verified chart artifact.",
       );
     }
     return this.validatePanelResult(
-      this.broker.applyVerifiedResult(panel, localResult),
+      this.broker.applyVerifiedResult(panel, localResult, {
+        taskId: task.task_id,
+      }),
       { packet },
     );
   }
@@ -701,7 +932,7 @@ class PcHardwareWorkbenchRuntime {
       warmup_seconds: input.warmup_seconds ?? null,
       duration_seconds: input.duration_seconds ?? null,
     };
-    const chartPreset = input.chart_preset ?? "FirstPass";
+    const chartPreset = input.chart_preset ?? null;
     let cached;
     try {
       cached = this.broker.findCached({
@@ -710,7 +941,6 @@ class PcHardwareWorkbenchRuntime {
         window,
         preset: chartPreset,
       });
-      this.broker.validateAttachment(attachment);
     } catch (error) {
       const normalized =
         error instanceof TelemetryBrokerError
@@ -827,6 +1057,11 @@ class PcHardwareWorkbenchRuntime {
       host.setSubmitting(false);
       return { statusCode: 200 };
     }
+    const resultArtifacts = Array.isArray(result.artifacts)
+      ? result.artifacts.filter(Boolean)
+      : result.artifact
+        ? [result.artifact]
+        : [];
 
     host.setRunning();
     const activityLabel = `分析数据：${attachment.original_name}`;
@@ -851,9 +1086,11 @@ class PcHardwareWorkbenchRuntime {
         analysis: result.analysis,
         chart_preset: result.chart_preset ?? chartPreset,
         artifact: result.artifact,
-        artifacts: result.artifacts ?? [result.artifact],
+        artifacts: resultArtifacts,
         instruction:
-          "Treat local analyzer metrics, sampled_span_seconds, window, warnings, and artifact metadata as authoritative. Preserve the artifact array as one evidence-only chart pack; keep any conclusion separate. State the telemetry span exactly; never reinterpret device age or driver age as sample duration.",
+          resultArtifacts.length > 0
+            ? "Treat local analyzer metrics, sampled_span_seconds, window, warnings, and artifact metadata as authoritative. Preserve the artifact array as one evidence-only chart pack; keep any conclusion separate. State the telemetry span exactly; never reinterpret device age or driver age as sample duration."
+            : "Treat the local analyzer summary, sampled_span_seconds, window, warnings, and uncertainty as authoritative. No chart was requested for this analysis; do not invent an artifact. State the telemetry span exactly; never reinterpret device age or driver age as sample duration.",
       },
     };
     host.appendEvent({ type: "ui.panel_tool_result", packet });
@@ -862,7 +1099,7 @@ class PcHardwareWorkbenchRuntime {
       typeof host.isSourceHosted === "function" &&
       host.isSourceHosted()
     ) {
-      for (const artifact of result.artifacts ?? [result.artifact]) {
+      for (const artifact of resultArtifacts) {
         if (!task.artifacts.some((existing) => existing.id === artifact.id)) {
           task.artifacts.push(artifact);
         }
@@ -876,10 +1113,8 @@ class PcHardwareWorkbenchRuntime {
         window: packet.tool_result.analysis.requested_window,
         chart_preset: result.chart_preset ?? chartPreset,
         cache_hit: result.cache_hit,
-        artifact_id: result.artifact.id,
-        artifact_ids: (result.artifacts ?? [result.artifact]).map(
-          (artifact) => artifact.id,
-        ),
+        artifact_id: resultArtifacts[0]?.id ?? null,
+        artifact_ids: resultArtifacts.map((artifact) => artifact.id),
         permission_scope: permissionScope,
         permission_grant_id: permissionGrantId,
         local_completed_at: new Date().toISOString(),
@@ -892,17 +1127,17 @@ class PcHardwareWorkbenchRuntime {
         "tool",
         `本地分析完成 ${attachment.original_name}：` +
           `${packet.tool_result.analysis.analyzed_rows} 行；` +
-          "证据图表包已生成，等待来源 Agent 返回结论。",
+          (resultArtifacts.length > 0
+            ? "证据图表包已生成，等待来源 Agent 返回结论。"
+            : "摘要已生成，等待来源 Agent 返回结论。"),
       );
       host.appendEvent({
         type: "action.local_completed",
         action_id: actionId,
         attachment_id: attachment.id,
         chart_preset: result.chart_preset ?? chartPreset,
-        artifact_id: result.artifact.id,
-        artifact_ids: (result.artifacts ?? [result.artifact]).map(
-          (artifact) => artifact.id,
-        ),
+        artifact_id: resultArtifacts[0]?.id ?? null,
+        artifact_ids: resultArtifacts.map((artifact) => artifact.id),
         cache_hit: result.cache_hit,
         task_id: task.task_id,
         session_ref: host.getSessionReference(),
@@ -914,10 +1149,8 @@ class PcHardwareWorkbenchRuntime {
         statusCode: 202,
         body: {
           source_hosted_pending: true,
-          artifact_ref: result.artifact.id,
-          artifact_refs: (result.artifacts ?? [result.artifact]).map(
-            (artifact) => artifact.id,
-          ),
+          artifact_ref: resultArtifacts[0]?.id ?? null,
+          artifact_refs: resultArtifacts.map((artifact) => artifact.id),
         },
       };
     }
@@ -925,14 +1158,16 @@ class PcHardwareWorkbenchRuntime {
       const agentResult = await host.runAgent(packet);
       host.setAgentError(null);
       const panel = this.validatePanelResult(
-        this.broker.applyVerifiedResult(agentResult.panel, result),
+        this.broker.applyVerifiedResult(agentResult.panel, result, {
+          taskId: task.task_id,
+        }),
         { packet },
       );
       host.setPanel(panel);
       host.setPhase(panel.status === "needs_input" ? "needs_input" : panel.status);
       host.setLastTurn(agentResult.turnId);
       host.updateTaskFromPanel(panel);
-      for (const artifact of result.artifacts ?? [result.artifact]) {
+      for (const artifact of resultArtifacts) {
         if (!task.artifacts.some((existing) => existing.id === artifact.id)) {
           task.artifacts.push(artifact);
         }
@@ -943,15 +1178,13 @@ class PcHardwareWorkbenchRuntime {
         action_id: actionId,
         attachment_id: attachment.id,
         source_sha256: attachment.sha256,
-        window: result.artifact.source_evidence_ids.length > 0
+        window: (resultArtifacts[0]?.source_evidence_ids?.length ?? 0) > 0
           ? packet.tool_result.analysis.requested_window
           : null,
         chart_preset: result.chart_preset ?? chartPreset,
         cache_hit: result.cache_hit,
-        artifact_id: result.artifact.id,
-        artifact_ids: (result.artifacts ?? [result.artifact]).map(
-          (artifact) => artifact.id,
-        ),
+        artifact_id: resultArtifacts[0]?.id ?? null,
+        artifact_ids: resultArtifacts.map((artifact) => artifact.id),
         permission_scope: permissionScope,
         permission_grant_id: permissionGrantId,
         completed_at: new Date().toISOString(),
@@ -970,10 +1203,8 @@ class PcHardwareWorkbenchRuntime {
         action_id: actionId,
         attachment_id: attachment.id,
         chart_preset: result.chart_preset ?? chartPreset,
-        artifact_id: result.artifact.id,
-        artifact_ids: (result.artifacts ?? [result.artifact]).map(
-          (artifact) => artifact.id,
-        ),
+        artifact_id: resultArtifacts[0]?.id ?? null,
+        artifact_ids: resultArtifacts.map((artifact) => artifact.id),
         cache_hit: result.cache_hit,
         task_id: task.task_id,
         session_ref: host.getSessionReference(),
@@ -1004,8 +1235,8 @@ class PcHardwareWorkbenchRuntime {
     }
   }
 
-  getArtifact(id) {
-    return this.broker.getArtifact(id);
+  getArtifact(id, context = {}) {
+    return this.broker.getArtifact(id, context);
   }
 
   buildHandoffContext({ task }) {

@@ -715,12 +715,21 @@ try {
   assert.equal(importedResult.phase, "source_result_synced");
   const answerDom = await waitForDom(
     `(() => {
+      const disclosure = document.querySelector(
+        ".answer-evidence-disclosure"
+      );
+      if (disclosure && disclosure.dataset.initialOpen === undefined) {
+        disclosure.dataset.initialOpen = String(disclosure.open);
+        disclosure.open = true;
+      }
       const image = document.querySelector(".analysis-chart img");
       return {
         instanceId: window.__panelInstanceId,
         navigationType:
           performance.getEntriesByType("navigation")[0]?.type ?? "",
         answerPresent: Boolean(document.querySelector("#answer-card")),
+        evidenceInitiallyCollapsed:
+          disclosure?.dataset.initialOpen === "false",
         waitingPresent:
           Boolean(document.querySelector("#source-agent-result-waiting")),
         judgement:
@@ -735,6 +744,7 @@ try {
     (value) =>
       value.answerPresent &&
       !value.waitingPresent &&
+      value.evidenceInitiallyCollapsed &&
       value.judgement.length > 20 &&
       value.chartLoaded,
     "automatic answer render without reload",

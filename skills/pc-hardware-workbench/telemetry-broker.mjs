@@ -1,11 +1,17 @@
 import { spawn } from "node:child_process";
 import {
+  closeSync,
+  constants,
   copyFileSync,
   existsSync,
+  fstatSync,
+  lstatSync,
   mkdirSync,
+  openSync,
   readFileSync,
+  realpathSync,
   renameSync,
-  statSync,
+  rmSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -20,10 +26,9 @@ import {
 const MAX_CSV_BYTES = 8 * 1024 * 1024;
 const MAX_SCRIPT_OUTPUT_BYTES = 4 * 1024 * 1024;
 const MAX_ARTIFACT_BYTES = 5 * 1024 * 1024;
+const MAX_CHART_ARTIFACTS = 6;
 const MAX_WINDOW_SECONDS = 24 * 60 * 60;
-const ANALYZER_CACHE_VERSION = "1.2.4";
-const METRIC_HINTS =
-  /temp|temperature|power|watt|clock|effective|mhz|fps|frame|voltage|fan|usage|load|温度|功耗|频率|帧率|瓦/u;
+const ANALYZER_CACHE_VERSION = "1.3.2-pack1";
 
 export class TelemetryBrokerError extends Error {
   constructor(code, message, { statusCode = 422, details = [] } = {}) {
@@ -72,6 +77,21 @@ function normalizeWindow(input = {}) {
   return { warmup, duration };
 }
 
+function normalizeChartPreset(value) {
+  if (value === null || value === undefined || value === "") {
+    return null;
+  }
+  const preset = String(value);
+  if (!["FirstPass", "GpuTuning", "CpuTuning"].includes(preset)) {
+    throw new TelemetryBrokerError(
+      "invalid_chart_preset",
+      "图表包 Preset 必须是 FirstPass、GpuTuning 或 CpuTuning",
+      { statusCode: 400 },
+    );
+  }
+  return preset;
+}
+
 function windowSignature(window) {
   if (window.warmup === null && window.duration === null) {
     return "all";
@@ -84,7 +104,79 @@ function isInside(root, filePath) {
   return candidate !== "" && !candidate.startsWith("..") && !isAbsolute(candidate);
 }
 
+function resolveControlledFile(root, filePath) {
+  const resolvedRoot = resolve(root);
+  const resolvedPath = resolve(filePath);
+  if (!isInside(resolvedRoot, resolvedPath) || !existsSync(resolvedPath)) {
+    throw new TelemetryBrokerError(
+      "attachment_not_found",
+      "文件不在受控的本地证据目录中",
+      { statusCode: 404 },
+    );
+  }
+  const realRoot = realpathSync.native(resolvedRoot);
+  const realPath = realpathSync.native(resolvedPath);
+  if (!isInside(realRoot, realPath)) {
+    throw new TelemetryBrokerError(
+      "unsafe_attachment_path",
+      "文件真实路径越过了受控目录边界",
+      { statusCode: 409 },
+    );
+  }
+  const relativePath = relative(resolvedRoot, resolvedPath);
+  let cursor = resolvedRoot;
+  for (const segment of relativePath.split(/[\\/]+/u).filter(Boolean)) {
+    cursor = resolve(cursor, segment);
+    const stat = lstatSync(cursor);
+    if (stat.isSymbolicLink()) {
+      throw new TelemetryBrokerError(
+        "unsafe_attachment_path",
+        "附件路径包含符号链接、Junction 或重解析点",
+        { statusCode: 409 },
+      );
+    }
+  }
+  const finalStat = lstatSync(realPath);
+  if (!finalStat.isFile()) {
+    throw new TelemetryBrokerError(
+      "attachment_not_found",
+      "附件路径不是普通文件",
+      { statusCode: 404 },
+    );
+  }
+  return { filePath: realPath, stat: finalStat };
+}
+
+function readControlledFile(root, filePath) {
+  const reference = resolveControlledFile(root, filePath);
+  const noFollow = process.platform === "win32"
+    ? 0
+    : constants.O_NOFOLLOW ?? 0;
+  const descriptor = openSync(reference.filePath, constants.O_RDONLY | noFollow);
+  try {
+    const openedStat = fstatSync(descriptor);
+    if (!openedStat.isFile()) {
+      throw new TelemetryBrokerError(
+        "attachment_not_found",
+        "文件路径不是普通文件",
+        { statusCode: 404 },
+      );
+    }
+    const buffer = readFileSync(descriptor);
+    return {
+      ...reference,
+      stat: openedStat,
+      buffer,
+    };
+  } finally {
+    closeSync(descriptor);
+  }
+}
+
 function formatNumber(value) {
+  if (value === null || value === undefined || value === "") {
+    return "";
+  }
   const number = Number(value);
   if (!Number.isFinite(number)) {
     return "";
@@ -92,6 +184,19 @@ function formatNumber(value) {
   return Number.isInteger(number)
     ? String(number)
     : number.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
+}
+
+function formatDuration(seconds) {
+  if (seconds === null || seconds === undefined || seconds === "") {
+    return "";
+  }
+  const value = Number(seconds);
+  if (!Number.isFinite(value)) {
+    return "";
+  }
+  return value >= 60
+    ? `${formatNumber(value / 60)} 分钟`
+    : `${formatNumber(value)} 秒`;
 }
 
 function metricRange(metric) {
@@ -103,17 +208,28 @@ function metricRange(metric) {
 function metricLabel(metric) {
   const source = String(metric.SourceColumn || metric.Metric || "数值列");
   const aliases = [
-    [/gpu.*temp|temperature/i, "GPU 温度"],
-    [/gpu.*power|power/i, "GPU 功耗"],
-    [/effective.*clock|effective/i, "有效频率"],
+    [/gpu.*temp|temperature/i, "显卡温度"],
+    [/gpu.*power|power/i, "显卡功耗"],
+    [/effective.*clock|effective/i, "显卡有效频率"],
     [/gpu.*clock|core clock/i, "GPU 核心频率"],
-    [/fps|frame rate/i, "帧率"],
+    [/fps|frame rate/i, "游戏帧率"],
     [/frame time/i, "帧时间"],
+    [/gpu.*fan|fan.*rpm|rpm/i, "显卡风扇转速"],
   ];
   const alias = aliases.find(([pattern]) => pattern.test(source))?.[1];
-  return alias && !/^GPU (?:温度|功耗)$|有效频率|核心频率|帧率|帧时间/u.test(metric.Metric || "")
-    ? `${alias} · ${source}`
-    : metric.Metric || source;
+  return alias || metric.Metric || source;
+}
+
+function metricPriority(label) {
+  return (
+    {
+      游戏帧率: 0,
+      显卡温度: 1,
+      显卡有效频率: 2,
+      显卡功耗: 3,
+      显卡风扇转速: 4,
+    }[label] ?? 10
+  );
 }
 
 function metricUnit(metric) {
@@ -133,99 +249,36 @@ function metricUnit(metric) {
   return "";
 }
 
-function parseHeaderNames(buffer) {
-  const text = buffer.toString("utf8").replace(/^\uFEFF/u, "");
-  const firstLine = text.split(/\r?\n/u).find((line) => line.trim()) ?? "";
-  return firstLine
-    .split(",")
-    .map((value) =>
-      value
-        .trim()
-        .replace(/^"+|"+$/gu, "")
-        .replace(/""/gu, '"'),
-    )
-    .filter(Boolean)
-    .slice(0, 256);
-}
-
-function parseCsvLine(line) {
-  const fields = [];
-  let field = "";
-  let quoted = false;
-  for (let index = 0; index < line.length; index += 1) {
-    const character = line[index];
-    if (character === '"') {
-      if (quoted && line[index + 1] === '"') {
-        field += '"';
-        index += 1;
-      } else {
-        quoted = !quoted;
-      }
-    } else if (character === "," && !quoted) {
-      fields.push(field.trim());
-      field = "";
-    } else {
-      field += character;
-    }
-  }
-  fields.push(field.trim());
-  return fields;
-}
-
-function summarizeCategoricalColumns(buffer, headerLine) {
-  const lines = buffer.toString("utf8").replace(/^\uFEFF/u, "").split(/\r?\n/u);
-  const start = Math.max(0, Number(headerLine ?? 1) - 1);
-  const headers = parseCsvLine(lines[start] ?? "");
-  const candidateIndexes = headers
-    .map((header, index) => ({ header, index }))
-    .filter(({ header }) =>
-      /perfcap|performance.?limit|limit.?reason|限制原因|性能限制/iu.test(header),
-    )
-    .slice(0, 3);
-  if (candidateIndexes.length === 0) {
+function normalizeCategoricalColumns(value) {
+  if (!Array.isArray(value)) {
     return [];
   }
-  const counts = new Map(
-    candidateIndexes.map(({ header }) => [header, new Map()]),
-  );
-  for (let index = start + 1; index < lines.length; index += 1) {
-    const line = lines[index];
-    if (!line.trim()) break;
-    const fields = parseCsvLine(line);
-    if (fields.length !== headers.length) continue;
-    for (const { header, index: columnIndex } of candidateIndexes) {
-      const value = String(fields[columnIndex] ?? "").trim().slice(0, 120);
-      if (!value) continue;
-      const columnCounts = counts.get(header);
-      columnCounts.set(value, (columnCounts.get(value) ?? 0) + 1);
-    }
-  }
-  return candidateIndexes
-    .map(({ header }) => {
-      const values = [...counts.get(header).entries()]
-        .map(([value, count]) => ({ value, count }))
-        .sort((left, right) => right.count - left.count)
-        .slice(0, 8);
-      return values.length > 0 ? { column: header, values } : null;
+  return value
+    .slice(0, 3)
+    .map((column) => {
+      if (!column || typeof column.column !== "string") {
+        return null;
+      }
+      const values = Array.isArray(column.values)
+        ? column.values
+            .filter(
+              (item) =>
+                item &&
+                typeof item.value === "string" &&
+                Number.isInteger(item.count) &&
+                item.count > 0,
+            )
+            .slice(0, 8)
+            .map((item) => ({
+              value: item.value.slice(0, 120),
+              count: item.count,
+            }))
+        : [];
+      return values.length > 0
+        ? { column: column.column.slice(0, 120), values }
+        : null;
     })
     .filter(Boolean);
-}
-
-function genericIncludePattern(headers, existingMetrics = []) {
-  if (existingMetrics.length > 0) {
-    return null;
-  }
-  const selected = headers
-    .filter((header) => METRIC_HINTS.test(header))
-    .filter((header) => !/date|time|timestamp|perfcap|limit|offset|目标|上限/u.test(header))
-    .filter((header) => header.length <= 120)
-    .slice(0, 8);
-  if (selected.length === 0) {
-    return null;
-  }
-  return `^(?:${selected
-    .map((header) => header.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&"))
-    .join("|")})$`;
 }
 
 function assertSafeSvg(buffer) {
@@ -247,11 +300,13 @@ function assertSafeSvg(buffer) {
     );
   }
   if (
-    /<script\b|<foreignObject\b|<iframe\b|<object\b|<embed\b|\son[a-z]+\s*=/iu.test(
+    /<script\b|<style\b|<link\b|<foreignObject\b|<iframe\b|<object\b|<embed\b|<image\b|\son[a-z]+\s*=/iu.test(
       normalized,
     ) ||
     /\s(?:href|xlink:href)\s*=\s*["'](?!#)/iu.test(normalized) ||
-    /<!ENTITY\b/iu.test(normalized)
+    /\burl\(\s*["']?(?!#)/iu.test(normalized) ||
+    /\b(?:javascript|vbscript|data)\s*:/iu.test(normalized) ||
+    /<!DOCTYPE\b|<!ENTITY\b|<\?xml-stylesheet\b/iu.test(normalized)
   ) {
     throw new TelemetryBrokerError(
       "unsafe_artifact",
@@ -276,12 +331,102 @@ function publicArtifact(record) {
   };
 }
 
-export function analysisSummary(analysis, buffer) {
+function normalizeArtifacts(value) {
+  const values = Array.isArray(value) ? value : [value];
+  return values.filter(Boolean).slice(0, MAX_CHART_ARTIFACTS);
+}
+
+function assertChartDataSourceBinding(chartData, { actualHash, actualBytes }) {
+  const boundHash = String(chartData?.SourceSha256 ?? "").toLowerCase();
+  const boundBytes =
+    typeof chartData?.SourceBytes === "number"
+      ? chartData.SourceBytes
+      : null;
+  if (
+    !/^[a-f0-9]{64}$/u.test(boundHash) ||
+    !Number.isInteger(boundBytes) ||
+    boundHash !== String(actualHash).toLowerCase() ||
+    boundBytes !== actualBytes
+  ) {
+    throw new TelemetryBrokerError(
+      "evidence_binding_mismatch",
+      "ChartData 与当前附件 SHA-256 或字节数不一致，已拒绝复用。",
+    );
+  }
+}
+
+function assertAnalyzerSourceBinding(analysis, { actualHash, actualBytes }) {
+  const boundHash = String(analysis?.SourceSha256 ?? "").toLowerCase();
+  const boundBytes =
+    typeof analysis?.SourceBytes === "number"
+      ? analysis.SourceBytes
+      : null;
+  if (
+    !/^[a-f0-9]{64}$/u.test(boundHash) ||
+    !Number.isInteger(boundBytes) ||
+    boundHash !== String(actualHash).toLowerCase() ||
+    boundBytes !== actualBytes
+  ) {
+    throw new TelemetryBrokerError(
+      "analysis_source_binding_mismatch",
+      "分析器结果未绑定到当前 CSV 的实际 SHA-256 和字节数，已拒绝使用。",
+    );
+  }
+  if (analysis.ChartData && typeof analysis.ChartData === "object") {
+    const chartHash = String(
+      analysis.ChartData.SourceSha256 ?? "",
+    ).toLowerCase();
+    const chartBytes =
+      typeof analysis.ChartData.SourceBytes === "number"
+        ? analysis.ChartData.SourceBytes
+        : null;
+    if (
+      !/^[a-f0-9]{64}$/u.test(chartHash) ||
+      !Number.isInteger(chartBytes) ||
+      chartHash !== boundHash ||
+      chartBytes !== boundBytes
+    ) {
+      throw new TelemetryBrokerError(
+        "analysis_source_binding_mismatch",
+        "分析器顶层结果与 ChartData 的来源绑定不一致，已拒绝使用。",
+      );
+    }
+  }
+}
+
+export function analysisSummary(
+  analysis,
+  buffer,
+  {
+    analyzerPasses = 1,
+    analyzerPassReason = "standard",
+  } = {},
+) {
+  const analyzedRowStart = Number.isInteger(analysis.AnalyzedRowStart)
+    ? analysis.AnalyzedRowStart
+    : null;
+  const analyzedRowEnd = Number.isInteger(analysis.AnalyzedRowEnd)
+    ? analysis.AnalyzedRowEnd
+    : null;
   return {
     analyzer_version: analysis.AnalyzerVersion ?? "unknown",
+    source_sha256:
+      analysis.SourceSha256 ?? sha256(buffer ?? Buffer.alloc(0)),
+    source_bytes:
+      Number.isInteger(analysis.SourceBytes)
+        ? analysis.SourceBytes
+        : buffer?.length ?? null,
+    analyzer_passes: analyzerPasses,
+    analyzer_pass_reason: analyzerPassReason,
     header_line: analysis.HeaderLine ?? 1,
-    analyzed_rows: analysis.AnalyzedRows ?? 0,
-    total_rows: analysis.TotalRows ?? 0,
+    analyzed_rows: Number.isInteger(analysis.AnalyzedRows)
+      ? analysis.AnalyzedRows
+      : null,
+    total_rows: Number.isInteger(analysis.TotalRows)
+      ? analysis.TotalRows
+      : null,
+    analyzed_row_start: analyzedRowStart,
+    analyzed_row_end: analyzedRowEnd,
     window: analysis.Window ?? "unknown",
     requested_window: analysis.RequestedWindow ?? null,
     sampled_span_seconds: analysis.SampledSpanSeconds ?? null,
@@ -294,9 +439,8 @@ export function analysisSummary(analysis, buffer) {
     },
     columns: Array.isArray(analysis.Columns) ? analysis.Columns : [],
     warnings: Array.isArray(analysis.Warnings) ? analysis.Warnings : [],
-    categorical_columns: summarizeCategoricalColumns(
-      buffer,
-      analysis.HeaderLine,
+    categorical_columns: normalizeCategoricalColumns(
+      analysis.CategoricalColumns,
     ),
     metrics: (analysis.Metrics ?? []).map((metric) => ({
       metric: metric.Metric,
@@ -312,119 +456,148 @@ export function analysisSummary(analysis, buffer) {
   };
 }
 
-export function verifiedBlocks(analysis, artifact) {
+export function verifiedBlocks(analysis, artifactOrArtifacts) {
+  const artifacts = normalizeArtifacts(artifactOrArtifacts);
   const metrics = (analysis.metrics ?? []).slice(0, 6);
-  if (metrics.length === 0) {
+  if (metrics.length === 0 || artifacts.length === 0) {
     return [];
   }
   const sampling = analysis.sampling ?? {};
-  const samplingText =
+  const duration = formatDuration(analysis.sampled_span_seconds);
+  const interval = formatNumber(sampling.IntervalSecondsMedian);
+  const analyzedRows = formatNumber(analysis.analyzed_rows);
+  const analyzedRowsLabel = analyzedRows || "未提供";
+  const samplingCaveat =
     sampling.Consistency === "stable"
-      ? `采样间隔中位数 ${formatNumber(sampling.IntervalSecondsMedian)} 秒，稳定性为 stable。`
-      : `采样一致性为 ${sampling.Consistency || "unknown"}；间隔样本可能有限。`;
+      ? "采样间隔均匀只代表记录节奏一致，不代表硬件持续稳定。"
+      : "采样间隔可能不一致，比较趋势时需要谨慎。";
   const warnings = analysis.warnings ?? [];
   const categoricalColumns = analysis.categorical_columns ?? [];
-  const spanText =
-    Number.isFinite(analysis.sampled_span_seconds)
-      ? `采样跨度 ${formatNumber(analysis.sampled_span_seconds)} 秒。`
-      : "";
-  return [
-    {
+  const metricItems = metrics
+    .map((metric) => ({
+      label: metricLabel({
+        Metric: metric.metric,
+        SourceColumn: metric.source_column,
+      }),
+      value: metricRange({
+        Min: metric.min,
+        Max: metric.max,
+      }),
+      unit: metric.unit,
+      source_column: metric.source_column,
+    }))
+    .sort(
+      (left, right) =>
+        metricPriority(left.label) - metricPriority(right.label),
+    );
+  const metricBlock = {
       id: "telemetry-metrics",
       type: "metrics",
       title: "关键指标",
-      items: metrics.map((metric) => ({
-        label: metricLabel({
-          Metric: metric.metric,
-          SourceColumn: metric.source_column,
-        }),
-        value: metricRange({
-          Min: metric.min,
-          Max: metric.max,
-        }),
-        unit: metric.unit,
-        source_column: metric.source_column,
-      })),
-    },
-    {
+      items: metricItems,
+    };
+  const tableBlock = {
       id: "telemetry-table",
       type: "table",
-      title: "遥测摘要",
+      title: "原始指标摘要",
       columns: ["指标", "采样", "最小", "均值", "最大", "单位"],
       rows: metrics.map((metric) => [
         metricLabel({
           Metric: metric.metric,
           SourceColumn: metric.source_column,
         }),
-        String(metric.samples),
+        formatNumber(metric.samples),
         formatNumber(metric.min),
         formatNumber(metric.mean),
         formatNumber(metric.max),
         metric.unit,
       ]),
-    },
-    ...(categoricalColumns.length > 0
-      ? [
-          {
-            id: "telemetry-categories",
-            type: "table",
-            title: "状态列分布",
-            columns: ["列名", "取值", "样本数"],
-            rows: categoricalColumns.flatMap((column) =>
-              column.values.map((item) => [
-                column.column,
-                item.value,
-                String(item.count),
-              ]),
-            ).slice(0, 20),
-          },
-        ]
-      : []),
-    {
-      id: "telemetry-chart",
+    };
+  const categoryBlocks = categoricalColumns.length > 0
+    ? [
+        {
+          id: "telemetry-categories",
+          type: "table",
+          title: "状态列分布",
+          columns: ["列名", "取值", "样本数"],
+          rows: categoricalColumns.flatMap((column) =>
+            column.values.map((item) => [
+              column.column,
+              item.value,
+              String(item.count),
+            ]),
+          ).slice(0, 20),
+        },
+      ]
+    : [];
+  const chartBlocks = artifacts.map((artifact, index) => ({
+      id: `telemetry-chart-${index + 1}`,
       type: "chart",
-      title: "遥测概览",
+      title: artifact.title || (artifacts.length === 1 ? "遥测趋势" : `遥测图 ${index + 1}`),
       artifact_ref: artifact.id,
-      alt: `遥测概览，${analysis.analyzed_rows} 行，包含 ${metrics
+      alt: `${artifact.title || "遥测图"}，${analyzedRowsLabel} 行，包含 ${metrics
         .map((metric) => metric.metric)
         .join("、")}。`,
-    },
-    {
+    }));
+  const windowBlock = {
       id: "telemetry-window",
       type: "callout",
-      title: "数据窗口",
-      text: `窗口：${analysis.window}。${spanText}已分析 ${analysis.analyzed_rows} 行；${samplingText}`,
+      title: "数据记录概况",
+      text: `记录时长：${duration || "未提供"}　|　记录数量：${analyzedRowsLabel} 条　|　采样间隔中位数：${interval ? formatDuration(interval) : "未提供"}\n${samplingCaveat}`,
       tone: "info",
       collapsed: false,
-    },
-    {
-      id: "telemetry-download",
+    };
+  const warningBlocks = warnings.length
+    ? [
+        {
+          id: "telemetry-warnings",
+          type: "callout",
+          title: `数据质量提示 · ${warnings.length} 项`,
+          text: warnings.map((warning) => `• ${warning}`).join("\n"),
+          tone: "warning",
+          collapsed: true,
+        },
+      ]
+    : [];
+  const maximumDownloads = Math.min(
+    artifacts.length,
+    Math.max(
+      0,
+      12 - chartBlocks.length - 1 - warningBlocks.length,
+    ),
+  );
+  const downloadBlocks = artifacts
+    .slice(0, maximumDownloads)
+    .map((artifact, index) => ({
+      id: `telemetry-download-${index + 1}`,
       type: "artifact-download",
-      title: "图表文件",
+      title: artifact.title || `图表文件 ${index + 1}`,
       artifact_ref: artifact.id,
       label: "下载 SVG",
-    },
-    ...(warnings.length
-      ? [
-          {
-            id: "telemetry-warnings",
-            type: "callout",
-            title: `Workbench 警告 · ${warnings.length} 项`,
-            text: warnings.map((warning) => `• ${warning}`).join("\n"),
-            tone: "warning",
-            collapsed: true,
-          },
-        ]
-      : []),
+    }));
+  const remaining = 12 -
+    chartBlocks.length -
+    downloadBlocks.length -
+    1 -
+    warningBlocks.length;
+  const summaryBlocks = [metricBlock, tableBlock, ...categoryBlocks]
+    .slice(0, Math.max(0, remaining));
+  return [
+    ...summaryBlocks,
+    ...chartBlocks,
+    windowBlock,
+    ...downloadBlocks,
+    ...warningBlocks,
   ];
 }
 
-function normalizePanelWindow(panel, analysis, artifact) {
+function normalizePanelWindow(panel, analysis, artifactOrArtifacts) {
+  const artifacts = normalizeArtifacts(artifactOrArtifacts);
   return {
     ...panel,
     schema_version: "1.2",
-    artifact_refs: [publicArtifact(artifact)],
-    blocks: verifiedBlocks(analysis, artifact),
+    artifact_refs: artifacts.map(publicArtifact),
+    blocks: verifiedBlocks(analysis, artifacts),
   };
 }
 
@@ -441,6 +614,10 @@ export class TelemetryBroker {
     this.scriptsDir = resolve(scriptsDir);
     this.analyzerPath = resolve(this.scriptsDir, "analyze-telemetry.ps1");
     this.rendererPath = resolve(this.scriptsDir, "render-telemetry-chart.ps1");
+    this.packScriptPath = resolve(
+      this.scriptsDir,
+      "render-telemetry-pack.ps1",
+    );
     this.indexPath = resolve(this.artifactRoot, "index.json");
     this.timeoutMs = timeoutMs;
     this.spawnImpl = spawnImpl;
@@ -467,7 +644,88 @@ export class TelemetryBroker {
     renameSync(temporary, this.indexPath);
   }
 
-  validateAttachment(attachment) {
+  verifyArtifactRecord(record, {
+    taskId = null,
+    attachmentId = null,
+    includeContent = false,
+  } = {}) {
+    if (
+      !record ||
+      (taskId !== null && record.task_id !== taskId) ||
+      (attachmentId !== null &&
+        record.source_attachment_id !== attachmentId) ||
+      record.safeToEmbed !== true
+    ) {
+      return null;
+    }
+    try {
+      const { filePath, stat, buffer } = readControlledFile(
+        this.artifactRoot,
+        record.absolute_path,
+      );
+      if (
+        stat.size !== buffer.length ||
+        (Number.isInteger(record.size) && record.size !== buffer.length) ||
+        sha256(buffer) !== record.sha256
+      ) {
+        return null;
+      }
+      if (record.kind === "chart" || record.mime === "image/svg+xml") {
+        assertSafeSvg(buffer);
+      }
+      return {
+        record: { ...record, absolute_path: filePath },
+        buffer: includeContent ? buffer : null,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  getCachedArtifactPack(index, {
+    cacheKey,
+    taskId = null,
+    attachmentId = null,
+  }) {
+    const candidates = index.artifacts
+      .filter((item) => item.cache_key === cacheKey)
+      .map((item) =>
+        this.verifyArtifactRecord(item, { taskId, attachmentId })?.record,
+      )
+      .filter(Boolean)
+      .sort((left, right) =>
+        String(left.created_at).localeCompare(String(right.created_at)),
+      );
+    if (candidates.length === 0) {
+      return [];
+    }
+    const packs = new Map();
+    for (const candidate of candidates) {
+      const packId = candidate.pack_id ?? candidate.id;
+      if (!packs.has(packId)) {
+        packs.set(packId, []);
+      }
+      packs.get(packId).push(candidate);
+    }
+    for (const pack of packs.values()) {
+      pack.sort(
+        (left, right) =>
+          (left.pack_index ?? 0) - (right.pack_index ?? 0),
+      );
+      const expectedSize = Number(pack[0].pack_size ?? 1);
+      if (
+        Number.isInteger(expectedSize) &&
+        expectedSize >= 1 &&
+        expectedSize <= MAX_CHART_ARTIFACTS &&
+        pack.length === expectedSize
+      ) {
+        return pack;
+      }
+    }
+    return [];
+  }
+
+  validateAttachmentReference(attachment) {
     if (!attachment || typeof attachment !== "object") {
       throw new TelemetryBrokerError(
         "attachment_not_found",
@@ -482,23 +740,37 @@ export class TelemetryBroker {
         { statusCode: 415 },
       );
     }
-    const filePath = resolve(String(attachment.local_path ?? ""));
-    if (!isInside(this.attachmentRoot, filePath) || !existsSync(filePath)) {
-      throw new TelemetryBrokerError(
-        "attachment_not_found",
-        "附件文件不在受控的本地证据目录中",
-        { statusCode: 404 },
-      );
-    }
-    const stat = statSync(filePath);
-    if (!stat.isFile() || stat.size === 0 || stat.size > MAX_CSV_BYTES) {
+    const { filePath, stat } = resolveControlledFile(
+      this.attachmentRoot,
+      String(attachment.local_path ?? ""),
+    );
+    if (stat.size === 0 || stat.size > MAX_CSV_BYTES) {
       throw new TelemetryBrokerError(
         "invalid_attachment_size",
         "CSV 为空或超过 8 MB 分析限制",
         { statusCode: 413 },
       );
     }
-    const buffer = readFileSync(filePath);
+    if (!/^[a-f0-9]{64}$/u.test(String(attachment.sha256 ?? ""))) {
+      throw new TelemetryBrokerError(
+        "attachment_hash_invalid",
+        "CSV 上传记录缺少有效的 SHA-256",
+        { statusCode: 409 },
+      );
+    }
+    return {
+      filePath,
+      size: stat.size,
+      declaredHash: String(attachment.sha256),
+    };
+  }
+
+  validateAttachment(attachment) {
+    const reference = this.validateAttachmentReference(attachment);
+    const { filePath, buffer } = readControlledFile(
+      this.attachmentRoot,
+      reference.filePath,
+    );
     const actualHash = sha256(buffer);
     if (actualHash !== attachment.sha256) {
       throw new TelemetryBrokerError(
@@ -508,6 +780,194 @@ export class TelemetryBroker {
       );
     }
     return { filePath, buffer, actualHash };
+  }
+
+  async buildChartPack({
+    taskDirectory,
+    filePath,
+    parsed,
+    window,
+    actualHash,
+    actualBytes,
+    preset,
+  }) {
+    const packDirectory = resolve(
+      taskDirectory,
+      `pack-${randomUUID()}`,
+    );
+    if (!isInside(taskDirectory, packDirectory)) {
+      throw new TelemetryBrokerError(
+        "unsafe_artifact_path",
+        "图表包路径越界",
+      );
+    }
+    mkdirSync(packDirectory, { recursive: true });
+    const manifestPath = resolve(packDirectory, "telemetry-pack-manifest.json");
+    // The pack script requires an empty output directory. Keep analyzer-owned
+    // ChartData beside the pack directory and remove the transient file after
+    // rendering so the source CSV is never parsed a second time.
+    const chartDataPath = resolve(
+      taskDirectory,
+      `.${packDirectory.split(/[\\/]/u).at(-1)}-chart-data.json`,
+    );
+    const warnings = [];
+    const skipped = [];
+    const hasChartData =
+      parsed.ChartData &&
+      typeof parsed.ChartData === "object" &&
+      Array.isArray(parsed.ChartData.Series) &&
+      parsed.ChartData.Series.length > 0;
+    if (hasChartData) {
+      assertChartDataSourceBinding(parsed.ChartData, {
+        actualHash,
+        actualBytes,
+      });
+      writeFileSync(
+        chartDataPath,
+        `${JSON.stringify(parsed.ChartData, null, 2)}\n`,
+        "utf8",
+      );
+    }
+
+    if (existsSync(this.packScriptPath)) {
+      const packArgs = [
+        "-Path",
+        filePath,
+        "-OutputDirectory",
+        packDirectory,
+        "-Preset",
+        preset,
+        "-ManifestPath",
+        manifestPath,
+      ];
+      if (hasChartData) {
+        packArgs.push("-ChartDataPath", chartDataPath);
+      }
+      if (!hasChartData && window.warmup !== null) {
+        packArgs.push("-WarmupSeconds", String(window.warmup));
+      }
+      if (!hasChartData && window.duration !== null) {
+        packArgs.push("-DurationSeconds", String(window.duration));
+      }
+      try {
+        await this.runPowerShell(this.packScriptPath, packArgs);
+        const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+        const manifestSourceHash =
+          manifest.SourceSha256 ?? manifest.source_sha256 ?? "";
+        if (
+          manifestSourceHash &&
+          String(manifestSourceHash).toLowerCase() !== actualHash.toLowerCase()
+        ) {
+          throw new Error("图表包源文件哈希不匹配");
+        }
+        const charts =
+          manifest.Charts ?? manifest.charts;
+        if (!Array.isArray(charts)) {
+          throw new Error("图表包 manifest 缺少 Charts");
+        }
+        const selected = [];
+        for (const chart of charts.slice(0, MAX_CHART_ARTIFACTS)) {
+          const relativePath =
+            chart.RelativePath ??
+            chart.relative_path ??
+            chart.FileName ??
+            chart.file;
+          if (!relativePath) continue;
+          const chartPath = resolve(packDirectory, String(relativePath));
+          if (!isInside(packDirectory, chartPath) || !existsSync(chartPath)) {
+            throw new Error(`图表包路径无效：${relativePath}`);
+          }
+          const safe = assertSafeSvg(readFileSync(chartPath));
+          selected.push({
+            sourcePath: chartPath,
+            title: String(
+              chart.Title ?? chart.title ?? `遥测图 ${selected.length + 1}`,
+            ).slice(0, 120),
+            safe,
+          });
+        }
+        if (selected.length === 0) {
+          throw new Error("图表包没有可用图表");
+        }
+        for (const value of [
+          ...(Array.isArray(manifest.Warnings) ? manifest.Warnings : []),
+          ...(Array.isArray(manifest.warnings) ? manifest.warnings : []),
+        ]) {
+          const text = String(value).trim();
+          if (text) warnings.push(text);
+        }
+        for (const value of [
+          ...(Array.isArray(manifest.Skipped) ? manifest.Skipped : []),
+          ...(Array.isArray(manifest.skipped) ? manifest.skipped : []),
+        ]) {
+          const text =
+            typeof value === "string"
+              ? value
+              : value?.Reason ?? value?.reason ?? value?.Id ?? value?.id;
+          if (text) skipped.push(String(text));
+        }
+        if (existsSync(chartDataPath)) {
+          unlinkSync(chartDataPath);
+        }
+        return {
+          packDirectory,
+          charts: selected,
+          warnings,
+          skipped,
+        };
+      } catch (error) {
+        warnings.push(`图表包降级为单图：${error.message}`);
+      }
+    }
+
+    const fallbackId = `draft-${randomUUID()}`;
+    const fallbackPath = resolve(packDirectory, `${fallbackId}.svg`);
+    const chartArgs = hasChartData
+      ? [
+          "-Path",
+          chartDataPath,
+          "-OutputPath",
+          fallbackPath,
+          "-InputFormat",
+          "ChartData",
+        ]
+      : ["-Path", filePath, "-OutputPath", fallbackPath];
+    if (!hasChartData && window.warmup !== null) {
+      chartArgs.push("-WarmupSeconds", String(window.warmup));
+    }
+    if (!hasChartData && window.duration !== null) {
+      chartArgs.push("-DurationSeconds", String(window.duration));
+    }
+    const genericMetrics = parsed.Metrics.every(
+      (metric) => !metric.Unit || metric.Unit === "",
+    );
+    const includeColumn = genericMetrics
+      ? parsed.CandidateColumnPattern
+      : null;
+    if (includeColumn) {
+      chartArgs.push("-IncludeColumn", includeColumn);
+    }
+    let safe;
+    try {
+      await this.runPowerShell(this.rendererPath, chartArgs);
+      safe = assertSafeSvg(readFileSync(fallbackPath));
+    } finally {
+      if (existsSync(chartDataPath)) {
+        unlinkSync(chartDataPath);
+      }
+    }
+    return {
+      packDirectory,
+      charts: [
+        {
+          sourcePath: fallbackPath,
+          title: "Telemetry overview",
+          safe,
+        },
+      ],
+      warnings,
+      skipped,
+    };
   }
 
   async runPowerShell(scriptPath, args) {
@@ -573,12 +1033,19 @@ export class TelemetryBroker {
           return;
         }
         if (code !== 0) {
+          const diagnostic = stderr.trim() || stdout.trim();
+          const noUsableSeries =
+            /could not identify a telemetry header row|no recognized numeric sensor|no usable numeric/i.test(
+              diagnostic,
+            );
           reject(
             new TelemetryBrokerError(
-              "analysis_failed",
-              "Workbench 未返回可用遥测分析",
+              noUsableSeries ? "no_usable_series" : "analysis_failed",
+              noUsableSeries
+                ? "Workbench 未在这份 CSV 中找到可绘制的数值传感器列"
+                : "Workbench 未返回可用遥测分析",
               {
-                details: [stderr.trim() || stdout.trim()].filter(Boolean),
+                details: [diagnostic].filter(Boolean),
               },
             ),
           );
@@ -589,40 +1056,58 @@ export class TelemetryBroker {
     });
   }
 
-  findCached({ taskId, attachment, window: windowInput = {} }) {
+  findCached({
+    taskId,
+    attachment,
+    window: windowInput = {},
+    preset: presetInput = null,
+  }) {
     if (!/^[A-Za-z0-9_-]{8,120}$/u.test(String(taskId))) {
       throw new TelemetryBrokerError("invalid_task", "任务 ID 无效", {
         statusCode: 400,
       });
     }
     const window = normalizeWindow(windowInput);
-    const { actualHash } = this.validateAttachment(attachment);
-    const cacheKey = `${ANALYZER_CACHE_VERSION}:${actualHash}:${windowSignature(window)}`;
-    const record = this.loadIndex().artifacts.find(
-      (item) =>
-        item.cache_key === cacheKey &&
-        item.task_id === taskId &&
-        existsSync(item.absolute_path) &&
-        sha256(readFileSync(item.absolute_path)) === item.sha256,
-    );
-    return record
+    const preset = normalizeChartPreset(presetInput);
+    const reference = this.validateAttachmentReference(attachment);
+    const cacheKey =
+      `${ANALYZER_CACHE_VERSION}:${preset ?? "summary"}:` +
+      `${reference.declaredHash}:${windowSignature(window)}`;
+    const records = this.getCachedArtifactPack(this.loadIndex(), {
+      cacheKey,
+      taskId,
+      attachmentId: attachment.id,
+    });
+    return records.length > 0
       ? {
           ok: true,
           cache_hit: true,
           attachment: {
             id: attachment.id,
             original_name: attachment.original_name,
-            sha256: actualHash,
+            sha256: reference.declaredHash,
           },
-          artifact: publicArtifact(record),
-          analysis: record.analysis,
-          blocks: verifiedBlocks(record.analysis, record),
+          artifact: publicArtifact(records[0]),
+          artifacts: records.map(publicArtifact),
+          analysis: records[0].analysis,
+          chart_preset: preset,
+          blocks: verifiedBlocks(records[0].analysis, records),
         }
       : null;
   }
 
-  async analyze({ taskId, attachment, window: windowInput = {} }) {
-    const cached = this.findCached({ taskId, attachment, window: windowInput });
+  async analyze({
+    taskId,
+    attachment,
+    window: windowInput = {},
+    preset: presetInput = null,
+  }) {
+    const cached = this.findCached({
+      taskId,
+      attachment,
+      window: windowInput,
+      preset: presetInput,
+    });
     if (cached) {
       return cached;
     }
@@ -632,15 +1117,15 @@ export class TelemetryBroker {
       });
     }
     const window = normalizeWindow(windowInput);
+    const preset = normalizeChartPreset(presetInput);
     const { filePath, buffer, actualHash } = this.validateAttachment(attachment);
-    const cacheKey = `${ANALYZER_CACHE_VERSION}:${actualHash}:${windowSignature(window)}`;
+    const cacheKey = `${ANALYZER_CACHE_VERSION}:${preset ?? "summary"}:${actualHash}:${windowSignature(window)}`;
     const index = this.loadIndex();
-    const reusesArtifact = index.artifacts.find(
-      (record) =>
-        record.cache_key === cacheKey &&
-        existsSync(record.absolute_path) &&
-        sha256(readFileSync(record.absolute_path)) === record.sha256,
-    );
+    const reusesArtifacts = this.getCachedArtifactPack(index, {
+      cacheKey,
+      taskId,
+      attachmentId: attachment.id,
+    });
     const taskDirectory = resolve(this.artifactRoot, taskId);
     if (!isInside(this.artifactRoot, taskDirectory)) {
       throw new TelemetryBrokerError("invalid_task", "任务目录越界", {
@@ -650,13 +1135,21 @@ export class TelemetryBroker {
     mkdirSync(taskDirectory, { recursive: true });
 
     let analysis;
-    let renderedBuffer;
-    let generatedPath = null;
-    if (reusesArtifact) {
-      analysis = reusesArtifact.analysis;
-      renderedBuffer = readFileSync(reusesArtifact.absolute_path);
+    let chartPack = null;
+    let analyzerPasses = 0;
+    let analyzerPassReason = "standard";
+    if (reusesArtifacts.length > 0) {
+      analysis = reusesArtifacts[0].analysis;
     } else {
-      const baseArgs = ["-Path", filePath, "-Format", "Json"];
+      const baseArgs = [
+        "-Path",
+        filePath,
+        "-Format",
+        "Json",
+      ];
+      if (preset !== null) {
+        baseArgs.push("-IncludeChartData");
+      }
       if (window.warmup !== null) {
         baseArgs.push("-WarmupSeconds", String(window.warmup));
       }
@@ -664,6 +1157,7 @@ export class TelemetryBroker {
         baseArgs.push("-DurationSeconds", String(window.duration));
       }
       const first = await this.runPowerShell(this.analyzerPath, baseArgs);
+      analyzerPasses = 1;
       let parsed;
       try {
         parsed = JSON.parse(first.stdout);
@@ -674,11 +1168,10 @@ export class TelemetryBroker {
         );
       }
       if (!Array.isArray(parsed.Metrics) || parsed.Metrics.length === 0) {
-        const includeColumn = genericIncludePattern(
-          parseHeaderNames(buffer),
-          parsed.Metrics,
-        );
+        const includeColumn = parsed.CandidateColumnPattern;
         if (includeColumn) {
+          analyzerPasses = 2;
+          analyzerPassReason = "candidate_column_retry";
           const fallback = await this.runPowerShell(this.analyzerPath, [
             ...baseArgs,
             "-IncludeColumn",
@@ -694,6 +1187,10 @@ export class TelemetryBroker {
           }
         }
       }
+      assertAnalyzerSourceBinding(parsed, {
+        actualHash,
+        actualBytes: buffer.length,
+      });
       if (!Array.isArray(parsed.Metrics) || parsed.Metrics.length === 0) {
         throw new TelemetryBrokerError(
           "no_usable_series",
@@ -706,109 +1203,141 @@ export class TelemetryBroker {
           },
         );
       }
-      analysis = analysisSummary(parsed, buffer);
-      const draftArtifactId = `artifact-${randomUUID()}`;
-      const outputPath = resolve(taskDirectory, `${draftArtifactId}.svg`);
-      generatedPath = outputPath;
-      if (!isInside(this.artifactRoot, outputPath)) {
-        throw new TelemetryBrokerError("unsafe_artifact_path", "图表路径越界");
-      }
-      const chartArgs = ["-Path", filePath, "-OutputPath", outputPath];
-      if (window.warmup !== null) {
-        chartArgs.push("-WarmupSeconds", String(window.warmup));
-      }
-      if (window.duration !== null) {
-        chartArgs.push("-DurationSeconds", String(window.duration));
-      }
-      const genericMetrics = parsed.Metrics.every(
-        (metric) => !metric.Unit || metric.Unit === "",
-      );
-      const includeColumn = genericMetrics
-        ? genericIncludePattern(parseHeaderNames(buffer), [])
-        : null;
-      if (includeColumn) {
-        chartArgs.push("-IncludeColumn", includeColumn);
+      analysis = analysisSummary(parsed, buffer, {
+        analyzerPasses,
+        analyzerPassReason,
+      });
+      if (
+        analyzerPassReason === "candidate_column_retry" &&
+        !analysis.warnings.some((warning) =>
+          /候选列|第二次|fallback/iu.test(warning)
+        )
+      ) {
+        analysis.warnings.push(
+          "常规指标识别未返回序列，已使用候选列模式进行第二次分析。",
+        );
       }
       try {
-        await this.runPowerShell(this.rendererPath, chartArgs);
-        renderedBuffer = readFileSync(outputPath);
-        assertSafeSvg(renderedBuffer);
-      } catch (error) {
-        if (existsSync(outputPath)) {
-          try {
-            unlinkSync(outputPath);
-          } catch {
-            // The rejected file remains outside the artifact index.
+        if (preset === null) {
+          this.validateAttachment(attachment);
+        } else {
+          chartPack = await this.buildChartPack({
+            taskDirectory,
+            filePath,
+            parsed,
+            window,
+            actualHash,
+            actualBytes: buffer.length,
+            preset,
+          });
+          for (const warning of chartPack.warnings) {
+            if (!analysis.warnings.includes(warning)) {
+              analysis.warnings.push(warning);
+            }
           }
+          for (const skippedItem of chartPack.skipped) {
+            const warning = `图表包跳过：${skippedItem}`;
+            if (!analysis.warnings.includes(warning)) {
+              analysis.warnings.push(warning);
+            }
+          }
+          // Analyzer and renderer child processes reopen the path after the
+          // initial hash check. Recheck only after that full pipeline finishes.
+          this.validateAttachment(attachment);
+        }
+      } catch (error) {
+        if (chartPack?.packDirectory) {
+          rmSync(chartPack.packDirectory, { recursive: true, force: true });
         }
         throw error;
       }
     }
 
-    const artifactId = `artifact-${randomUUID()}`;
-    const relativePath = `${taskId}/${artifactId}.svg`.replaceAll("\\", "/");
-    const outputPath = resolve(taskDirectory, `${artifactId}.svg`);
-    if (reusesArtifact) {
-      copyFileSync(reusesArtifact.absolute_path, outputPath);
-    } else {
-      assertSafeSvg(renderedBuffer);
-      writeFileSync(outputPath, renderedBuffer, { mode: 0o600 });
-      if (generatedPath && generatedPath !== outputPath && existsSync(generatedPath)) {
-        unlinkSync(generatedPath);
-      }
+    const artifactInputs =
+      reusesArtifacts.length > 0
+        ? reusesArtifacts.map((record) => ({
+            sourcePath: record.absolute_path,
+            title: record.title,
+            safe: assertSafeSvg(readFileSync(record.absolute_path)),
+          }))
+        : chartPack?.charts ?? [];
+    const packId = `pack-${randomUUID()}`;
+    const artifacts = artifactInputs.map((item, packIndex) => {
+      const artifactId = `artifact-${randomUUID()}`;
+      const relativePath = `${taskId}/${artifactId}.svg`.replaceAll("\\", "/");
+      const outputPath = resolve(taskDirectory, `${artifactId}.svg`);
+      copyFileSync(item.sourcePath, outputPath);
+      const finalBuffer = readFileSync(outputPath);
+      assertSafeSvg(finalBuffer);
+      return {
+        id: artifactId,
+        kind: "chart",
+        mime: "image/svg+xml",
+        title: item.title,
+        relative_path: relativePath,
+        sha256: sha256(finalBuffer),
+        source_evidence_ids: [attachment.id],
+        created_at: new Date().toISOString(),
+        safeToEmbed: true,
+        size: finalBuffer.length,
+        cache_key: cacheKey,
+        task_id: taskId,
+        source_attachment_id: attachment.id,
+        absolute_path: outputPath,
+        analysis,
+        pack_id: packId,
+        pack_size: artifactInputs.length,
+        pack_index: packIndex,
+      };
+    });
+    if (chartPack?.packDirectory) {
+      rmSync(chartPack.packDirectory, { recursive: true, force: true });
     }
-    const finalBuffer = readFileSync(outputPath);
-    assertSafeSvg(finalBuffer);
-    const artifact = {
-      id: artifactId,
-      kind: "chart",
-      mime: "image/svg+xml",
-      title: "Telemetry overview",
-      relative_path: relativePath,
-      sha256: sha256(finalBuffer),
-      source_evidence_ids: [attachment.id],
-      created_at: new Date().toISOString(),
-      safeToEmbed: true,
-      size: finalBuffer.length,
-      cache_key: cacheKey,
-      task_id: taskId,
-      source_attachment_id: attachment.id,
-      absolute_path: outputPath,
-      analysis,
-    };
-    index.artifacts.push(artifact);
-    this.saveIndex(index);
+    if (artifacts.length > 0) {
+      index.artifacts.push(...artifacts);
+      this.saveIndex(index);
+    }
     return {
       ok: true,
-      cache_hit: Boolean(reusesArtifact),
+      cache_hit: reusesArtifacts.length > 0,
       attachment: {
         id: attachment.id,
         original_name: attachment.original_name,
         sha256: actualHash,
       },
-      artifact: publicArtifact(artifact),
+      artifact: artifacts.length > 0 ? publicArtifact(artifacts[0]) : null,
+      artifacts: artifacts.map(publicArtifact),
       analysis,
-      blocks: verifiedBlocks(analysis, artifact),
+      chart_preset: preset,
+      blocks: verifiedBlocks(analysis, artifacts),
     };
   }
 
-  getArtifact(id) {
+  getArtifact(id, { taskId = null } = {}) {
     const index = this.loadIndex();
     const artifact = index.artifacts.find((item) => item.id === id);
-    if (
-      !artifact ||
-      !existsSync(artifact.absolute_path) ||
-      !isInside(this.artifactRoot, artifact.absolute_path)
-    ) {
-      return null;
-    }
-    return artifact;
+    return this.verifyArtifactRecord(artifact, { taskId })?.record ?? null;
   }
 
-  applyVerifiedResult(panel, result) {
-    return normalizePanelWindow(panel, result.analysis, {
-      ...result.artifact,
-      absolute_path: this.getArtifact(result.artifact.id)?.absolute_path,
-    });
+  applyVerifiedResult(panel, result, { taskId = null } = {}) {
+    const requestedArtifacts = normalizeArtifacts(
+      result.artifacts ?? result.artifact,
+    );
+    if (requestedArtifacts.length === 0) {
+      return normalizePanelWindow(panel, result.analysis, []);
+    }
+    const artifacts = requestedArtifacts
+      .map((artifact) => this.getArtifact(artifact.id, { taskId }))
+      .filter(Boolean);
+    if (
+      artifacts.length === 0 ||
+      artifacts.length !== requestedArtifacts.length
+    ) {
+      throw new TelemetryBrokerError(
+        "unverified_artifact",
+        "面板结果包含未通过本地索引验证的图表引用",
+      );
+    }
+    return normalizePanelWindow(panel, result.analysis, artifacts);
   }
 }
