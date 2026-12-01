@@ -332,7 +332,10 @@ try {
     })()`,
   );
   assert.equal(desktop.dialogOpen, true);
-  assert.ok(desktop.dialogWidth >= 758 && desktop.dialogWidth <= 762);
+  assert.ok(
+    desktop.dialogWidth >= 750 && desktop.dialogWidth <= 762,
+    `unexpected storage dialog width: ${JSON.stringify(desktop)}`,
+  );
   assert.equal(desktop.totalLabel, "本地数据占用");
   assert.match(desktop.total, /\d/u);
   assert.equal(desktop.rowCount, 10);

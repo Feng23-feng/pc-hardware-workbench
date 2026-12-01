@@ -550,26 +550,6 @@ Write-Utf8Text -Path $ReleaseServerPath -Text $ReleaseServer
 $ReleaseAppJsPath = Join-Path $ReleaseAppRoot "public\app.js"
 $ReleaseAppJs = (Read-Utf8Text -Path $ReleaseAppJsPath).
     Replace("`r`n", "`n")
-$ReleaseAppJs = [regex]::Replace(
-    $ReleaseAppJs,
-    '(?m)^\s*"workspace-write":.*\n',
-    ""
-)
-$ReleaseAppJs = [regex]::Replace(
-    $ReleaseAppJs,
-    '(?m)^\s*"danger-full-access":.*\n',
-    ""
-)
-$ReleaseAppJs = [regex]::Replace(
-    $ReleaseAppJs,
-    '(?m)^\s*interactive:.*\n',
-    ""
-)
-$ReleaseAppJs = [regex]::Replace(
-    $ReleaseAppJs,
-    '(?m)^\s*developer:.*\n',
-    ""
-)
 $ReleaseAppJs = $ReleaseAppJs.Replace(
     @"
 function sourceHostedRecoveryAvailable() {
