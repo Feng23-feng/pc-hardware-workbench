@@ -1,5 +1,18 @@
 # 电脑硬件工作台版本记录
 
+## SkillDock 0.1.0-rc.8 + PCHW 2.9.4-test.1 — 2026-12-01（公开 Pre-release）
+
+- 保留通过视觉评审的 Graphite Copper 2.0 结果优先界面和已完成的 Runtime
+  result、recovery、artifact ownership、schema 与权限行为；
+- SkillDock rc.8 用户包集成 PCHW `2.9.4-test.1`，继续使用独立版本线；
+- Runtime binding Cookie 按 launch ID 隔离，修复同 host 多端口互相覆盖；
+- 修复发行构建误删 `interactive: true` 导致附件分析入口消失的问题；
+- 冻结 Runtime、完整 PCHW 套件、三类发行包、桌面/移动端和可见 Edge
+  自动刷新回归通过；
+- 真实 source-agent 视觉写回、独立人工签收、Clean Windows 生命周期和
+  多平台人工验收继续为 `PENDING`；Live Collector/LHM 保持 `SKIP`；
+- 本版按 GitHub 公开 Pre-release 发行，不宣称稳定版；
+
 ## 2.9.4-test.1 — 2026-11-30（公开 Pre-release）
 
 - 冻结 Token Efficiency C 收尾候选：稳定术语直答、完整 HWiNFO/PresentMon

@@ -4,14 +4,14 @@ These images are captured from the local Graphite Copper 2.0 SkillDock
 interface used by the PCHW public pre-release.
 
 - `pchw-start-desktop.png`: fresh task with problem and evidence input.
-  SHA-256 `4B16F84B41740621664434F07F8E87212E77B948F1B3A001199860B8A1B5CF0F`.
+  SHA-256 `A83B6F50A873339967F15C3B721F7A1BAF3B43D7FDBBB74B0BFA712196B5D207`.
 - `pchw-permission-desktop.png`: one-time read-only permission card.
-  SHA-256 `C6CC3823A2158C8EC3777EEBA8C5C0D36290343D2864D0FF209E779BC6EB9D66`.
+  SHA-256 `5524B26FB282B67FDE6EBF2932A2D09CCADC782E31C28B25F4E62A79595481CF`.
 - `pchw-result-desktop.png`: redacted example result that identifies a repeated
   frame-drop scene and recommends one controlled follow-up recording.
-  SHA-256 `18814AB867A84570C29BA97C643A8A50F84A8EDA2C5DDF82616334DA7CD3824E`.
+  SHA-256 `E43C3E58FCF5E9CC6DA188AFE22504A7EF9F0C6F5DEC41CF7859E250E3646333`.
 - `pchw-result-mobile.png`: mobile layout of the same redacted example.
-  SHA-256 `69BBEF1A116B5E46F4286ECACACB55D2475DFB22BD2392C4B8EAFEBA036CCB76`.
+  SHA-256 `683FCB27D4FEAC727BDA280A9E51EA802AED871ABF48CFCCC27C3E1B8150EE6F`.
 
 The visible case is a redacted example, not a visitor's device result. The
 images do not include a user name, serial number, or absolute local file path.

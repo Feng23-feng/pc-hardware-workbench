@@ -14,7 +14,7 @@
 [已知问题](KNOWN-ISSUES.md)和[测试报告](TEST-REPORT.md)。
 
 [下载 PCHW Skill](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.4-test.1/pc-hardware-workbench-v2.9.4-test.1-installer.zip) ·
-[下载 SkillDock 面板包](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.7/SkillDock-PCHW-0.1.0-rc.7-win-x64-user.zip) ·
+[下载 SkillDock rc.8 用户包](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.8/SkillDock-PCHW-0.1.0-rc.8-win-x64-user.zip) ·
 [下载 Portable](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.4-test.1/pc-hardware-portable-v2.9.4-test.1.zip) ·
 [项目展示](https://feng23-feng.github.io/pc-hardware-workbench/skill-evolution/)
 
@@ -43,7 +43,7 @@ PCHW 是一个 Agent Skill，不是独立聊天机器人。Agent 负责对话与
 | 你的场景 | 选择 | 安装后得到 |
 | --- | --- | --- |
 | 在 Codex 或其他兼容 Agent 中聊天、采集和分析 | **PCHW Skill** | 完整 Skill、脚本、证据规则与本地分析能力，无面板 |
-| 需要 Graphite Copper 2.0 图形操作面板 | **SkillDock + PCHW** | 当前 Codex 对话中的本地图形界面、附件、图表与结果同步；rc.7 用户包内嵌基于 `2.9.3-test.1` 的 PCHW 发布子集 |
+| 需要 Graphite Copper 2.0 图形操作面板 | **SkillDock + PCHW** | 当前 Codex 对话中的本地图形界面、附件、图表与结果同步；rc.8 用户包内嵌 PCHW `2.9.4-test.1` |
 | 不使用 Agent，或希望零安装运行 | **PCHW Portable** | 独立 Windows 菜单、采集、CSV/日志分析和证据工具 |
 
 ### 1. PCHW Skill
@@ -60,13 +60,12 @@ PCHW 是一个 Agent Skill，不是独立聊天机器人。Agent 负责对话与
 
 ### 2. SkillDock 面板包
 
-[下载 SkillDock rc.7 用户包](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.7/SkillDock-PCHW-0.1.0-rc.7-win-x64-user.zip)
+[下载 SkillDock rc.8 用户包](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.8/SkillDock-PCHW-0.1.0-rc.8-win-x64-user.zip)
 
-当前公开面板测试包是 **SkillDock `0.1.0-rc.7`**。其用户包内嵌的是基于
-PCHW `2.9.3-test.1` 的 `2.9.3` 发布子集，并不包含最新的
-`2.9.4-test.1`。它按 `pchw-source-hosted` contract `1.0`、UI schema `1.2`、
-事件 schema `1.0` 和所需能力与 `2.9.4-test.1` 做兼容校验，但这两个渠道的
-跨包组合尚未完成同一发行包级别的人工签收。
+当前公开面板测试包是 **SkillDock `0.1.0-rc.8`**。其用户包内嵌 PCHW
+`2.9.4-test.1`，使用 `pchw-source-hosted` contract `1.0.0`、UI schema
+`1.2`、事件 schema `1.0` 和 `telemetry.csv.analyze` 能力。普通 Codex
+Desktop 用户应优先下载这个整合用户包。
 
 1. 已安装 Codex Desktop 的用户下载上面的 `win-x64-user.zip`。
 2. 校验并解压后双击 `Install.cmd`。
@@ -74,9 +73,9 @@ PCHW `2.9.3-test.1` 的 `2.9.3` 发布子集，并不包含最新的
 4. 描述硬件问题；明确同意后，Skill 会打开当前任务对应的面板。
 
 SkillDock 不是另一个 Agent，也不替代 Codex。面板只承诺当前 Codex 用户对话；DSH
-和其他宿主继续使用无面板的 PCHW Skill。安装 rc.7 用户包时会备份并替换已有的
-PCHW Skill；如果需要保留 `2.9.4-test.1`，应先安装独立的 `test.1` Skill，再在
-高级选项中使用 Runtime-only，不运行整合用户包。
+和其他宿主继续使用无面板的 PCHW Skill。安装 rc.8 用户包时会备份并替换已有的
+PCHW Skill；如果需要保留其他 PCHW Skill 版本线，应先安装目标 Skill，再在高级
+选项中使用 Runtime-only，不运行整合用户包。
 
 ### 3. PCHW Portable
 
@@ -129,18 +128,18 @@ SkillDock 面板。
 
 - PCHW：[`2.9.4-test.1`](https://github.com/Feng23-feng/pc-hardware-workbench/releases/tag/v2.9.4-test.1)，
   公开 Pre-release；没有正式稳定版。
-- SkillDock：[`v0.1.0-rc.7`](https://github.com/Feng23-feng/pc-hardware-workbench/releases/tag/v0.1.0-rc.7)，
-  用户包内含基于 PCHW `2.9.3-test.1` 的 `2.9.3` 发布子集；没有更新版可引用。
-- SkillDock rc.7 与 PCHW `2.9.4-test.1` 按契约兼容，但 Skill-only +
-  Runtime-only 跨包组合仍为 PENDING，不等同于已完成同一发行包人工签收。
+- SkillDock：[`v0.1.0-rc.8`](https://github.com/Feng23-feng/pc-hardware-workbench/releases/tag/v0.1.0-rc.8)，
+  公开 Pre-release；用户包内嵌 PCHW `2.9.4-test.1`。
+- SkillDock rc.8 与 PCHW `2.9.4-test.1` 使用同一整合用户包完成自动和浏览器回归；
+  独立 Skill-only + Runtime-only 组合仍不等同于整合包人工签收。
 - 两个渠道使用独立版本线，不兼容的面板版本会安全拒绝加载。
 - `BroadDistributionApproved: false`。
 - `SKIP`：缺少已运行且明确授权的本地 LibreHardwareMonitor 环境时，Live LHM
   Web/WMI 读取跳过。
-- `PASS（模型辅助本地验收）`：健康 rc.7 临时环境的启动、附件上传、一次性权限
-  确认和本地 HWiNFO 分析已实际完成。
-- `PENDING`：SkillDock source-agent 视觉写回、独立人工签收、干净 Windows
-  安装升级修复卸载、多平台和最终发行字节的实际 Edge 验收。
+- `PASS（自动与浏览器验收）`：冻结 Runtime、完整 PCHW 套件、三类发行包、
+  桌面/移动端 UI 和可见 Edge 自动结果刷新已通过。
+- `PENDING`：真实 source-agent 视觉写回、独立人工签收、干净 Windows
+  安装升级修复卸载及多平台人工验收。
 
 这些状态不会被自动测试结果改写为 `PASS`，也不能据此宣称正式稳定版。
 
@@ -167,9 +166,9 @@ SkillDock 面板。
 
 ### SkillDock Runtime-only
 
-[下载 SkillDock Runtime-only](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.7/SkillDock-Runtime-0.1.0-rc.7-win-x64.zip)
+[下载 SkillDock Runtime-only](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.8/SkillDock-Runtime-0.1.0-rc.8-win-x64.zip)
 
-仅用于已经安装兼容 PCHW Skill、但缺少 SkillDock 应用和 Node 的情况。rc.7 对
+仅用于已经安装兼容 PCHW Skill、但缺少 SkillDock 应用和 Node 的情况。rc.8 对
 PCHW `2.8.0` 提供 legacy 桥；后续版本必须声明兼容的
 `surface_contracts["pchw-source-hosted"]`，满足最低版本与能力要求，并在 UI/事件
 schema 不匹配时安全拒绝。它可用于保留现有 PCHW `2.9.4-test.1`、只补面板运行时的
@@ -217,6 +216,8 @@ schema 不匹配时安全拒绝。它可用于保留现有 PCHW `2.9.4-test.1`�
 - [技术架构](docs/architecture.md)
 - [English installation](docs/en/installation.md)
 - [English privacy and safety](docs/en/privacy-and-safety.md)
+- [SkillDock 中文说明](docs/skilldock/README.md)
+- [SkillDock English README](docs/skilldock/README.en.md)
 - [变更记录](CHANGELOG.md)
 - [GitHub Releases](https://github.com/Feng23-feng/pc-hardware-workbench/releases)
 - [项目展示](https://feng23-feng.github.io/pc-hardware-workbench/skill-evolution/) ·

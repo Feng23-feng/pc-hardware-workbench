@@ -119,3 +119,62 @@ jobs:
             throw 'Trailing whitespace found in shipped trees.'
           }
           'OK: no trailing whitespace in skill/, portable/, tools/'
+
+  skilldock:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      SKILLDOCK_NODE_LICENSE: ${{ github.workspace }}\release\0.1.0-rc.8\licenses\Node-LICENSE.txt
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+          run_install: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.1
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check SkillDock JavaScript
+        run: pnpm check
+
+      - name: Run SkillDock contract regression
+        run: |
+          pnpm test:permission-matrix
+          pnpm test:pchw-surface-contract
+          pnpm test:pchw-skill-upgrade
+          pnpm test:runtime-binding-cookie
+
+      - name: Build rc.8 integrated package
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass `
+            -File .\launcher\build-rc-package.ps1 `
+            -PchwSkillDirectory .\skill\pc-hardware-workbench
+          exit $LASTEXITCODE
+
+      - name: Verify rc.8 package inventory
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File .\launcher\verify-rc-package.ps1 `
+            -ArchivePath .\dist\SkillDock-PCHW-0.1.0-rc.8-win-x64.zip `
+            -VerificationPath .\dist\SkillDock-PCHW-0.1.0-rc.8-win-x64.verification.json
+
+      - name: Verify storage UI
+        run: pnpm test:storage-ui
+
+      - name: Verify packaged Skill upgrade
+        run: pnpm test:pchw-packaged-skill-upgrade
+
+      - name: Verify portable launcher discovery
+        run: pnpm test:pchw-portable-launcher

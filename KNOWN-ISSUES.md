@@ -1,9 +1,9 @@
 # Known issues
 
-Date: 2026-11-30
+Date: 2026-12-01
 
 This file tracks release boundaries for the published GitHub Pre-release
-`v2.9.4-test.1`.
+`v2.9.4-test.1` and the integrated SkillDock `v0.1.0-rc.8` Pre-release.
 
 ## Release-blocking or pending
 
@@ -13,15 +13,15 @@ This file tracks release boundaries for the published GitHub Pre-release
 - `PENDING`: clean Windows install, upgrade, repair, restart, and uninstall
   lifecycle acceptance.
 - `PENDING`: multi-platform acceptance and final release-byte Edge acceptance.
-- `PENDING`: integrated Skill-only plus Runtime-only package sign-off. SkillDock
-  rc.7 remains contract-compatible but is not the same release byte.
+- `PENDING`: integrated Skill-only plus Runtime-only package sign-off. The
+  integrated SkillDock rc.8 user package contains PCHW `2.9.4-test.1`, but the
+  separate cross-package combination is not an integrated human signoff.
 
 ## Accepted limitations
 
-- The healthy rc.7 local workflow passed model-assisted startup, attachment
-  upload, one-time permission, and local HWiNFO analysis. Its package contains
-  the older PCHW `2.9.3` subset, so this is not a byte-level sign-off of the new
-  `2.9.4-test.1` package and not a complete Agent-writeback acceptance.
+- SkillDock rc.8 passed frozen Runtime, PCHW, package, desktop/mobile, and
+  visible Edge automatic-refresh regression. It is still a public Pre-release,
+  not a byte-level clean-Windows or independent human signoff.
 - Live Collector smoke and Live LHM Web/WMI remain `SKIP` when the required
   explicit live environment is absent.
 - API currency cost is `UNAVAILABLE`; subscription usage is not converted into

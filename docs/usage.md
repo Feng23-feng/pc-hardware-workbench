@@ -5,21 +5,20 @@
 
 ## 选择入口
 
-当前公开版本为 PCHW `2.9.4-test.1` 和 SkillDock `0.1.0-rc.7`。rc.7 用户包内含
-基于 PCHW `2.9.3-test.1` 的发布子集，按契约兼容 `test.1`，但跨包组合仍为
-PENDING。先按主要使用场景选择：
+当前公开版本为 PCHW `2.9.4-test.1` 和 SkillDock `0.1.0-rc.8`。rc.8 用户包
+内嵌 PCHW `2.9.4-test.1`。先按主要使用场景选择：
 
 - **PCHW Skill（Codex / DSH / 其他 Agent 通用，无面板）。** 只需要聊天、采集和
   CSV 分析时使用。
 - **SkillDock 面板包。** 需要 Codex 当前对话中的图形面板、图表和任务恢复时使用；
-  rc.7 使用 PCHW 2.9.3 发布子集、UI `1.2` 与事件 `1.0`，并会备份替换已有
+  rc.8 使用 PCHW `2.9.4-test.1`、UI `1.2` 与事件 `1.0`，并会备份替换已有
   PCHW Skill。
 - **PCHW Portable（独立 Windows，无需 Agent）。** 没有 Codex / DSH，或不希望
   安装 Skill 与 Runtime 时使用。
 
 高级选项包括 DeepSeek Harness 适配包、手动安装包和 SkillDock Runtime-only。
 Runtime-only 只适合已经安装兼容 PCHW Skill、但缺少 SkillDock 应用和 Node 的
-用户。若要保留 PCHW `2.9.4-test.1` 并只补 rc.7 面板 Runtime，使用 Runtime-only；
+用户。若要保留其他 PCHW Skill 版本线并只补 rc.8 面板 Runtime，使用 Runtime-only；
 该跨包组合尚未完成独立人工签收。
 
 按实际使用的宿主选择包；同一个宿主的 Skill 扫描目录只保留一个活动版本。

@@ -61,6 +61,8 @@ if ($errors.Count -eq 0) {
     $candidateVersion = "$version-test.1"
     $publishedVersion = "2.9.4"
     $publishedTag = "$publishedVersion-test.1"
+    $skillDockVersion = "0.1.0-rc.8"
+    $skillDockPchwLineage = "2.9.4-test.1"
 
     $readmeText = Get-Content -Raw -LiteralPath $readmeFile -Encoding UTF8
     $readmeVersionPattern = '\u5f53\u524d\u6e90\u7801\u7248\u672c\u4e3a \*\*' + [regex]::Escape($version) + '[^*]*\*\*'
@@ -82,14 +84,14 @@ if ($errors.Count -eq 0) {
         $changelogFile
     )) {
         $publicText = Get-Content -Raw -LiteralPath $path -Encoding UTF8
-        if ($publicText -notmatch [regex]::Escape("0.1.0-rc.7")) {
+        if ($publicText -notmatch [regex]::Escape($skillDockVersion)) {
             $errors.Add("Current SkillDock release is missing from $path.") | Out-Null
         }
-        if ($publicText -notmatch [regex]::Escape("2.9.3-test.1")) {
+        if ($publicText -notmatch [regex]::Escape($skillDockPchwLineage)) {
             $errors.Add("Bundled PCHW release lineage is missing from $path.") | Out-Null
         }
-        if ($publicText -match '0\.1\.0-rc\.8') {
-            $errors.Add("Unpublished SkillDock rc.8 is referenced from $path.") | Out-Null
+        if ($publicText -match 'local candidate;\s*not published') {
+            $errors.Add("Public docs still describe rc.8 as an unpublished local candidate: $path") | Out-Null
         }
     }
 
@@ -115,10 +117,13 @@ if ($errors.Count -eq 0) {
         if ($html -notmatch $siteVersionRecordPattern) {
             $errors.Add("Site version archive does not contain current public record $publishedTag : $path") | Out-Null
         }
+        if ($html -notmatch [regex]::Escape("v$skillDockVersion")) {
+            $errors.Add("Site does not reference current SkillDock release v$skillDockVersion : $path") | Out-Null
+        }
     }
 
     if ($errors.Count -eq 0) {
-        Write-Host "Version consistency: PASS ($candidateVersion; public $publishedTag)" -ForegroundColor Green
+        Write-Host "Version consistency: PASS ($candidateVersion; public $publishedTag; SkillDock $skillDockVersion)" -ForegroundColor Green
         exit 0
     }
 }
