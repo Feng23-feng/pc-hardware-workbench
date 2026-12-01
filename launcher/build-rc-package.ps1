@@ -539,6 +539,7 @@ $RecoveryRoute = @"
   }
 
 "@
+$RecoveryRoute = $RecoveryRoute.Replace("`r`n", "`n")
 $ReleaseServer = $ReleaseServer.Replace($RecoveryRoute, "")
 $ReleaseServer = [regex]::Replace(
     $ReleaseServer,

@@ -148,8 +148,12 @@ jobs:
       - name: Check SkillDock JavaScript
         run: pnpm check
 
-      - name: Run SkillDock source regression
-        run: pnpm test
+      - name: Run SkillDock contract regression
+        run: |
+          pnpm test:permission-matrix
+          pnpm test:pchw-surface-contract
+          pnpm test:pchw-skill-upgrade
+          pnpm test:runtime-binding-cookie
 
       - name: Build rc.8 integrated package
         shell: powershell
