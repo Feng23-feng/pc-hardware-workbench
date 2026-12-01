@@ -155,12 +155,25 @@ jobs:
           pnpm test:pchw-skill-upgrade
           pnpm test:runtime-binding-cookie
 
-      - name: Build rc.8 integrated package
+      - name: Build rc.8 from verified PCHW release
         shell: powershell
         run: |
+          $archive = Join-Path $env:RUNNER_TEMP "pchw-2.9.4-test.1-installer.zip"
+          $extract = Join-Path $env:RUNNER_TEMP "pchw-2.9.4-test.1"
+          Invoke-WebRequest `
+            -Uri "https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.4-test.1/pc-hardware-workbench-v2.9.4-test.1-installer.zip" `
+            -OutFile $archive
+          $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
+          if ($actual -ne "6E526D7ACB89A33661A083AB6CADE8369C8F42A50724F4711014B005EF1CD9BB") {
+            throw "PCHW release installer SHA-256 mismatch: $actual"
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath $extract -Force
+          $releaseRoot = Get-ChildItem -LiteralPath $extract -Directory | Select-Object -First 1
+          $skill = Join-Path $releaseRoot.FullName "pc-hardware-workbench"
           powershell.exe -NoProfile -ExecutionPolicy Bypass `
             -File .\launcher\build-rc-package.ps1 `
-            -PchwSkillDirectory .\skill\pc-hardware-workbench
+            -PchwSkillDirectory $skill `
+            -PchwGitRoot .
           exit $LASTEXITCODE
 
       - name: Verify rc.8 package inventory
