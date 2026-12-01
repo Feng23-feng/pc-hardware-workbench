@@ -16,6 +16,7 @@ const app = document.querySelector("#app");
 const runtimeStatus = document.querySelector("#runtime-status");
 const runtimeDot = document.querySelector(".status-dot");
 const saveStatus = document.querySelector("#save-status");
+const brandSubtitle = document.querySelector("#brand-subtitle");
 const storageOpenButton = document.querySelector("#storage-open-button");
 const storageDialog = document.querySelector("#storage-dialog");
 const storageCloseButton = document.querySelector("#storage-close-button");
@@ -111,11 +112,13 @@ function normalizeResult(panel) {
   if (panel.schema_version === "1.1" || panel.schema_version === "1.2") {
     return {
       judgement: panel.judgement,
-      evidence: panel.evidence,
-      uncertainty: panel.uncertainty,
-      recommendations: panel.recommendations,
-      priorityAction: panel.priorityAction,
-      actions: panel.actions,
+      resultTitle: panel.result_title ?? "",
+      turnSummary: panel.turn_summary ?? "",
+      evidence: panel.evidence ?? [],
+      uncertainty: panel.uncertainty ?? [],
+      recommendations: panel.recommendations ?? [],
+      priorityAction: panel.priorityAction ?? null,
+      actions: panel.actions ?? [],
       blocks: panel.blocks ?? [],
       artifacts: panel.artifact_refs ?? [],
     };
@@ -128,6 +131,8 @@ function normalizeResult(panel) {
       panel.turn_summary
         ? `当前只能确认：${panel.turn_summary} 还需要补充可验证上下文。`
         : "当前信息还不足以判断具体问题，需要先补充可验证上下文。",
+    resultTitle: panel.result_title ?? "",
+    turnSummary: panel.turn_summary ?? "",
     evidence: (panel.evidence ?? []).map((item) => ({
       ...item,
       relation: "context",
@@ -179,6 +184,56 @@ function normalizeResult(panel) {
     blocks: [],
     artifacts: [],
   };
+}
+
+function answerStatusLabel(panel) {
+  if (panel?.status === "blocked") {
+    return "检查受限";
+  }
+  if (panel?.question) {
+    return "检查完成 · 等待你的回答";
+  }
+  if (panel?.status === "needs_input") {
+    return "检查完成 · 需要补充数据";
+  }
+  if ((panel?.uncertainty ?? []).length > 0) {
+    return "检查完成 · 仍有未决项";
+  }
+  return "检查完成";
+}
+
+function answerStatusIcon(kind) {
+  const svg = svgElement("svg", {
+    class: "answer-status-icon",
+    viewBox: "0 0 20 20",
+    "aria-hidden": "true",
+    fill: "none",
+    stroke: "currentColor",
+    "stroke-width": "1.7",
+    "stroke-linecap": "round",
+    "stroke-linejoin": "round",
+  });
+  svg.append(
+    svgElement("circle", {
+      cx: "10",
+      cy: "10",
+      r: "8",
+    }),
+  );
+  if (kind === "blocked") {
+    svg.append(
+      svgElement("path", {
+        d: "M6.5 10h7",
+      }),
+    );
+  } else {
+    svg.append(
+      svgElement("path", {
+        d: "m6.2 10.1 2.5 2.5 5.2-5.4",
+      }),
+    );
+  }
+  return svg;
 }
 
 function formatElapsed(milliseconds) {
@@ -361,6 +416,21 @@ function focusAnswerCard() {
     target.setAttribute("tabindex", "-1");
     requestAnimationFrame(() => target.focus());
   }
+}
+
+function openFollowupComposer() {
+  const disclosure = document.querySelector(".followup-composer");
+  if (!disclosure) {
+    return;
+  }
+  disclosure.open = true;
+  disclosure.scrollIntoView({
+    behavior: "smooth",
+    block: "start",
+  });
+  requestAnimationFrame(() => {
+    document.querySelector("#task-composer")?.focus();
+  });
 }
 
 async function writeClipboardText(content) {
@@ -723,6 +793,23 @@ function permissionExpiryLabel(value) {
     : "期限未知";
 }
 
+function userFacingPermissionText(value) {
+  return String(value ?? "")
+    .replaceAll("当前 Task", "当前检查")
+    .replace(/\bTask\b/giu, "检查")
+    .replaceAll("附件", "文件")
+    .replaceAll("后续分析", "后续检查")
+    .replaceAll("固定只读分析", "只读检查")
+    .replaceAll("只读监管", "本机只读")
+    .replaceAll("本机只读分析", "本机只读检查")
+    .replaceAll("检查 的只读检查", "检查的只读检查")
+    .replace(/\s+的只读检查/gu, "的只读检查")
+    .replaceAll(
+      "不提升为通用命令或网络访问",
+      "不授予额外的命令执行或网络访问权限",
+    );
+}
+
 function renderPermissionCard() {
   const request = state.task?.permission_request;
   if (!request) {
@@ -731,6 +818,10 @@ function renderPermissionCard() {
   const presentation = request.presentation ?? {};
   const phaseCanDecide = sourceHostedPhaseState().can_decide_permission;
   const allowTaskAvailable = presentation.allow_task_available === true;
+  const resourceLabel =
+    presentation.resource_label ??
+    request.attachment_name ??
+    "当前检查数据";
   const facts = Array.isArray(presentation.facts)
     ? presentation.facts
     : [
@@ -744,6 +835,25 @@ function renderPermissionCard() {
           format: "code",
         },
       ];
+  const technicalFacts = el(
+    "dl",
+    { class: "permission-facts" },
+    facts.flatMap((fact) => [
+      el("dt", { text: fact.label }),
+      el(
+        "dd",
+        {
+          class:
+            fact.format === "code"
+              ? "data permission-hash"
+              : "",
+        },
+        fact.format === "code"
+          ? el("code", { text: fact.value })
+          : String(fact.value ?? ""),
+      ),
+    ]),
+  );
   if (request.status === "pending") {
     return el(
       "section",
@@ -755,40 +865,44 @@ function renderPermissionCard() {
       [
         el("div", { class: "permission-card-heading" }, [
           el("div", {}, [
+            el("span", {
+              class: "permission-card-status",
+              text: "需要你的确认",
+            }),
             el("h2", {
               id: "permission-title",
-              text: presentation.title ?? "允许本次本地操作？",
+              text: presentation.title ?? "允许检查这份数据？",
             }),
             el("p", {
-              text:
+              text: userFacingPermissionText(
                 presentation.description ??
-                "只授权当前 Skill 声明的本地能力，不会提升为通用命令或网络访问。",
+                  "SkillDock 只会读取当前选中的检查数据，在本机执行已声明的只读分析；不会运行任意命令、访问网络或修改硬件设置。",
+              ),
             }),
           ]),
           el("span", {
             class: "permission-scope",
-            text: presentation.scope_label ?? "只读监督",
+            text: "本机只读",
           }),
         ]),
-        el(
-          "dl",
-          { class: "permission-facts" },
-          facts.flatMap((fact) => [
-            el("dt", { text: fact.label }),
-            el(
-              "dd",
-              {
-                class:
-                  fact.format === "code"
-                    ? "data permission-hash"
-                    : "",
-              },
-              fact.format === "code"
-                ? el("code", { text: fact.value })
-                : String(fact.value ?? ""),
-            ),
+        el("div", { class: "permission-summary" }, [
+          el("div", {}, [
+            el("span", { text: "检查文件" }),
+            el("strong", { text: resourceLabel }),
           ]),
-        ),
+          el("div", {}, [
+            el("span", { text: "授权范围" }),
+            el("strong", { text: "本机只读检查" }),
+          ]),
+          el("div", {}, [
+            el("span", { text: "有效时间" }),
+            el("strong", {
+              text: allowTaskAvailable
+                ? "仅本次检查，或这份文件后续检查"
+                : "仅本次检查",
+            }),
+          ]),
+        ]),
         el("div", { class: "permission-card-actions" }, [
           el("button", {
             class: "primary",
@@ -808,8 +922,10 @@ function renderPermissionCard() {
                 type: "button",
                 disabled: permissionPending || !phaseCanDecide,
                 text:
-                  presentation.allow_task_label ??
-                  "同一附件后续分析",
+                  userFacingPermissionText(
+                    presentation.allow_task_label ??
+                      "这份文件后续检查",
+                  ),
                 onclick: () => decidePermissionRequest("allow_task"),
               })
             : null,
@@ -824,14 +940,20 @@ function renderPermissionCard() {
         el("p", {
           class: "permission-scope-note",
           text: allowTaskAvailable
-            ? presentation.task_scope_label ??
-              "“同一附件后续分析”仅在当前 Task 保留 2 小时；更换附件需重新授权。"
-            : "本次授权只用于当前附件和一次本地分析；完成后失效。",
+            ? userFacingPermissionText(
+                presentation.task_scope_label ??
+                  "“这份文件后续检查”仅用于当前检查中的该文件，2 小时内可继续使用；更换文件需重新授权。",
+              )
+            : "本次授权只用于当前文件和一次本地检查；完成后失效。",
         }),
-        el("p", {
-          class: "permission-expiry",
-          text: `请求有效至 ${permissionExpiryLabel(request.expires_at)}`,
-        }),
+        el("details", { class: "permission-technical" }, [
+          el("summary", { text: "查看技术详情" }),
+          technicalFacts,
+          el("p", {
+            class: "permission-expiry",
+            text: `请求有效至 ${permissionExpiryLabel(request.expires_at)}`,
+          }),
+        ]),
       ],
     );
   }
@@ -846,20 +968,24 @@ function renderPermissionCard() {
       analysisPending === request.attachment_id;
     const completed = permissionAnalysisCompleted(request);
     return el("section", { class: "permission-card is-approved" }, [
+      el("span", {
+        class: "permission-card-status",
+        text: "已允许",
+      }),
       el("h2", {
         text: continuing
-          ? "已允许，正在继续分析"
+          ? "已允许，正在继续检查"
           : completed
-            ? "已允许，本轮分析已完成"
-            : presentation.approved_title ?? "已允许本次本地操作",
+            ? "已允许，本轮检查已完成"
+            : presentation.approved_title ?? "已允许本次只读检查",
       }),
       el("p", {
         text: continuing
-          ? "授权已保存，正在自动继续分析；不需要再次点击“继续分析”。"
+          ? "授权已保存，正在自动继续检查；不需要再次点击。"
           : completed
-            ? "本地分析已自动继续并生成本轮结果，不需要再次点击“继续分析”。"
+            ? "只读检查已完成并生成本轮结果，不需要再次点击。"
             : presentation.approved_text ??
-              "授权仅覆盖当前 Skill 声明的资源和能力范围。",
+              "授权仅覆盖当前这份检查数据及声明的只读分析范围。",
       }),
       !continuing && !completed
         ? el("button", {
@@ -873,21 +999,29 @@ function renderPermissionCard() {
     ]);
   }
   if (["denied", "expired"].includes(request.status)) {
+    const denied = request.status === "denied";
     return el("section", { class: "permission-card is-denied" }, [
+      el("span", {
+        class: "permission-card-status",
+        text: denied ? "未授权 · 未执行" : "授权已过期",
+      }),
       el("h2", {
-        text:
-          request.status === "denied"
-            ? presentation.denied_title ?? "已拒绝本次本地操作"
-            : "本地操作授权请求已过期",
+        text: denied
+          ? "本次分析未执行"
+          : "本次检查授权已过期",
       }),
       el("p", {
-        text: "没有执行本地能力，也没有生成 artifact。需要时可以重新请求。",
+        text: denied
+          ? "你已拒绝本次分析授权，未执行需要该权限的本地分析。当前文件仍保留，可重新申请授权。"
+          : "本次授权未在有效时间内确认，因此未执行需要该权限的本地分析。如需继续，可以重新申请授权。",
       }),
       el("button", {
         class: "secondary",
         type: "button",
         disabled: !phaseCanDecide,
-        text: presentation.retry_label ?? "重新请求",
+        text: denied
+          ? "重新申请授权"
+          : presentation.retry_label ?? "重新申请授权",
         onclick: () => continuePermissionRequest(),
       }),
     ]);
@@ -1032,16 +1166,88 @@ function artifactById(artifacts, id) {
   return artifacts.find((artifact) => artifact.id === id) ?? null;
 }
 
+function svgElement(tag, attributes = {}) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [name, value] of Object.entries(attributes)) {
+    node.setAttribute(name, value);
+  }
+  return node;
+}
+
+function metricIcon(label) {
+  const icons = {
+    游戏帧率: [
+      ["rect", { x: "2.5", y: "7", width: "19", height: "10", rx: "4" }],
+      ["path", { d: "M8 10v4M6 12h4" }],
+      ["circle", { cx: "16", cy: "11", r: "1" }],
+      ["circle", { cx: "18.5", cy: "13.5", r: "1" }],
+    ],
+    显卡温度: [
+      ["path", { d: "M10 5a2 2 0 0 1 4 0v8.3a4 4 0 1 1-4 0Z" }],
+      ["path", { d: "M12 9v7" }],
+    ],
+    显卡有效频率: [
+      ["path", { d: "M3 12h4l2-6 4 12 2-6h6" }],
+    ],
+    显卡功耗: [
+      ["path", { d: "m13 2-8 12h7l-1 8 8-12h-7Z" }],
+    ],
+    显卡风扇转速: [
+      ["circle", { cx: "12", cy: "12", r: "2" }],
+      ["path", { d: "M12 10c-1-4 0-6 3-6 2.5 0 3.8 2.4 2.2 4.3-1 1.2-3.3 1.5-5.2 1.7Z" }],
+      ["path", { d: "M14 12c4-1 6 0 6 3 0 2.5-2.4 3.8-4.3 2.2-1.2-1-1.5-3.3-1.7-5.2Z" }],
+      ["path", { d: "M12 14c1 4 0 6-3 6-2.5 0-3.8-2.4-2.2-4.3 1-1.2 3.3-1.5 5.2-1.7Z" }],
+      ["path", { d: "M10 12c-4 1-6 0-6-3 0-2.5 2.4-3.8 4.3-2.2 1.2 1 1.5 3.3 1.7 5.2Z" }],
+    ],
+  };
+  const shapes = icons[label];
+  if (!shapes) {
+    return null;
+  }
+  const svg = svgElement("svg", {
+    class: "metric-icon",
+    viewBox: "0 0 24 24",
+    "aria-hidden": "true",
+    fill: "none",
+    stroke: "currentColor",
+    "stroke-width": "1.7",
+    "stroke-linecap": "round",
+    "stroke-linejoin": "round",
+  });
+  for (const [tag, attributes] of shapes) {
+    svg.append(svgElement(tag, attributes));
+  }
+  return svg;
+}
+
 function renderAnalysisBlock(block, artifacts) {
   if (block.type === "metrics") {
+    const metricValuesAreRanges =
+      block.items.length > 0 &&
+      block.items.every((item) =>
+        /\d\s*[–-]\s*\d/u.test(String(item.value ?? "")),
+      );
     return el("section", { class: "analysis-block analysis-metrics" }, [
-      el("h3", { class: "analysis-block-title", text: block.title }),
+      el("div", { class: "analysis-block-heading-row" }, [
+        el("h3", { class: "analysis-block-title", text: block.title }),
+        metricValuesAreRanges
+          ? el("span", {
+              class: "metric-scope-note",
+              text: "本次记录的最小值–最大值",
+            })
+          : null,
+      ]),
       el(
         "div",
-        { class: "metric-ledger" },
+        {
+          class: `metric-ledger metric-count-${Math.min(block.items.length, 6)}`,
+        },
         block.items.map((item) =>
           el("div", { class: "metric-item" }, [
-            el("span", { class: "metric-label", text: item.label }),
+            el("div", { class: "metric-label-row" }, [
+              metricIcon(item.label),
+              el("span", { class: "metric-label", text: item.label }),
+            ]),
             el("div", { class: "metric-reading" }, [
               el("strong", { text: item.value }),
               item.unit ? el("span", { text: item.unit }) : null,
@@ -1077,7 +1283,7 @@ function renderAnalysisBlock(block, artifacts) {
       }),
       el("p", {
         class: "chart-caption",
-        text: "Workbench 生成的 SVG 证据图；数值与窗口以本地分析结果为准。",
+        text: "本地分析生成的 SVG 图表；数值与记录范围以当前检查结果为准。",
       }),
     ]);
   }
@@ -1136,6 +1342,38 @@ function renderAnalysisBlock(block, artifacts) {
     ]);
   }
 
+  if (block.type === "callout" && block.id === "telemetry-window") {
+    const [overviewLine = "", limitation = ""] = String(block.text).split("\n");
+    const stats = overviewLine
+      .split(/\s*[|｜]\s*/u)
+      .map((item) => {
+        const [label, ...valueParts] = item.split("：");
+        return {
+          label: label.trim(),
+          value: valueParts.join("：").trim(),
+        };
+      })
+      .filter((item) => item.label && item.value);
+    return el("section", {
+      class: "analysis-callout analysis-callout-info data-overview-card",
+    }, [
+      el("h3", { class: "analysis-block-title", text: block.title }),
+      el(
+        "div",
+        { class: "data-overview-grid" },
+        stats.map((item) =>
+          el("div", { class: "data-overview-item" }, [
+            el("strong", { text: item.value }),
+            el("span", { text: item.label }),
+          ]),
+        ),
+      ),
+      limitation
+        ? el("p", { class: "data-overview-note", text: limitation })
+        : null,
+    ]);
+  }
+
   if (block.type === "callout" || block.type === "markdown") {
     const className = `analysis-callout analysis-callout-${block.tone ?? "neutral"}`;
     const content = el("p", {
@@ -1174,25 +1412,23 @@ function renderAnswerCard(panel) {
   if (!result) {
     return null;
   }
+  const answerSummary = result.turnSummary.trim() || result.judgement;
   const currentUnresolved = deriveCurrentUnresolvedLabel(result.uncertainty);
-  const remainingUncertainty = currentUnresolved
+  const resultTitle = result.resultTitle.trim();
+  const answerStatusKind =
+    panel?.status === "blocked"
+      ? "blocked"
+      : panel?.question
+        ? "question"
+        : "complete";
+  const usesUnresolvedTitle = !resultTitle && Boolean(currentUnresolved);
+  const answerTitle = resultTitle || currentUnresolved || "本轮检查结果";
+  const remainingUncertainty = usesUnresolvedTitle
     ? result.uncertainty.slice(1)
     : result.uncertainty;
-  const checklist = [
-    `最优先下一步：${result.priorityAction.title}`,
-    result.priorityAction.detail,
-    "",
-    ...result.recommendations.map(
-      (item, index) =>
-        `${index + 1}. ${item.title}\n${item.detail}\n证据目标：${item.evidence_goal}`,
-    ),
-  ].join("\n");
   const actionButtons = result.actions
-    .slice(0, 2)
+    .slice(0, 3)
     .map((action) => copyButton(action.label, action.content, "secondary"));
-  if (actionButtons.length < 2) {
-    actionButtons.push(copyButton("复制完整采集清单", checklist, "secondary"));
-  }
   const mainBlocks = result.blocks.filter(
     (block) =>
       !(
@@ -1207,6 +1443,25 @@ function renderAnswerCard(panel) {
       block.tone === "warning" &&
       block.collapsed,
   );
+  const summaryBlocks = mainBlocks.filter(
+    (block) =>
+      block.type === "metrics" ||
+      (
+        block.type === "callout" &&
+        block.tone !== "warning" &&
+        !block.collapsed
+      ),
+  );
+  const detailBlocks = mainBlocks.filter(
+    (block) => !summaryBlocks.includes(block),
+  );
+  const hasDetailContent =
+    result.artifacts.length > 0 ||
+    result.blocks.length > 0 ||
+    result.evidence.length > 0 ||
+    remainingUncertainty.length > 0 ||
+    result.recommendations.length > 0 ||
+    answerSummary !== result.judgement;
   if (panel.question) {
     actionButtons.push(
       el("button", {
@@ -1234,87 +1489,136 @@ function renderAnswerCard(panel) {
       id: "answer-card",
       tabindex: "-1",
       "aria-labelledby": "answer-title",
+      "data-current-unresolved": currentUnresolved,
     },
     [
-      currentUnresolved
-        ? el(
-            "div",
-            {
-              class: "answer-unresolved",
-              "aria-label": "当前未决项",
-            },
-            [
-              el("span", {
-                class: "answer-unresolved-label",
-                text: "当前未决项",
-              }),
-              el("span", {
-                class: "answer-unresolved-chip",
-                id: "current-unresolved-item",
-                title: currentUnresolved,
-                text: currentUnresolved,
-              }),
-            ],
-          )
-        : null,
-      el("h2", { class: "answer-title", id: "answer-title", text: "本轮判断与建议" }),
-      el("p", { class: "answer-judgement", text: result.judgement }),
-      renderAnalysisBlocks(mainBlocks, result.artifacts),
-      el("section", { class: "answer-section" }, [
-        el("h3", { class: "answer-section-title", text: "判断依据" }),
-        result.evidence.length
-          ? el(
-              "ul",
-              { class: "answer-evidence" },
-              result.evidence.map((item) =>
-                el("li", { class: "answer-evidence-item" }, [
-                  el("span", {
-                    class: `relation relation-${item.relation}`,
-                    text: relationLabel(item.relation),
-                  }),
-                  el("div", {}, [
-                    el("strong", { text: item.label }),
-                    el("p", { text: item.detail || "无补充说明" }),
-                  ]),
-                ]),
-              ),
-            )
-          : el("p", { class: "empty-copy", text: "当前还没有可验证证据。" }),
+      el("div", { class: "answer-status-row" }, [
+        el("span", {
+          class: `answer-status answer-status-${answerStatusKind}`,
+          role: "status",
+        }, [
+          answerStatusIcon(answerStatusKind),
+          el("span", { text: answerStatusLabel(panel) }),
+        ]),
       ]),
-      remainingUncertainty.length
-        ? el("section", { class: "answer-section" }, [
-            el("h3", { class: "answer-section-title", text: "仍需确认" }),
-            el(
-              "ul",
-              { class: "answer-uncertainty" },
-              remainingUncertainty.map((item) => el("li", { text: item })),
-            ),
+      el(
+        "h2",
+        { class: "answer-title", id: "answer-title" },
+        answerTitle,
+      ),
+      el("p", { class: "answer-judgement", text: answerSummary }),
+      result.priorityAction
+        ? el("section", { class: "priority-action", "aria-label": "建议下一步" }, [
+            el("span", { class: "priority-label", text: "建议下一步" }),
+            el("strong", { text: result.priorityAction.title }),
+            el("p", { text: result.priorityAction.detail }),
+            !panel.question &&
+            (panel.status === "needs_input" || result.uncertainty.length > 0)
+              ? el("button", {
+                  class: "priority-action-button",
+                  type: "button",
+                  text: "补充检查数据",
+                  onclick: openFollowupComposer,
+                })
+              : null,
           ])
         : null,
-      el("section", { class: "answer-section" }, [
-        el("h3", { class: "answer-section-title", text: "低风险证据采集" }),
-        el(
-          "ol",
-          { class: "recommendation-list" },
-          result.recommendations.map((item) =>
-            el("li", {}, [
-              el("div", { class: "recommendation-heading" }, [
-                el("strong", { text: item.title }),
-                el("span", { class: "risk-label", text: "低风险" }),
+      renderAnalysisBlocks(summaryBlocks, result.artifacts),
+      hasDetailContent
+        ? el("details", { class: "answer-evidence-disclosure" }, [
+            el("summary", {}, [
+              el("span", { class: "answer-disclosure-main" }, [
+                el("span", {
+                  class: "answer-disclosure-icon",
+                  "aria-hidden": "true",
+                }),
+                el("span", { text: "查看图表与详细依据" }),
               ]),
-              el("p", { text: item.detail }),
-              el("p", { class: "evidence-goal", text: `证据目标：${item.evidence_goal}` }),
+              el("span", { class: "answer-disclosure-side" }, [
+                el("span", {
+                  class: "answer-evidence-meta",
+                  text: `${result.artifacts.length} 图`,
+                }),
+                el("span", {
+                  class: "answer-disclosure-chevron",
+                  "aria-hidden": "true",
+                }),
+              ]),
             ]),
-          ),
-        ),
-      ]),
-      el("section", { class: "priority-action", "aria-label": "最优先下一步" }, [
-        el("span", { class: "priority-label", text: "最优先下一步" }),
-        el("strong", { text: result.priorityAction.title }),
-        el("p", { text: result.priorityAction.detail }),
-      ]),
-      renderAnalysisBlocks(warningBlocks, result.artifacts),
-      el("div", { class: "answer-actions" }, actionButtons),
+            el("div", { class: "answer-evidence-body" }, [
+              answerSummary !== result.judgement
+                ? el("section", { class: "answer-section answer-full-judgement" }, [
+                    el("h3", {
+                      class: "answer-section-title",
+                      text: "完整判断",
+                    }),
+                    el("p", { text: result.judgement }),
+                  ])
+                : null,
+              renderAnalysisBlocks(detailBlocks, result.artifacts),
+              result.evidence.length
+                ? el("section", { class: "answer-section" }, [
+                    el("h3", { class: "answer-section-title", text: "判断依据" }),
+                    el(
+                      "ul",
+                      { class: "answer-evidence" },
+                      result.evidence.map((item) =>
+                        el("li", { class: "answer-evidence-item" }, [
+                          el("span", {
+                            class: `relation relation-${item.relation}`,
+                            text: relationLabel(item.relation),
+                          }),
+                          el("div", {}, [
+                            el("strong", { text: item.label }),
+                            el("p", { text: item.detail || "无补充说明" }),
+                          ]),
+                        ]),
+                      ),
+                    ),
+                  ])
+                : null,
+              remainingUncertainty.length
+                ? el("section", { class: "answer-section" }, [
+                    el("h3", { class: "answer-section-title", text: "仍需确认" }),
+                    el(
+                      "ul",
+                      { class: "answer-uncertainty" },
+                      remainingUncertainty.map((item) => el("li", { text: item })),
+                    ),
+                  ])
+                : null,
+              result.recommendations.length
+                ? el("section", { class: "answer-section" }, [
+                    el("h3", {
+                      class: "answer-section-title",
+                      text: "低风险证据采集",
+                    }),
+                    el(
+                      "ol",
+                      { class: "recommendation-list" },
+                      result.recommendations.map((item) =>
+                        el("li", {}, [
+                          el("div", { class: "recommendation-heading" }, [
+                            el("strong", { text: item.title }),
+                            el("span", { class: "risk-label", text: "低风险" }),
+                          ]),
+                          el("p", { text: item.detail }),
+                          el("p", {
+                            class: "evidence-goal",
+                            text: `证据目标：${item.evidence_goal}`,
+                          }),
+                        ]),
+                      ),
+                    ),
+                  ])
+                : null,
+              renderAnalysisBlocks(warningBlocks, result.artifacts),
+            ]),
+          ])
+        : null,
+      actionButtons.length
+        ? el("div", { class: "answer-actions" }, actionButtons)
+        : null,
     ],
   );
 }
@@ -1781,7 +2085,7 @@ function renderRuntimeBindingBanner() {
   return el(
     "details",
     {
-      class: "runtime-binding is-bound",
+      class: "runtime-binding is-bound visually-hidden",
       id: "runtime-binding",
       "data-binding-state": "bound",
       "data-runtime-pid": runtimeBinding.pid,
@@ -1798,7 +2102,7 @@ function renderRuntimeBindingBanner() {
           el("strong", { text: "本地运行环境已连接" }),
           el("span", {
             class: "runtime-binding-summary-note",
-            text: "本次 Task 已锁定到当前运行环境",
+            text: "本次检查已连接到当前本地环境",
           }),
         ]),
         el("span", {
@@ -1925,9 +2229,10 @@ function noticeElement() {
   if (!noticeText) {
     return null;
   }
+  const isInformational = noticeText.startsWith("已恢复上次检查");
   return el("div", {
-    class: "notice",
-    role: "alert",
+    class: `notice${isInformational ? " is-info" : ""}`,
+    role: isInformational ? "status" : "alert",
     text: noticeText,
   });
 }
@@ -1937,7 +2242,7 @@ function taskSidebar(panel) {
     el("h2", { class: "ledger-title", text: "当前任务" }),
     el("p", {
       class: "ledger-subtitle",
-      text: "本次任务已自动保存",
+      text: "本次检查已自动保存",
     }),
     el("p", { class: "task-name", text: state.session_name || "正在命名任务" }),
     renderSessionRecovery(),
@@ -1947,51 +2252,123 @@ function taskSidebar(panel) {
   ]);
 }
 
+function taskInfoDrawer(panel) {
+  if (!panel && !state.task && !state.agent) {
+    return null;
+  }
+  return el("details", { class: "task-drawer", id: "task-info-drawer" }, [
+    el("summary", { class: "task-drawer-summary" }, [
+      el("span", { class: "task-drawer-copy" }, [
+        el("strong", { text: "检查与安全信息" }),
+        el("span", {
+          text: "权限、保存状态、运行记录和本地数据",
+        }),
+      ]),
+      el("span", { class: "task-drawer-toggle" }, [
+        el("span", { class: "task-drawer-hint", text: "按需查看" }),
+        el("span", {
+          class: "task-drawer-chevron",
+          "aria-hidden": "true",
+        }),
+      ]),
+    ]),
+    el("div", { class: "task-drawer-body" }, [
+      renderTimeline(),
+      taskSidebar(panel),
+    ]),
+  ]);
+}
+
+function permissionFocusActive() {
+  return ["pending", "denied", "expired"].includes(
+    state.task?.permission_request?.status ?? "",
+  );
+}
+
+function permissionCheckSummary() {
+  const request = state.task?.permission_request;
+  const objective =
+    state.task?.objective?.trim() || "检查当前提交的数据";
+  const fileNames = [
+    ...(state.task?.attachments ?? []).map(
+      (attachment) => attachment.original_name,
+    ),
+    request?.attachment_name,
+  ].filter(Boolean);
+  const uniqueFileNames = [...new Set(fileNames)];
+  return el(
+    "section",
+    {
+      class: "permission-check-summary",
+      id: "primary-focus",
+      tabindex: "-1",
+      "aria-label": "当前检查",
+    },
+    [
+      el("div", { class: "permission-check-copy" }, [
+        el("span", { text: "当前检查" }),
+        el("strong", { text: objective }),
+      ]),
+      el("div", { class: "permission-check-files" }, [
+        el("span", { text: "检查文件" }),
+        el("div", {}, uniqueFileNames.length
+          ? uniqueFileNames.map((name) =>
+              el("span", { class: "permission-file-chip", text: name }),
+            )
+          : [
+              el("span", {
+                class: "permission-file-chip",
+                text: "当前选中的数据",
+              }),
+            ]),
+      ]),
+    ],
+  );
+}
+
 function initialQuestionColumn() {
   const sourceHostedTask =
     state.task?.shared_task?.mode === "source_hosted";
-  return el("section", { class: "question-column" }, [
-    renderPrimaryStatusBlock(),
-    renderHandoffCard(),
-    renderPermissionCard(),
-    renderTimeline(),
+  const mode = activityMode();
+  const needsStatus =
+    sourceHostedRecoveryAvailable() ||
+    ["sent", "processing", "waiting_for_source", "error", "interrupted"].includes(
+      mode,
+    );
+  const permissionFocus = permissionFocusActive();
+  return el("section", {
+    class:
+      `question-column${permissionFocus ? " permission-focus-column" : ""}`,
+  }, [
     noticeElement(),
-    taskDataSourcePanel(),
-    sourceHostedRecoveryAvailable()
-      ? el("p", {
-          class: "turn-summary",
-          text: "恢复会保留当前 Task，清理同内容重复附件，并保持同一 Thread。",
-        })
-      : el("div", {}, [
+    needsStatus ? renderPrimaryStatusBlock() : null,
+    permissionFocus ? permissionCheckSummary() : null,
+    renderPermissionCard(),
+    permissionFocus
+      ? null
+      : el("div", { class: "task-stage-heading" }, [
           el("h2", {
-            class: "goal-title",
+            class: "task-stage-title",
             id: "primary-focus",
-            text: sourceHostedTask
-              ? "继续当前 Workbench Task"
-              : "开始一个新的 Workbench 任务",
+            text: sourceHostedTask ? "继续这次检查" : "今天想检查什么？",
           }),
-          sourceHostedTask && state.task?.objective
-            ? el("p", {
-                class: "turn-summary",
-                id: "current-task-objective",
-                text: `当前问题：${state.task.objective}`,
-              })
-            : null,
           el("p", {
-            class: "turn-summary",
+            class: "task-stage-subtitle",
             text: sourceHostedTask
-              ? "当前附件、证据和 Task 保持绑定；提交后仍使用同一个 Codex Thread。"
-              : "任务会使用当前 Agent Session 和已保存的技能证据。首次发送后才创建新的 Workbench Task。",
-          }),
-          composer({
-            initial: true,
-            submitLabel: sourceHostedTask ? "提交当前问题" : "",
+              ? "可以补充说明或添加新的检查数据。"
+              : "描述问题，也可以直接拖入 HWiNFO CSV、日志或截图。先收集证据，再给出判断。",
           }),
         ]),
-    el("div", { class: "meta-row" }, [
-      el("span", { text: "本次任务已自动保存" }),
-      el("span", { class: "data", text: `${state.event_count ?? 0} events` }),
-    ]),
+    permissionFocus
+      ? null
+      : composer({
+          initial: true,
+          submitLabel: sourceHostedTask ? "继续检查" : "开始检查",
+          taskData: taskDataSourcePanel(),
+          existingObjective: sourceHostedTask
+            ? state.task?.objective ?? ""
+            : "",
+        }),
   ]);
 }
 
@@ -2076,17 +2453,16 @@ function formatFileSize(size) {
 }
 
 const storageCategories = [
-  ["current_runtime", "当前 Runtime"],
-  ["runtime_backups", "Runtime 回退备份"],
-  ["shared_engines", "共享 Node 引擎"],
-  ["task_records", "Task 记录"],
+  ["current_runtime", "当前程序"],
+  ["runtime_backups", "程序回退备份"],
+  ["shared_engines", "共享运行组件"],
+  ["task_records", "检查记录"],
   ["attachments", "附件"],
   ["artifacts", "图表与证据"],
   ["runtime_state", "运行状态与日志"],
   ["install_logs", "安装日志"],
   ["launcher_state", "启动器状态"],
   ["storage_exports", "手动导出文件"],
-  ["other_local", "其他本地文件"],
 ];
 
 function storageCategoryDetail(key, value) {
@@ -2163,11 +2539,11 @@ function renderStorageCleanup(snapshot) {
   const backupExport = latestStorageExport(snapshot, "runtime-backup");
   if (!cleanup.available) {
     return el("section", { class: "storage-cleanup" }, [
-      el("h3", { text: "Runtime 回退备份" }),
+      el("h3", { text: "程序回退备份" }),
       el("p", {
         text: protectedName
           ? "没有可清理的旧备份。当前运行版本和最近一个回退点会保留。"
-          : "当前没有可清理的 Runtime 回退备份。",
+          : "当前没有可清理的程序回退备份。",
       }),
       storageExportLink(backupExport, "下载最近回退备份"),
       protectedName
@@ -2188,12 +2564,12 @@ function renderStorageCleanup(snapshot) {
 
   if (storageConfirmPending) {
     return el("section", { class: "storage-confirm", role: "alert" }, [
-      el("h3", { text: "确认清理旧备份" }),
+      el("h3", { text: "确认清理旧程序备份" }),
       el("p", {
         text:
-          `将删除 ${cleanableCount} 个旧 Runtime 备份，预计释放 ` +
+          `将删除 ${cleanableCount} 个旧程序备份，预计释放 ` +
           `${formatFileSize(cleanup.estimated_reclaim_bytes ?? 0)}。` +
-          "最近一个回退点、当前 Runtime、Task、附件和证据都会保留。",
+          "最近一个回退点、当前程序、检查数据、附件和证据都会保留。",
       }),
       protectedName
         ? el("p", { class: "storage-protected" }, [
@@ -2225,19 +2601,22 @@ function renderStorageCleanup(snapshot) {
   }
 
   return el("section", { class: "storage-cleanup" }, [
-    el("h3", { text: "Runtime 回退备份" }),
+    el("h3", { text: "程序回退备份" }),
     el("p", {
       text:
         `有 ${cleanableCount} 个旧备份可安全清理，预计释放 ` +
         `${formatFileSize(cleanup.estimated_reclaim_bytes ?? 0)}。`,
     }),
     protectedName
-      ? el("p", { class: "storage-protected" }, [
-          "清理时保留：",
-          el("span", { class: "data", text: protectedName }),
+      ? el("details", { class: "storage-technical-details" }, [
+          el("summary", { text: "查看保留的回退点" }),
+          el("p", { class: "storage-protected" }, [
+            "清理时保留：",
+            el("span", { class: "data", text: protectedName }),
+          ]),
         ])
       : null,
-    el("div", { class: "storage-actions" }, [
+    el("div", { class: "storage-actions storage-actions-inline" }, [
       el("button", {
         class: "secondary",
         type: "button",
@@ -2251,9 +2630,6 @@ function renderStorageCleanup(snapshot) {
           document.querySelector(".storage-confirm .secondary")?.focus();
         },
       }),
-    ]),
-    storageExportLink(backupExport, "下载最近回退备份"),
-    el("div", { class: "storage-actions" }, [
       el("button", {
         class: "secondary",
         type: "button",
@@ -2264,6 +2640,7 @@ function renderStorageCleanup(snapshot) {
         onclick: exportRuntimeBackupStorage,
       }),
     ]),
+    storageExportLink(backupExport, "下载最近回退备份"),
   ]);
 }
 
@@ -2285,7 +2662,7 @@ function renderInstallLogCleanup(snapshot) {
         text:
           `将删除 ${installLogs.file_count ?? 0} 个安装日志文件，释放 ` +
           `${formatFileSize(installLogs.bytes ?? 0)}。` +
-          "Runtime、Task、附件、证据和回退备份不会受影响。",
+          "程序、检查数据、附件、证据和回退备份不会受影响。",
       }),
       el("div", { class: "storage-actions" }, [
         el("button", {
@@ -2349,15 +2726,15 @@ function renderTaskDangerZone(snapshot) {
   if (storageTaskCleared) {
     return el("section", {
       class: "storage-danger-zone is-cleared",
-      "aria-label": "Task 与证据",
+      "aria-label": "检查任务与证据",
     }, [
-      el("h3", { text: "Task 与证据" }),
+      el("h3", { text: "检查任务与证据" }),
       el("p", {
         text:
-          "当前 Task、附件、图表/证据、事件和 Agent 协议记录已清空。" +
+          "当前检查任务、附件、图表/证据、事件和 Agent 协议记录已清空。" +
           "刚生成的导出文件仍可下载。",
       }),
-      storageExportLink(taskExport, "下载清理前的 Task 导出"),
+      storageExportLink(taskExport, "下载清理前的检查任务导出"),
     ]);
   }
 
@@ -2366,11 +2743,11 @@ function renderTaskDangerZone(snapshot) {
       class: "storage-confirm storage-task-confirm",
       role: "alert",
     }, [
-      el("h3", { text: "确认清空 Task 与证据" }),
+      el("h3", { text: "确认清空检查任务与证据" }),
       el("p", {
         text:
-          "将清空当前 Task、附件、图表/证据、事件和 Agent 协议记录。" +
-          "权限凭证、Runtime、共享引擎和回退备份会保留，" +
+          "将清空当前检查任务、附件、图表/证据、事件和 Agent 协议记录。" +
+          "权限凭证、程序、共享运行组件和回退备份会保留，" +
           "当前 Agent Thread 不会改变。",
       }),
       el("div", { class: "storage-actions" }, [
@@ -2393,7 +2770,7 @@ function renderTaskDangerZone(snapshot) {
           disabled: storageTaskCleanupPending,
           text: storageTaskCleanupPending
             ? "正在清空…"
-            : "确认清空 Task",
+            : "确认清空检查任务",
           onclick: cleanupTaskDataStorage,
         }),
       ]),
@@ -2421,37 +2798,36 @@ function renderTaskDangerZone(snapshot) {
   });
   return el("section", {
     class: "storage-danger-zone storage-task-danger",
-    "aria-label": "Task 与证据危险区",
+    "aria-label": "检查任务与证据危险区",
   }, [
-    el("h3", { text: "Task 与证据" }),
+    el("h3", { text: "检查任务与证据" }),
     el("p", {
       text:
-        "导出包含 Task、附件、图表/证据、事件和 Agent 协议记录，" +
+        "导出包含检查任务、附件、图表/证据、事件和 Agent 协议记录，" +
         "不包含 capability、cookie 或 handoff secret。导出文件保留 24 小时。",
     }),
     !hasTask
       ? el("p", {
           class: "storage-empty",
           text:
-            "当前没有活动 Task；清理仍会删除已归档的 Task、附件、证据和事件记录。",
+            "当前没有活动的检查任务；清理仍会删除已归档的检查任务、附件、证据和事件记录。",
         })
       : null,
     sourceHostedTask
       ? el("p", {
           class: "storage-warning",
           text:
-            "当前是 source-hosted Task，另一个来源仍拥有协作状态；" +
-            "为避免破坏续接，此 Task 不允许在面板中清空。",
+            "当前检查与另一个来源共享状态；为避免破坏续接，不允许在面板中清空。",
         })
       : null,
     turnRunning
       ? el("p", {
           class: "storage-warning",
-          text: "Agent 回合结束后才能生成导出或清空 Task。",
+          text: "Agent 回合结束后才能生成导出或清空检查任务。",
         })
       : null,
     taskExport
-      ? storageExportLink(taskExport, "下载当前 Task 导出", {
+      ? storageExportLink(taskExport, "下载当前检查任务导出", {
           onActivated: () => {
             storageTaskExportDownloaded = true;
             const checkbox = document.querySelector(
@@ -2465,7 +2841,7 @@ function renderTaskDangerZone(snapshot) {
             );
             if (downloadState) {
               downloadState.textContent =
-                "我已下载并确认可以打开该导出，允许继续清空当前 Task。";
+                "我已下载并确认可以打开该导出，允许继续清空当前检查任务。";
             }
           },
         })
@@ -2481,8 +2857,8 @@ function renderTaskDangerZone(snapshot) {
         text: storageTaskExportPending
           ? "正在生成导出…"
           : taskExport
-            ? "重新生成 Task 导出"
-            : "生成 Task 数据导出",
+            ? "重新生成检查任务导出"
+            : "生成检查数据导出",
         onclick: exportTaskDataStorage,
       }),
     ]),
@@ -2492,7 +2868,7 @@ function renderTaskDangerZone(snapshot) {
           el("span", {
             id: "storage-task-export-download-state",
             text: storageTaskExportDownloaded
-              ? "我已下载并确认可以打开该导出，允许继续清空当前 Task。"
+              ? "我已下载并确认可以打开该导出，允许继续清空当前检查任务。"
               : "请先点击上方导出链接完成下载，再勾选确认。",
           }),
         ])
@@ -2508,7 +2884,7 @@ function renderTaskDangerZone(snapshot) {
               turnRunning ||
               sourceHostedTask ||
               storageTaskCleanupPending,
-            text: "清空 Task 与证据",
+            text: "清空检查任务与证据",
             onclick: () => {
               storageTaskCleanupConfirmPending = true;
               storageNotice = "";
@@ -2548,6 +2924,18 @@ function renderStorage() {
   }
 
   const totalBytes = Math.max(1, storageSnapshot.total?.bytes ?? 0);
+  const otherLocal = storageSnapshot.categories?.other_local ?? {
+    bytes: 0,
+  };
+  const unmanagedNote =
+    (otherLocal.bytes ?? 0) > 0
+      ? el("p", {
+          class: "storage-unmanaged-note",
+          text:
+            `另有 ${formatFileSize(otherLocal.bytes)} 本地文件不属于 ` +
+            "SkillDock 管理范围，统计与清理均不会改动它们。",
+        })
+      : null;
   const rows = storageCategories.map(([key, label]) => {
     const value = storageSnapshot.categories?.[key] ?? {
       bytes: 0,
@@ -2581,7 +2969,7 @@ function renderStorage() {
   storageContent.replaceChildren(...[
     el("section", { class: "storage-overview", "aria-label": "存储总览" }, [
       el("div", { class: "storage-total" }, [
-        el("span", { text: "已用空间" }),
+        el("span", { text: "本地数据占用" }),
         el("strong", { text: formatFileSize(storageSnapshot.total?.bytes ?? 0) }),
         el("span", {
           text: `${new Intl.NumberFormat("zh-CN").format(
@@ -2603,13 +2991,14 @@ function renderStorage() {
     el("section", { class: "storage-breakdown" }, [
       el("h3", { text: "占用分类" }),
       el("ul", { class: "storage-list" }, rows),
-    ]),
+      unmanagedNote,
+    ].filter(Boolean)),
     renderTaskDangerZone(storageSnapshot),
     el("p", {
       class: "storage-footnote",
       text:
-        "只统计本机文件，不会上传。备份和日志清理不会删除 Task；" +
-        "Task 数据只能通过下方危险区先导出再清理。",
+        "只统计本机文件，不会上传。备份和日志清理不会删除检查记录；" +
+        "检查任务数据只能通过下方危险区先导出再清理。",
     }),
   ].filter(Boolean));
 }
@@ -2744,10 +3133,10 @@ async function exportTaskDataStorage() {
   if (result.ok) {
     storageSnapshot = result.data.storage ?? storageSnapshot;
     storageNotice =
-      `Task 数据导出已生成（${formatFileSize(result.data.bytes ?? 0)}）。` +
+      `检查任务导出已生成（${formatFileSize(result.data.bytes ?? 0)}）。` +
       "下载并确认后再解锁清理。";
   } else {
-    storageError = result.data?.error ?? "Task 数据导出失败。";
+    storageError = result.data?.error ?? "检查任务导出失败。";
   }
   renderStorage();
   document.querySelector(".storage-message")?.focus();
@@ -2756,7 +3145,7 @@ async function exportTaskDataStorage() {
 async function cleanupTaskDataStorage() {
   const taskExport = latestStorageExport(storageSnapshot, "task-data");
   if (!taskExport) {
-    storageError = "请先生成并保存 Task 数据导出。";
+    storageError = "请先生成并保存检查任务导出。";
     renderStorage();
     return;
   }
@@ -2782,8 +3171,8 @@ async function cleanupTaskDataStorage() {
     storageTaskExportAcknowledged = false;
     storageTaskCleared = true;
     storageNotice = result.data.quarantine_cleanup_pending
-      ? "Task 与证据已清空；旧数据仍在隔离目录，刷新或重启后会继续清理。"
-      : "Task 与证据已清空，导出文件仍可下载。";
+      ? "检查任务与证据已清空；旧数据仍在隔离目录，刷新或重启后会继续清理。"
+      : "检查任务与证据已清空，导出文件仍可下载。";
     render();
   } else {
     if (
@@ -2792,9 +3181,9 @@ async function cleanupTaskDataStorage() {
     ) {
       storageTaskExportDownloaded = false;
       storageTaskExportAcknowledged = false;
-      storageError = "Task 数据在导出后已变化，请重新生成并下载导出。";
+      storageError = "检查任务数据在导出后已变化，请重新生成并下载导出。";
     } else {
-      storageError = result.data?.error ?? "Task 数据清空失败。";
+      storageError = result.data?.error ?? "检查任务数据清空失败。";
     }
   }
   renderStorage();
@@ -2820,16 +3209,42 @@ async function openStorageDialog() {
   await loadStorage();
 }
 
+function attachmentTypeLabel(attachment) {
+  const extension = attachment.original_name.includes(".")
+    ? attachment.original_name.split(".").pop().toLowerCase()
+    : "";
+  if (extension === "csv" || attachment.mime_type === "text/csv") {
+    return "CSV 文件";
+  }
+  if (attachment.mime_type.startsWith("image/")) {
+    return "图片";
+  }
+  if (extension === "txt" || attachment.mime_type === "text/plain") {
+    return "TXT 文件";
+  }
+  if (extension === "log") {
+    return "日志文件";
+  }
+  if (extension === "json" || attachment.mime_type === "application/json") {
+    return "JSON 文件";
+  }
+  return extension ? `${extension.toUpperCase()} 文件` : "文件";
+}
+
 function renderAttachmentCards(
   attachments,
-  { removable = false, interactive = false } = {},
+  {
+    removable = false,
+    interactive = false,
+    ariaLabel = "检查数据",
+  } = {},
 ) {
   if (!attachments?.length) {
     return null;
   }
   return el(
     "ul",
-    { class: "attachment-list", "aria-label": "待发送附件" },
+    { class: "attachment-list", "aria-label": ariaLabel },
     attachments.map((attachment) => {
       const actions = interactive
         ? attachmentActionsFor(attachment)
@@ -2849,18 +3264,23 @@ function renderAttachmentCards(
         el("div", { class: "attachment-copy" }, [
           el("strong", { text: attachment.original_name }),
           el("span", {
-            text: `${formatFileSize(attachment.size)} · ${attachment.mime_type} · sha256 ${attachment.sha256}`,
+            text:
+              `${formatFileSize(attachment.size)} · ` +
+              `${attachmentTypeLabel(attachment)} · ` +
+              `${removable ? "待提交" : "已添加"}`,
             title: `sha256 ${attachment.sha256}`,
           }),
+        ]),
+        el("div", { class: "attachment-side" }, [
           attachment.preview
             ? el("details", { class: "attachment-preview" }, [
-                el("summary", { text: "查看文本预览" }),
+                el("summary", { text: "查看文件" }),
                 el("pre", { text: attachment.preview }),
               ])
             : null,
           ...actions.map((action) =>
             el("button", {
-              class: "secondary attachment-analyze",
+              class: "secondary attachment-analyze attachment-analyze-subtle",
               type: "button",
               disabled:
                 Boolean(analysisPending) ||
@@ -2870,22 +3290,22 @@ function renderAttachmentCards(
                 submitPending,
               text:
                 analysisPending === attachment.id
-                  ? "正在处理…"
-                  : action.ui.label,
+                  ? "正在生成图表…"
+                  : "重新生成图表",
               onclick: () =>
                 runSkillAttachmentAction(action.id, attachment.id),
             }),
           ),
+          removable
+            ? el("button", {
+                class: "attachment-remove",
+                type: "button",
+                "aria-label": `从检查数据移除 ${attachment.original_name}`,
+                text: "移除",
+                onclick: () => removeAttachment(attachment.id),
+              })
+            : null,
         ]),
-        removable
-          ? el("button", {
-              class: "attachment-remove",
-              type: "button",
-              "aria-label": `删除附件 ${attachment.original_name}`,
-              text: "删除",
-              onclick: () => removeAttachment(attachment.id),
-            })
-          : null,
       ]);
     }),
   );
@@ -2996,6 +3416,7 @@ async function runSkillAttachmentAction(
       attachment_id: id,
       warmup_seconds: window.warmup_seconds ?? null,
       duration_seconds: window.duration_seconds ?? null,
+      chart_preset: "FirstPass",
     }),
     },
   );
@@ -3065,6 +3486,7 @@ async function runApprovedSkillAction(
       attachment_id: id,
       warmup_seconds: window.warmup_seconds ?? null,
       duration_seconds: window.duration_seconds ?? null,
+      chart_preset: "FirstPass",
     }),
     },
   );
@@ -3107,23 +3529,81 @@ function taskDataSourcePanel() {
   }
   return el("section", { class: "task-data-sources" }, [
     el("div", { class: "task-data-heading" }, [
-      el("h3", { text: "任务数据" }),
+      el("h3", {
+        text: `检查数据 · ${actionableAttachments.length} 个文件`,
+      }),
       el("p", {
-        text: "当前 Skill 可以为已提交附件执行声明的本地能力；结果仍属于当前 Task。",
+        text: "可重新分析或查看文件内容。",
       }),
     ]),
-    renderAttachmentCards(actionableAttachments, { interactive: true }),
+    renderAttachmentCards(actionableAttachments, {
+      interactive: true,
+      ariaLabel: "当前检查数据",
+    }),
   ]);
 }
 
-function composer({ initial = false, submitLabel = "" } = {}) {
+function draftDataSourcePanel(attachments) {
+  if (!attachments?.length) {
+    return null;
+  }
+  return el("section", {
+    class: "task-data-sources draft-data-sources",
+  }, [
+    el("div", { class: "task-data-heading" }, [
+      el("h3", {
+        text: `检查数据 · ${attachments.length} 个文件`,
+      }),
+      el("p", { text: "待提交；可查看或移除。" }),
+    ]),
+    renderAttachmentCards(attachments, {
+      removable: true,
+      ariaLabel: "待提交检查数据",
+    }),
+  ]);
+}
+
+function submitBlockedReason() {
+  if (runtimeBindingFailure) {
+    return "本地连接异常，暂时无法继续。";
+  }
+  if (uploadingAttachments) {
+    return "正在添加检查数据，请稍候。";
+  }
+  if (analysisPending) {
+    return "正在分析当前文件，请稍候。";
+  }
+  if (permissionPending) {
+    return "请先完成当前授权。";
+  }
+  if (state?.phase === "running") {
+    return "当前检查仍在进行，请等待结果。";
+  }
+  if (!sourceHostedPhaseState().can_submit) {
+    return sourceHostedPhaseState().reason || "当前步骤还不能继续。";
+  }
+  return "输入问题或添加检查数据后可继续。";
+}
+
+function composer({
+  initial = false,
+  submitLabel = "",
+  taskData = null,
+  existingObjective = "",
+} = {}) {
   const attachments = state.draft?.attachments ?? [];
   const inputId = initial ? "symptom" : "task-composer";
+  const isAppend = initial && Boolean(existingObjective);
+  const submitDisabled = !canSubmit();
+  const disabledReason = submitDisabled ? submitBlockedReason() : "";
+  const submitNoteId = `${inputId}-submit-note`;
   const textarea = el("textarea", {
     id: inputId,
     class: initial ? "composer-input composer-input-large" : "composer-input",
     placeholder: initial
-      ? "例如：只有一款游戏会黑屏掉帧；也可以直接描述新问题。"
+      ? isAppend
+        ? "补充新的现象或检查目标；不会覆盖原问题。"
+        : "例如：只有一款游戏会黑屏掉帧；也可以直接描述新问题。"
       : "继续提问、纠错或补充想法；也可以附加日志、CSV 或截图。",
     maxlength: "2000",
     oninput: (event) => {
@@ -3171,42 +3651,87 @@ function composer({ initial = false, submitLabel = "" } = {}) {
       uploadFiles(event.dataTransfer.files);
     },
   }, [
-    el("label", {
-      class: "composer-title",
-      for: inputId,
-      text: initial ? "你现在想解决什么？" : "继续提问或补充你的想法",
-    }),
-    renderAttachmentCards(attachments, { removable: true }),
-    textarea,
-    el("div", { class: "composer-toolbar" }, [
-      el("div", { class: "composer-tools" }, [
-        el("button", {
-          class: "file-picker",
-          type: "button",
-          disabled:
-            Boolean(runtimeBindingFailure) ||
-            !sourceHostedPhaseState().can_upload,
-          "aria-controls": "composer-file-input",
-          onclick: () => fileInput.click(),
-          text: uploadingAttachments ? "正在添加附件…" : "添加文件/图片",
-        }),
+    el("div", { class: "composer-primary-field" }, [
+      el(
+        "label",
+        {
+          class: "composer-title",
+          for: inputId,
+        },
+        [
+          el("span", {
+            class: "composer-title-icon",
+            "aria-hidden": "true",
+          }),
+          el("span", {
+            text: initial && !isAppend ? "问题描述" : "补充说明（选填）",
+          }),
+        ],
+      ),
+      isAppend
+        ? el("div", { class: "original-question" }, [
+            el("span", { text: "原问题" }),
+            el("p", { text: existingObjective }),
+          ])
+        : null,
+      textarea,
+    ]),
+    draftDataSourcePanel(attachments),
+    taskData,
+    el("div", { class: "composer-actions" }, [
+      el("div", { class: "upload-zone" }, [
+        el(
+          "button",
+          {
+            class: "file-picker",
+            type: "button",
+            disabled:
+              Boolean(runtimeBindingFailure) ||
+              !sourceHostedPhaseState().can_upload,
+            "aria-controls": "composer-file-input",
+            onclick: () => fileInput.click(),
+          },
+          [
+            el("span", {
+              class: "upload-icon",
+              "aria-hidden": "true",
+            }),
+            el("span", {
+              text: uploadingAttachments
+                ? "正在添加数据…"
+                : taskData
+                  ? "添加更多数据"
+                  : "添加检查数据",
+            }),
+          ],
+        ),
         fileInput,
         el("span", {
           class: "action-note composer-note",
           id: "composer-note",
-          text: "可拖放文件；支持 CSV/TXT/LOG/JSON/PNG/JPEG/WEBP，单个不超过 8 MB。",
+          text: "支持 CSV、TXT、LOG、JSON 和常见图片，单个文件不超过 8 MB；也可直接拖入。",
         }),
       ]),
-      el("button", {
-        class: "primary",
-        id: "send-button",
-        type: "submit",
-        disabled: !canSubmit(),
-        text: uploadingAttachments
-          ? "正在添加附件"
-          : submitLabel ||
-            (initial ? "开始任务" : "发送给 Agent"),
-      }),
+      el("div", { class: "composer-submit" }, [
+        disabledReason
+          ? el("p", {
+              class: "composer-submit-note",
+              id: submitNoteId,
+              text: disabledReason,
+            })
+          : null,
+        el("button", {
+          class: "primary",
+          id: "send-button",
+          type: "submit",
+          disabled: submitDisabled,
+          "aria-describedby": disabledReason ? submitNoteId : null,
+          text: uploadingAttachments
+            ? "正在添加数据"
+            : submitLabel ||
+              (initial ? "开始检查" : "继续检查"),
+        }),
+      ]),
     ]),
   ]);
   return form;
@@ -3220,76 +3745,80 @@ function questionColumn() {
   if (!panel) {
     return initialQuestionColumn();
   }
+  const answer = normalizeResult(panel);
   const question = panel.question;
+  const mode = activityMode();
+  const needsStatus =
+    sourceHostedRecoveryAvailable() ||
+    ["sent", "processing", "waiting_for_source", "error", "interrupted"].includes(
+      mode,
+    );
   if (!question) {
     return el("section", { class: "question-column" }, [
-      renderPrimaryStatusBlock(),
-      renderHandoffCard(),
-      renderPermissionCard(),
-      renderTimeline(),
       noticeElement(),
-      taskDataSourcePanel(),
+      needsStatus ? renderPrimaryStatusBlock() : null,
+      renderPermissionCard(),
       renderAnswerCard(panel),
-      composer({ initial: false }),
-      renderEndHandoff(),
+      answer
+        ? el("details", { class: "followup-composer" }, [
+            el("summary", { text: "继续追问或补充数据" }),
+            taskDataSourcePanel(),
+            composer({ initial: false }),
+          ])
+        : el("div", {}, [
+            taskDataSourcePanel(),
+            composer({ initial: false }),
+          ]),
+      renderHandoffCard(),
     ]);
   }
 
   return el("section", { class: "question-column" }, [
-    renderPrimaryStatusBlock(),
-    renderHandoffCard(),
-    renderPermissionCard(),
-    renderTimeline(),
     noticeElement(),
+    needsStatus ? renderPrimaryStatusBlock() : null,
+    renderPermissionCard(),
     taskDataSourcePanel(),
     renderAnswerCard(panel),
-    el("p", { class: "goal-label", text: "当前目标" }),
-    el("h2", { class: "goal-title", text: stripHeadingPunctuation(panel.current_goal) }),
-    el("h3", {
-      class: "question-prompt",
-      id: "primary-focus",
-      text: stripHeadingPunctuation(question.prompt),
-    }),
-    el(
-      "fieldset",
-      { class: "option-list", "aria-labelledby": "primary-focus" },
-      optionRows(question),
-    ),
-    el("div", { class: "recommendation", text: panel.recommendation.summary }),
-    evidenceForm(),
-    composer({ initial: false }),
-    renderEndHandoff(),
-    el("div", { class: "meta-row" }, [
-      state.task?.shared_task?.mode === "source_hosted"
-        ? null
-        : el("button", {
-            class: "secondary",
-            type: "button",
-            text: "新建任务",
-            onclick: resetSession,
-          }),
-      el("span", { class: "data", text: `${state.event_count ?? 0} events` }),
+    el("section", { class: "task-question" }, [
+      el("p", { class: "goal-label", text: "接下来" }),
+      el("h2", {
+        class: "goal-title",
+        text: stripHeadingPunctuation(panel.current_goal),
+      }),
+      el("h3", {
+        class: "question-prompt",
+        id: "primary-focus",
+        text: stripHeadingPunctuation(question.prompt),
+      }),
+      el(
+        "fieldset",
+        { class: "option-list", "aria-labelledby": "primary-focus" },
+        optionRows(question),
+      ),
+      el("div", { class: "recommendation", text: panel.recommendation.summary }),
+      evidenceForm(),
+      composer({ initial: false }),
     ]),
+    renderHandoffCard(),
   ]);
 }
 
 function runningQuestionColumn(panel) {
   return el("section", { class: "question-column", "aria-busy": "true" }, [
     renderPrimaryStatusBlock(),
-    renderTimeline(),
-    el("p", { class: "goal-label", text: "Agent 正在处理" }),
-    el("h2", {
-      class: "goal-title",
-      id: "primary-focus",
-      text: "正在准备你的下一条信息",
-    }),
-    el("p", {
-      class: "turn-summary",
-      text: "本轮内容已安全保存。你可以留在本页，或刷新后继续等待。",
-    }),
-    el("div", { class: "skeleton skeleton-row" }),
-    el("div", { class: "skeleton skeleton-row" }),
-    el("div", { class: "skeleton skeleton-row" }),
+    el("div", { class: "running-summary" }, [
+      el("h2", {
+        class: "goal-title",
+        id: "primary-focus",
+        text: "正在整理分析结果",
+      }),
+      el("p", {
+        class: "turn-summary",
+        text: "你可以保持页面打开；结果生成后会自动出现。",
+      }),
+      el("div", { class: "skeleton skeleton-row" }),
+      el("div", { class: "skeleton skeleton-row" }),
+    ]),
     panel
       ? el("p", {
           class: "muted",
@@ -3316,28 +3845,39 @@ function render() {
   if (!state) {
     return;
   }
-  saveStatus.textContent = "本次任务已自动保存";
+  saveStatus.textContent = "本次检查已自动保存";
   const agentLabel =
     state.agent?.driver === "source-external"
-      ? "本地面板 · 只读"
-      : "Agent 已连接";
+      ? "本地处理"
+      : "运行正常";
   setRuntimeStatus(
     activityMode() === "replied"
-      ? `新回复 · ${agentLabel}`
+      ? "分析完成"
       : agentLabel,
     "normal",
   );
   if (state.error) {
     noticeText = userFacingErrorText(state.error);
   }
+  if (brandSubtitle) {
+    brandSubtitle.textContent =
+      state.skill?.name?.trim() || "PC Hardware Workbench";
+  }
+  const isCleanInitialPanel =
+    !state.panel &&
+    state.phase !== "running" &&
+    !noticeText &&
+    !state.error &&
+    !sourceHostedRecoveryAvailable();
+  app.classList.toggle("is-initial-panel", isCleanInitialPanel);
   restoreFreeText();
   app.replaceChildren(
     ...[
       renderRuntimeBindingBanner(),
       renderSourceHostedPhaseNotice(),
-      el("div", { class: "workspace-grid" }, [
+      el("div", { class: "workspace-grid task-wizard-grid" }, [
         questionColumn(),
-        taskSidebar(state.panel),
+        taskInfoDrawer(state.panel),
       ]),
     ].filter(Boolean),
   );
@@ -3486,7 +4026,7 @@ async function recoverSourceHostedTask() {
     return;
   }
   state = result.data;
-  noticeText = "当前 Task 已恢复，可以重新提交或同步本地结果。";
+  noticeText = "已恢复上次检查，问题和数据均已保留。";
   render();
 }
 

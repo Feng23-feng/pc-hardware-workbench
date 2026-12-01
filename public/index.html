@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light" />
     <title>SkillDock</title>
-    <link rel="stylesheet" href="/styles.css?v=20261125-warm4" />
+    <link rel="stylesheet" href="/styles.css?v=20261128-review-r4" />
   </head>
   <body>
     <header class="topbar">
@@ -13,19 +13,10 @@
         <span class="brand-mark" aria-hidden="true"></span>
         <div>
           <h1>SkillDock</h1>
-          <p>技能坞 · PCHW Skill 操作界面</p>
+          <p id="brand-subtitle">PC Hardware Workbench</p>
         </div>
       </div>
       <div class="topbar-actions">
-        <button
-          id="storage-open-button"
-          class="topbar-button"
-          type="button"
-          aria-haspopup="dialog"
-          aria-controls="storage-dialog"
-        >
-          本地存储
-        </button>
         <div class="runtime-line">
           <span class="status-dot" aria-hidden="true"></span>
           <span id="runtime-status">连接 Agent</span>
@@ -44,7 +35,7 @@
           <div>
             <h2 id="storage-title">本地存储</h2>
             <p id="storage-description">
-              SkillDock 程序、回退备份和当前 Task 数据的本地占用。
+              SkillDock 程序、回退备份和当前检查数据的本地占用。
             </p>
           </div>
           <button
@@ -77,12 +68,22 @@
     </main>
 
     <footer class="footer">
-      <span>仅限 127.0.0.1</span>
-      <span>点击选项只修改草稿，发送时才提交一轮</span>
-      <span id="save-status">本次任务已自动保存</span>
+      <div class="footer-links">
+        <span>本机界面</span>
+        <button
+          id="storage-open-button"
+          class="footer-link"
+          type="button"
+          aria-haspopup="dialog"
+          aria-controls="storage-dialog"
+        >
+          文件与存储
+        </button>
+      </div>
+      <span id="save-status">本次检查已自动保存</span>
     </footer>
 
     <noscript>此面板需要本地 JavaScript 才能连接 Agent。</noscript>
-    <script type="module" src="/app.js?v=20261125-warm4"></script>
+    <script type="module" src="/app.js?v=20261128-review-r4"></script>
   </body>
 </html>

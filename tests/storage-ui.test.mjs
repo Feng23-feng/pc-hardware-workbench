@@ -42,6 +42,9 @@ const installLogsRoot = join(localRoot, "install-logs");
 const evidenceDir = process.env.STORAGE_UI_EVIDENCE_DIR
   ? resolve(process.env.STORAGE_UI_EVIDENCE_DIR)
   : "";
+const desktopUiReviewDir = process.env.DESKTOP_UI_REVIEW_DIR
+  ? resolve(process.env.DESKTOP_UI_REVIEW_DIR)
+  : "";
 const port = await new Promise((resolvePromise, rejectPromise) => {
   const server = createTcpServer();
   server.unref();
@@ -97,6 +100,7 @@ await Promise.all([
   writeSizedFile(join(runtimeDir, "tasks", "task.json"), 512, "t"),
   writeSizedFile(join(runtimeDir, "attachments", "sample.csv"), 1024, "a"),
   writeSizedFile(join(runtimeDir, "artifacts", "chart.svg"), 2048, "s"),
+  writeSizedFile(join(localRoot, "unmanaged.bin"), 8192, "u"),
   writeSizedFile(join(protectedBackup, "app.bin"), 1024, "p"),
   writeSizedFile(join(obsoleteBackup, "app.bin"), 2048, "o"),
   writeSizedFile(join(installLogsRoot, "install.log"), 512, "l"),
@@ -232,6 +236,20 @@ try {
     )`,
     "main panel did not finish booting",
   );
+  if (desktopUiReviewDir) {
+    await mkdir(desktopUiReviewDir, { recursive: true });
+    const initialScreenshot = await browser.cdp.send(
+      "Page.captureScreenshot",
+      {
+        format: "png",
+        fromSurface: true,
+      },
+    );
+    await writeFile(
+      join(desktopUiReviewDir, "01-fresh-task-desktop.png"),
+      Buffer.from(initialScreenshot.data, "base64"),
+    );
+  }
   await evaluate(
     browser.cdp,
     `document.querySelector("#storage-open-button").click()`,
@@ -245,6 +263,20 @@ try {
     })()`,
     "storage dialog did not load",
   );
+  if (desktopUiReviewDir) {
+    await new Promise((resolvePromise) => setTimeout(resolvePromise, 150));
+    const storageScreenshot = await browser.cdp.send(
+      "Page.captureScreenshot",
+      {
+        format: "png",
+        fromSurface: true,
+      },
+    );
+    await writeFile(
+      join(desktopUiReviewDir, "06-storage-desktop.png"),
+      Buffer.from(storageScreenshot.data, "base64"),
+    );
+  }
 
   const desktop = await evaluate(
     browser.cdp,
@@ -252,10 +284,38 @@ try {
       const dialog = document.querySelector("#storage-dialog");
       const content = document.querySelector("#storage-content");
       const meter = document.querySelector(".storage-meter");
+      const contentRect = content.getBoundingClientRect();
+      const backupActionTops = [
+        "选择清理旧备份",
+        "导出最近回退备份",
+      ].map(
+        (label) =>
+          [...dialog.querySelectorAll(".storage-actions-inline button")]
+            .find((button) => button.textContent.includes(label))
+            ?.getBoundingClientRect().top ?? -1
+      );
       return {
         dialogOpen: dialog.open,
+        dialogWidth: dialog.getBoundingClientRect().width,
+        totalLabel:
+          document.querySelector(".storage-total span")?.textContent?.trim() ??
+          "",
         total: document.querySelector(".storage-total strong").textContent.trim(),
         rowCount: document.querySelectorAll(".storage-row").length,
+        rowLabels: [...document.querySelectorAll(".storage-row-label")]
+          .map((item) => item.textContent.trim()),
+        cleanupHeading:
+          document.querySelector(".storage-cleanup h3")?.textContent?.trim() ??
+          "",
+        visibleRowCount: [...document.querySelectorAll(".storage-row")]
+          .filter((row) => {
+            const rect = row.getBoundingClientRect();
+            return rect.top >= contentRect.top && rect.bottom <= contentRect.bottom;
+          }).length,
+        backupActionTops,
+        unmanagedNote:
+          document.querySelector(".storage-unmanaged-note")?.textContent?.trim() ??
+          "",
         cleanupButton: [...dialog.querySelectorAll("button")]
           .some((button) => button.textContent.includes("选择清理旧备份")),
         horizontalOverflow: content.scrollWidth > content.clientWidth,
@@ -272,8 +332,18 @@ try {
     })()`,
   );
   assert.equal(desktop.dialogOpen, true);
+  assert.ok(desktop.dialogWidth >= 758 && desktop.dialogWidth <= 762);
+  assert.equal(desktop.totalLabel, "本地数据占用");
   assert.match(desktop.total, /\d/u);
-  assert.equal(desktop.rowCount, 11);
+  assert.equal(desktop.rowCount, 10);
+  assert.equal(desktop.rowLabels.includes("其他本地文件"), false);
+  assert.equal(desktop.rowLabels.some((label) => /Runtime|Task/u.test(label)), false);
+  assert.equal(desktop.cleanupHeading, "程序回退备份");
+  assert.ok(desktop.visibleRowCount >= 2, JSON.stringify(desktop));
+  assert.ok(desktop.backupActionTops.every((top) => top >= 0));
+  assert.ok(Math.abs(desktop.backupActionTops[0] - desktop.backupActionTops[1]) <= 2);
+  assert.match(desktop.unmanagedNote, /另有 8\.\d KB 本地文件/u);
+  assert.match(desktop.unmanagedNote, /不会改动它们/u);
   assert.equal(desktop.cleanupButton, true);
   assert.equal(desktop.horizontalOverflow, false);
   assert.equal(desktop.dialogOverflow, false);
@@ -285,6 +355,53 @@ try {
   assert.ok(desktop.firstMeterWidth > 0);
   assert.equal(desktop.cleanupBeforeRows, true);
 
+  const fixedHeader = await evaluate(
+    browser.cdp,
+    `(() => {
+      const dialog = document.querySelector("#storage-dialog");
+      const content = document.querySelector("#storage-content");
+      const header = document.querySelector(".storage-header");
+      const close = document.querySelector("#storage-close-button");
+      content.scrollTop = content.scrollHeight;
+      close.focus();
+      const dialogRect = dialog.getBoundingClientRect();
+      const headerRect = header.getBoundingClientRect();
+      const closeRect = close.getBoundingClientRect();
+      return {
+        headerTopAligned:
+          Math.abs(headerRect.top - dialogRect.top) <= 1,
+        closeVisible:
+          closeRect.width > 0 &&
+          closeRect.height > 0 &&
+          closeRect.top >= dialogRect.top &&
+          closeRect.bottom <= dialogRect.bottom,
+        closeFocused: document.activeElement === close
+      };
+    })()`,
+  );
+  assert.equal(fixedHeader.headerTopAligned, true);
+  assert.equal(fixedHeader.closeVisible, true);
+  assert.equal(fixedHeader.closeFocused, true);
+
+  const retainedBackup = await evaluate(
+    browser.cdp,
+    `(() => {
+      const content = document.querySelector("#storage-content");
+      content.scrollTop = 0;
+      const details = document.querySelector(".storage-technical-details");
+      details.querySelector("summary").click();
+      return {
+        open: details.open,
+        text: details.textContent.trim()
+      };
+    })()`,
+  );
+  assert.equal(retainedBackup.open, true);
+  assert.match(
+    retainedBackup.text,
+    /Runtime-previous-backup-20261120-120000/u,
+  );
+
   await new Promise((resolvePromise) => setTimeout(resolvePromise, 250));
   if (evidenceDir) {
     const screenshot = await browser.cdp.send("Page.captureScreenshot", {
@@ -294,6 +411,34 @@ try {
     await writeFile(
       join(evidenceDir, "storage-dialog-desktop.png"),
       Buffer.from(screenshot.data, "base64"),
+    );
+    await evaluate(
+      browser.cdp,
+      `(() => {
+        const content = document.querySelector("#storage-content");
+        content.scrollTop = content.scrollHeight;
+        return content.scrollTop;
+      })()`,
+    );
+    await new Promise((resolvePromise) => setTimeout(resolvePromise, 150));
+    const breakdownScreenshot = await browser.cdp.send(
+      "Page.captureScreenshot",
+      {
+        format: "png",
+        captureBeyondViewport: false,
+      },
+    );
+    await writeFile(
+      join(evidenceDir, "storage-dialog-breakdown.png"),
+      Buffer.from(breakdownScreenshot.data, "base64"),
+    );
+    await evaluate(
+      browser.cdp,
+      `(() => {
+        const content = document.querySelector("#storage-content");
+        content.scrollTop = 0;
+        return true;
+      })()`,
     );
   }
 
@@ -317,7 +462,7 @@ try {
   );
   await waitFor(
     browser.cdp,
-    `document.querySelector(".storage-confirm h3")?.textContent === "确认清理旧备份"`,
+    `document.querySelector(".storage-confirm h3")?.textContent === "确认清理旧程序备份"`,
     "storage confirmation did not render",
   );
   if (evidenceDir) {
@@ -330,6 +475,64 @@ try {
       Buffer.from(screenshot.data, "base64"),
     );
   }
+  const cleanupImpact = await evaluate(
+    browser.cdp,
+    `document.querySelector(".storage-confirm")?.textContent?.trim() ?? ""`,
+  );
+  assert.match(cleanupImpact, /预计释放/u);
+  assert.match(cleanupImpact, /最近一个回退点/u);
+
+  await evaluate(
+    browser.cdp,
+    `(() => {
+      window.__storageCleanupOriginalFetch = window.fetch;
+      window.fetch = (input, init) => {
+        const url =
+          typeof input === "string" ? input : input?.url ?? "";
+        if (url.includes("/api/storage/cleanup-runtime-backups")) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({ error: "模拟清理失败" }),
+              {
+                status: 500,
+                headers: { "Content-Type": "application/json" }
+              }
+            )
+          );
+        }
+        return window.__storageCleanupOriginalFetch(input, init);
+      };
+      [...document.querySelectorAll(".storage-confirm button")]
+        .find((button) => button.textContent === "确认清理")?.click();
+      return true;
+    })()`,
+  );
+  await waitFor(
+    browser.cdp,
+    `document.querySelector(".storage-message.is-error")
+      ?.textContent?.includes("模拟清理失败")`,
+    "storage cleanup failure did not render",
+  );
+  await evaluate(
+    browser.cdp,
+    `(() => {
+      window.fetch = window.__storageCleanupOriginalFetch;
+      delete window.__storageCleanupOriginalFetch;
+      return true;
+    })()`,
+  );
+  assert.equal((await stat(obsoleteBackup)).isDirectory(), true);
+
+  await evaluate(
+    browser.cdp,
+    `[...document.querySelectorAll("#storage-dialog button")]
+      .find((button) => button.textContent.includes("选择清理旧备份")).click()`,
+  );
+  await waitFor(
+    browser.cdp,
+    `Boolean(document.querySelector(".storage-confirm"))`,
+    "storage confirmation did not reopen after failure",
+  );
   await evaluate(
     browser.cdp,
     `[...document.querySelectorAll(".storage-confirm button")]
@@ -364,6 +567,11 @@ try {
   );
   assert.equal((await stat(protectedBackup)).isDirectory(), true);
   await assert.rejects(() => stat(obsoleteBackup), { code: "ENOENT" });
+  const totalAfterCleanup = await evaluate(
+    browser.cdp,
+    `document.querySelector(".storage-total strong")?.textContent?.trim() ?? ""`,
+  );
+  assert.notEqual(totalAfterCleanup, desktop.total);
 
   await waitFor(
     browser.cdp,
@@ -397,13 +605,13 @@ try {
   await evaluate(
     browser.cdp,
     `[...document.querySelectorAll("#storage-dialog button")]
-      .find((button) => button.textContent.includes("生成 Task 数据导出")).click()`,
+      .find((button) => button.textContent.includes("生成检查数据导出")).click()`,
   );
   await waitFor(
     browser.cdp,
     `[...document.querySelectorAll(".storage-export-link")]
-      .some((link) => link.textContent.includes("下载当前 Task 导出"))`,
-    "Task export link did not render",
+      .some((link) => link.textContent.includes("下载当前检查任务导出"))`,
+    "check-task export link did not render",
   );
   await evaluate(
     browser.cdp,
@@ -430,7 +638,7 @@ try {
     browser.cdp,
     `(() => {
       const link = [...document.querySelectorAll(".storage-export-link")]
-        .find((item) => item.textContent.includes("下载当前 Task 导出"));
+        .find((item) => item.textContent.includes("下载当前检查任务导出"));
       link.addEventListener("click", (event) => event.preventDefault(), {
         once: true,
       });
@@ -440,7 +648,7 @@ try {
   await waitFor(
     browser.cdp,
     `!document.querySelector("#storage-task-export-ack").disabled`,
-    "Task export acknowledgement did not unlock after download",
+    "check-task export acknowledgement did not unlock after download",
   );
   await evaluate(
     browser.cdp,
@@ -449,7 +657,7 @@ try {
   await waitFor(
     browser.cdp,
     `!document.querySelector(".storage-task-danger .danger-outline").disabled`,
-    "Task cleanup did not unlock after export acknowledgement",
+    "check-task cleanup did not unlock after export acknowledgement",
   );
   await evaluate(
     browser.cdp,
@@ -458,8 +666,8 @@ try {
   await waitFor(
     browser.cdp,
     `document.querySelector(".storage-task-confirm h3")?.textContent ===
-      "确认清空 Task 与证据"`,
-    "Task cleanup confirmation did not render",
+      "确认清空检查任务与证据"`,
+    "check-task cleanup confirmation did not render",
   );
   await evaluate(
     browser.cdp,
@@ -480,14 +688,14 @@ try {
   await evaluate(
     browser.cdp,
     `[...document.querySelectorAll(".storage-task-confirm button")]
-      .find((button) => button.textContent === "确认清空 Task").click()`,
+      .find((button) => button.textContent === "确认清空检查任务").click()`,
   );
   await waitFor(
     browser.cdp,
     `document.querySelector(".storage-danger-zone")?.classList.contains(
       "is-cleared"
     )`,
-    "Task cleanup result did not render",
+    "check-task cleanup result did not render",
   );
   await evaluate(
     browser.cdp,
@@ -551,6 +759,47 @@ try {
       Buffer.from(screenshot.data, "base64"),
     );
   }
+
+  await browser.cdp.send("Input.dispatchKeyEvent", {
+    type: "keyDown",
+    key: "Escape",
+    code: "Escape",
+    windowsVirtualKeyCode: 27,
+    nativeVirtualKeyCode: 27,
+  });
+  await browser.cdp.send("Input.dispatchKeyEvent", {
+    type: "keyUp",
+    key: "Escape",
+    code: "Escape",
+    windowsVirtualKeyCode: 27,
+    nativeVirtualKeyCode: 27,
+  });
+  await waitFor(
+    browser.cdp,
+    `!document.querySelector("#storage-dialog")?.open`,
+    "Escape did not close the storage dialog",
+  );
+
+  await evaluate(
+    browser.cdp,
+    `document.querySelector("#storage-open-button").click()`,
+  );
+  await waitFor(
+    browser.cdp,
+    `document.querySelector("#storage-dialog")?.open === true`,
+    "storage dialog did not reopen for backdrop test",
+  );
+  const backdropClosed = await evaluate(
+    browser.cdp,
+    `(() => {
+      const dialog = document.querySelector("#storage-dialog");
+      dialog.dispatchEvent(
+        new MouseEvent("click", { bubbles: true, cancelable: true })
+      );
+      return !dialog.open;
+    })()`,
+  );
+  assert.equal(backdropClosed, true);
 
   console.log(
     "Storage dialog desktop/mobile render, confirmation and cleanup: PASS",
