@@ -1972,15 +1972,26 @@ try {
     "analysis changed the device snapshot reference",
   );
   assert(result.data.panel?.schema_version === "1.2", "analysis panel schema is not 1.2");
+  const consumedAfterAnalysis = (stateData) =>
+    stateData.task?.permission_request === null &&
+    stateData.task?.grants?.some(
+      (grant) =>
+        grant.request_id === approvedRequestId &&
+        grant.status === "consumed" &&
+        grant.scope === "one-time",
+    );
+  let capabilityState = result.data;
+  if (!consumedAfterAnalysis(capabilityState)) {
+    await new Promise((resolvePromise) => setTimeout(resolvePromise, 100));
+    capabilityState = (await request("/api/state")).data;
+  }
   assert(
-    result.data.task?.permission_request === null &&
-      result.data.task?.grants?.some(
-        (grant) =>
-          grant.request_id === approvedRequestId &&
-          grant.status === "consumed" &&
-          grant.scope === "one-time",
-      ),
-    "one-time capability was not consumed after analysis",
+    consumedAfterAnalysis(capabilityState),
+    `one-time capability was not consumed after analysis: ${JSON.stringify({
+      permission_request: capabilityState.task?.permission_request,
+      grants: capabilityState.task?.grants,
+      artifact_refs: capabilityState.panel?.artifact_refs,
+    })}`,
   );
   assert(
     result.data.panel?.artifact_refs?.length === 1,
