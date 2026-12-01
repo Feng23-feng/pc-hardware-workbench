@@ -6,15 +6,15 @@ in the others.
 
 | Layer | Current version | Compatibility rule |
 |---|---:|---|
-| SkillDock application | `0.1.0-rc.7` | Windows release candidate `rc.7`; public test asset, not formally stable |
+| SkillDock application | `0.1.0-rc.8` | Windows local release candidate `rc.8`; not uploaded or formally stable |
 | SkillSurface contract | `1.0` | additive changes stay within major version 1 |
 | SkillRuntime contract | `1.0` | hosts and Skills negotiate the declared API version |
 | AgentDriver contract | `1.0` | adapters declare capabilities rather than platform names |
 | Agent Bridge contract | `0.1-draft` | draft schemas and local HTTP driver exist; not stable until two independent Agent implementations pass one contract suite |
-| PC Hardware Workbench Skill | `2.9.3` | release-candidate package version; R7 evidence source was `2.7.4` |
+| PC Hardware Workbench Skill | `2.9.4-test.1` | public PCHW test asset integrated into the local rc.8 candidate; R7 evidence source was `2.7.4` |
 
-The `0.1.0-rc.7` identifier is the seventh Windows release candidate. It is not a
-stable or formally released version. The `private` package flag remains enabled
+The `0.1.0-rc.8` identifier is the eighth Windows release candidate. It has not
+been uploaded and is not stable or formally released. The `private` package flag remains enabled
 because this project is distributed as a local Windows archive, not as an npm
 package. A release candidate must not imply that an experimental adapter or
 domain Skill has passed clean-machine, default-entry, or production acceptance.

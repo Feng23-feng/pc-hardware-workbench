@@ -1,5 +1,18 @@
 # Changelog
 
+## SkillDock 0.1.0-rc.8 / PCHW 2.9.4-test.1 - 2026-12-01
+
+- Preserve the reviewed Graphite Copper 2.0 result-first UI and the completed
+  Runtime result, recovery, artifact-ownership, schema, and permission behavior.
+- Integrate the exact PCHW `2.9.4-test.1` release tree from commit
+  `abe3410ab4bf967355f2e025ad3e2f5d638bab7a`, including the dual PresentMon
+  timing-scope analysis, evidence semantics, and updated compatibility tests.
+- Scope `runtime_binding_hint` cookies by Runtime launch ID and clear the legacy
+  host-shared cookie so two local Runtime ports can remain open without
+  overwriting each other's binding evidence.
+- Prepare a local rc.8 integrated, user, and Runtime-only candidate for review.
+  No GitHub upload, tag, formal release, or stable-release claim is included.
+
 ## SkillDock 0.1.0-rc.7 / PCHW 2.9.3 - 2026-11-25
 
 - Apply the Graphite Copper × Cobalt Archive palette to SkillDock using separate

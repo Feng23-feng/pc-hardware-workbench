@@ -1,6 +1,6 @@
 # Component and evidence matrix
 
-Snapshot: 2026-11-25 (+08:00)
+Snapshot: 2026-12-01 (+08:00)
 
 This is the canonical version-and-support matrix for the SkillDock / PC
 Hardware Workbench delivery. Release assets are immutable; a newer matrix does
@@ -10,23 +10,23 @@ not rewrite an older public tag.
 
 | Surface | Current test build | Latest public asset | Contains | Promised scope | Evidence state |
 | --- | --- | --- | --- | --- | --- |
-| SkillDock Runtime | `0.1.0-rc.7` | `0.1.0-rc.7` | Runtime, embedded Node, browser surface | Codex current conversation only | Frozen-runtime, package verification, and visible Edge regression pass; Clean Windows and stable-release signoff pending |
-| PCHW Skill | `2.9.3` | `2.9.3-test.1` | Skill instructions, references, scripts | Codex supported; DSH and other hosts are structural-install candidates only; no panel promise outside Codex | Skill validator, full tests, machine-checked surface contract, and public 2.9.3 test assets pass |
-| PCHW Portable | `2.9.3` | `2.9.3-test.1` | Standalone menu and local tools | Windows without an Agent | Public 2.9.3 test asset validated |
-| Runtime-only package | `0.1.0-rc.7` | `0.1.0-rc.7` | Runtime, embedded Node, runtime installer | An installed compatible PCHW Skill; Codex panel only | Build and verifier pass; separate Skill-only plus Runtime-only combination remains unaccepted |
-| Integrated user package | `0.1.0-rc.7` | `0.1.0-rc.7` | PCHW Skill, SkillDock Runtime, installer, uninstaller, licenses | Windows 11 x64, Codex Desktop, Microsoft Edge; current conversation only | Build, package verification, and visible Edge PASS; Clean Windows and stable user signoff pending |
+| SkillDock Runtime | `0.1.0-rc.8` local candidate | `0.1.0-rc.7` | Runtime, embedded Node, browser surface | Codex current conversation only | Frozen Node/SQLite source regression passes; package and visible-browser verification pending |
+| PCHW Skill | `2.9.4-test.1` | `2.9.4-test.1` | Skill instructions, references, scripts | Codex supported; DSH and other hosts are structural-install candidates only; no panel promise outside Codex | PCHW full automated suite and SkillDock integration regression pass; Live Collector/LHM SKIP without authorized live environment |
+| PCHW Portable | `2.9.4-test.1` | `2.9.4-test.1` | Standalone menu and local tools | Windows without an Agent | Public 2.9.4 test asset validated |
+| Runtime-only package | `0.1.0-rc.8` local candidate | `0.1.0-rc.7` | Runtime, embedded Node, runtime installer | An installed compatible PCHW Skill; Codex panel only | Source regression passes; local build and verifier pending |
+| Integrated user package | `0.1.0-rc.8` local candidate | `0.1.0-rc.7` | PCHW Skill, SkillDock Runtime, installer, uninstaller, licenses | Windows 11 x64, Codex Desktop, Microsoft Edge; current conversation only | Source regression passes; package verifier and visible Edge regression pending; Clean Windows and stable user signoff pending |
 
 ## Version identities
 
 ```text
-SkillDock current test build:      0.1.0-rc.7
+SkillDock current test build:      0.1.0-rc.8 (local candidate)
 Latest public SkillDock release:   0.1.0-rc.7
-PCHW Skill content version:       2.9.3
-Latest public PCHW asset:         2.9.3-test.1
-PCHW source tree:                 64be805e2e7620b948b282eba6f235cc2451bcb929b23fd06fe5b6e69b7f83d4
-PCHW source tree files:           151
-PCHW packaged install subset:     recorded by the verified rc.7 RC-MANIFEST.json
-PCHW source commit:               6d4aba54cfe4bd2e80f178b04cd2074c0eb9c030
+PCHW Skill content version:       2.9.4
+Latest public PCHW asset:         2.9.4-test.1
+PCHW source tree:                 ae0a1fec5e9afca8b6c6c6f8fef68f47fa5abf25a378b7ae71c4398f67f7b841
+PCHW source tree files:           157
+PCHW packaged install subset:     tests excluded; recorded by the rc.8 RC-MANIFEST.json
+PCHW source commit:               abe3410ab4bf967355f2e025ad3e2f5d638bab7a
 Bundled Node:                     24.22.1
 Bundled SQLite:                   3.53.4
 PCHW surface contract:            pchw-source-hosted 1.0.0
@@ -36,10 +36,10 @@ Runtime UI state schema support: exact 1.2
 Runtime event schema support:    exact 1.0
 ```
 
-The public `PCHW-Skill-2.9.3-test.1-*.zip` and
-`pc-hardware-portable-v2.9.3-test.1.zip` assets were rebuilt for this test
+The public `pc-hardware-workbench-v2.9.4-test.1-*.zip` and
+`pc-hardware-portable-v2.9.4-test.1.zip` assets are the upstream PCHW test
 release. They must not be described as byte-identical to the Skill subset
-inside the integrated rc.7 package.
+inside the integrated rc.8 package because the package excludes `tests`.
 
 ## Runtime-only compatibility
 
@@ -72,7 +72,7 @@ hard-coded file count as the compatibility contract.
 
 The current product package uses the embedded frozen Node runtime. A separate
 local-Node edition and automatic local-Node detection are deferred; they are not
-part of rc.7.
+part of rc.8.
 
 Developers and CI must run release-equivalent checks through:
 
@@ -93,7 +93,6 @@ the source-hosted test profile.
 - `reused`: an existing immutable asset, not a claim that it was rebuilt from
   the current source tree.
 
-rc.7 is the latest public SkillDock test release. rc.5 remains the previous
-PCHW 2.9.0 contract-only panel test build, and rc.4 remains the earlier PCHW
-2.8.0 panel test build. Clean Windows acceptance and stable-release signoff for
-rc.7 remain PENDING.
+rc.7 remains the latest public SkillDock test release. rc.8 is a local candidate
+and has not been uploaded. Clean Windows acceptance and stable-release signoff
+for rc.8 remain PENDING.

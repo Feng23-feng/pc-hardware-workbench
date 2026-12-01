@@ -10,7 +10,7 @@ free loopback port, starts `app/server.mjs` with the bundled Node runtime, waits
 for health, validates the selected PCHW surface contract, and opens the
 browser.
 
-Build the Windows public test package with:
+Build the Windows local-candidate package with:
 
 ```powershell
 pnpm build:win-rc
@@ -21,9 +21,9 @@ pnpm build:runtime-only
 pnpm verify:runtime-only
 ```
 
-The test package is written as
-`dist/SkillDock-PCHW-0.1.0-rc.7-win-x64.zip`. The RC builder refuses to replace
-an existing candidate, bundles PCHW `2.9.3` with the
+The local test package is written as
+`dist/SkillDock-PCHW-0.1.0-rc.8-win-x64.zip`. The RC builder refuses to replace
+an existing candidate, bundles PCHW `2.9.4-test.1` with the
 `pchw-source-hosted` `1.0.0` contract, UI state schema `1.2`, event schema
 `1.0`, records the exact Git worktree state, and emits package and archive
 hashes. PCHW `2.8.0` remains accepted only through the exact legacy bridge;
