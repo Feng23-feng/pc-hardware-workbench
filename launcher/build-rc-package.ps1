@@ -609,7 +609,8 @@ Write-Utf8Text -Path $ReleaseSourceDriverPath -Text $ReleaseSourceDriver
 $ReleaseSkillDiscoveryPath = Join-Path `
     $ReleaseAppRoot `
     "lib\skill-discovery.mjs"
-$ReleaseSkillDiscovery = Read-Utf8Text -Path $ReleaseSkillDiscoveryPath
+$ReleaseSkillDiscovery = (Read-Utf8Text -Path $ReleaseSkillDiscoveryPath).
+    Replace("`r`n", "`n")
 $ReleaseSkillDiscovery = $ReleaseSkillDiscovery.Replace(
     '    join(homedir(), ".dsh", "skills"),' + "`n",
     ""
