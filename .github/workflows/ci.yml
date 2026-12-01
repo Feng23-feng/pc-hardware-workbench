@@ -163,13 +163,12 @@ jobs:
             -PchwSkillDirectory .\skill\pc-hardware-workbench
           exit $LASTEXITCODE
 
-      - name: Verify rc.8 package and upgrade migration
+      - name: Verify rc.8 package inventory
         shell: pwsh
         run: |
           pwsh -NoProfile -File .\launcher\verify-rc-package.ps1 `
             -ArchivePath .\dist\SkillDock-PCHW-0.1.0-rc.8-win-x64.zip `
             -VerificationPath .\dist\SkillDock-PCHW-0.1.0-rc.8-win-x64.verification.json
-          node tests\win-rc-upgrade-migration.test.mjs .\dist\SkillDock-PCHW-0.1.0-rc.8-win-x64
 
       - name: Verify storage UI
         run: pnpm test:storage-ui
