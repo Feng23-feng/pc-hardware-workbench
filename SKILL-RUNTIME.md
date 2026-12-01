@@ -49,7 +49,8 @@ Required methods:
 - `revokePermission({ task, body, host })`
 - `getLocalAction(actionId)`
 - `runLocalAction({ actionId, input, task, attachment, host })`
-- `getArtifact(artifactId)`
+- `getArtifact(artifactId, { taskId })` — runtimes with task-owned artifacts must
+  verify current task ownership and content integrity before returning them.
 - `buildHandoffContext({ task, panel })`
 
 The base implementation lives in `lib/skill-runtime.mjs`. Runtimes are loaded

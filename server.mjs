@@ -2352,7 +2352,10 @@ function serveArtifact(url, response) {
   if (!match) {
     return false;
   }
-  const artifact = skillRuntime.getArtifact(match[1]);
+  const taskId = state?.task?.task_id ?? null;
+  const artifact = taskId
+    ? skillRuntime.getArtifact(match[1], { taskId })
+    : null;
   if (!artifact) {
     writeJson(response, 404, { error: "图表不存在" });
     return true;
@@ -2369,7 +2372,7 @@ function serveArtifact(url, response) {
   response.writeHead(200, {
     "Content-Type": artifact.mime,
     "Content-Length": body.length,
-    "Cache-Control": "private, max-age=31536000, immutable",
+    "Cache-Control": "private, no-store",
     ETag: `"${artifact.sha256}"`,
     "Content-Disposition": download
       ? `attachment; filename="${filename}"`

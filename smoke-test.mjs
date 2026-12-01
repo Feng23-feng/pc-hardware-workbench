@@ -524,23 +524,85 @@ try {
     assert(actual === expected, `status mode expected ${expected}, received ${actual}`);
   }
 
+  const agentDisplayRecommendations = [
+    { id: "one", title: "记录日期", detail: "记录日期", risk: "low", evidence_goal: "时间" },
+    { id: "two", title: "记录现场", detail: "记录现场", risk: "low", evidence_goal: "现场" },
+    { id: "three", title: "记录日志", detail: "记录日志", risk: "low", evidence_goal: "日志" },
+  ];
   const displayPanel = enforceDisplayEvidenceContract(
     {
       schema_version: "1.1",
-      recommendations: [
-        { id: "one", title: "记录日期", detail: "记录日期", risk: "low", evidence_goal: "时间" },
-        { id: "two", title: "记录现场", detail: "记录现场", risk: "low", evidence_goal: "现场" },
-        { id: "three", title: "记录日志", detail: "记录日志", risk: "low", evidence_goal: "日志" },
-      ],
+      recommendations: agentDisplayRecommendations,
     },
-    { text: "只有一款游戏会黑屏和掉帧" },
+    {
+      text: "只有一款游戏会黑屏和掉帧",
+      task_context: { objective: "只有一款游戏会黑屏和掉帧" },
+    },
   );
   const displayText = displayPanel.recommendations
     .map((item) => `${item.title} ${item.detail}`)
     .join(" ");
-  assert(/固定/u.test(displayText), "display guard omitted fixed-scene evidence");
-  assert(/事件查看器/u.test(displayText), "display guard omitted event evidence");
-  assert(/HWiNFO/u.test(displayText), "display guard omitted GPU telemetry evidence");
+  assert(
+    displayPanel.recommendations.length === 3 &&
+      !/固定场景|事件查看器|HWiNFO/u.test(displayText),
+    "Runtime injected diagnostic recommendations instead of leaving them to the Agent",
+  );
+
+  const hazardPanel = enforceDisplayEvidenceContract(
+    {
+      schema_version: "1.1",
+      status: "blocked",
+      result_title: "停止测试",
+      current_goal: "检查游戏掉帧",
+      recommendations: agentDisplayRecommendations,
+      priorityAction: {
+        title: "停止测试",
+        detail: "然后继续通电复测。",
+      },
+      actions: [],
+    },
+    {
+      task_context: { objective: "电脑冒烟，有火花" },
+    },
+  );
+  assert(hazardPanel.status === "blocked", "physical hazard did not force blocked status");
+  assert(
+    hazardPanel.priorityAction?.title === "立即停止使用并断开电源",
+    "physical hazard did not force the canonical stop action",
+  );
+  assert(
+    !/然后继续|继续通电复测|重新通电/u.test(
+      hazardPanel.priorityAction?.detail ?? "",
+    ),
+    "physical hazard retained a conflicting Agent-authored stop detail",
+  );
+  assert(
+    hazardPanel.recommendations.every(
+      (item) => !agentDisplayRecommendations.some((routine) => routine.id === item.id),
+    ),
+    "physical hazard retained routine diagnostic recommendations",
+  );
+
+  const ordinaryBlockedPanel = {
+    schema_version: "1.1",
+    status: "blocked",
+    result_title: "需要只读权限",
+    current_goal: "当前没有权限读取传感器数据",
+    recommendations: agentDisplayRecommendations,
+    priorityAction: {
+      title: "允许一次只读分析",
+      detail: "重新授权当前附件后继续检查。",
+    },
+    actions: [],
+  };
+  assert(
+    JSON.stringify(
+      enforceDisplayEvidenceContract(ordinaryBlockedPanel, {
+        task_context: { objective: "当前没有权限读取传感器数据" },
+      }),
+    ) === JSON.stringify(ordinaryBlockedPanel),
+    "ordinary blocked states must remain Agent-authored",
+  );
 
   const grantNow = Date.parse("2026-11-15T12:00:00.000Z");
   const grantTaskId = "task-capability-unit";
@@ -1394,7 +1456,16 @@ try {
 
   result = await firstSubmitPromise;
   assert(result.response.ok, `first submit failed: ${result.data.error}`);
-  assert(result.data.panel?.question?.id === "slowdown-timing", "missing timing question");
+  assert(
+    result.data.panel?.question?.id === "slowdown-timing",
+    `missing timing question: ${JSON.stringify({
+      status: result.data.panel?.status,
+      result_title: result.data.panel?.result_title,
+      question: result.data.panel?.question,
+      current_goal: result.data.panel?.current_goal,
+      objective: result.data.task?.objective,
+    })}`,
+  );
   assert(result.data.panel?.schema_version === "1.2", "new result schema was not used");
   assert(result.data.panel?.recommendations?.length >= 2, "result has no substantive recommendations");
   assert(result.data.panel?.priorityAction?.title, "result has no priority action");
@@ -1768,6 +1839,7 @@ try {
       attachment_id: csvId,
       warmup_seconds: null,
       duration_seconds: null,
+      chart_preset: "FirstPass",
     }),
   });
   assert(
@@ -1840,6 +1912,7 @@ try {
       attachment_id: csvId,
       warmup_seconds: null,
       duration_seconds: null,
+      chart_preset: "FirstPass",
     }),
   });
   assert(
@@ -1888,6 +1961,7 @@ try {
       attachment_id: csvId,
       warmup_seconds: null,
       duration_seconds: null,
+      chart_preset: "FirstPass",
     }),
   });
   assert(result.response.ok, `valid CSV analysis failed: ${result.data.error}`);
@@ -1983,8 +2057,8 @@ try {
     "artifact content type changed",
   );
   assert(
-    artifactContent.headers.get("cache-control")?.includes("immutable"),
-    "artifact cache policy is not immutable",
+    artifactContent.headers.get("cache-control")?.includes("no-store"),
+    "artifact responses must revalidate ownership and integrity",
   );
   assert((await artifactContent.text()).includes("<svg"), "artifact endpoint returned no SVG");
   const artifactDownload = await fetch(
@@ -2063,6 +2137,7 @@ try {
       attachment_id: csvId,
       warmup_seconds: null,
       duration_seconds: null,
+      chart_preset: "FirstPass",
     }),
   });
   assert(result.response.ok, "repeat CSV analysis failed");
@@ -2085,6 +2160,7 @@ try {
     body: JSON.stringify({
       attachment_id: csvId,
       ...taskScopedWindow,
+      chart_preset: "FirstPass",
     }),
   });
   assert(
@@ -2119,6 +2195,7 @@ try {
     body: JSON.stringify({
       attachment_id: csvId,
       ...taskScopedWindow,
+      chart_preset: "FirstPass",
     }),
   });
   assert(
@@ -2151,6 +2228,7 @@ try {
       attachment_id: csvId,
       warmup_seconds: 1,
       duration_seconds: 2,
+      chart_preset: "FirstPass",
     }),
   });
   assert(
@@ -2237,14 +2315,19 @@ try {
     result.data.panel?.artifact_refs?.length === 0,
     "invalid CSV produced a fake chart artifact",
   );
+  const invalidAnalysisCallouts = (
+    result.data.panel?.blocks ?? []
+  ).filter(
+    (block) => block.type === "callout" && block.tone === "warning",
+  );
   assert(
-    result.data.panel?.blocks?.some(
+    invalidAnalysisCallouts.some(
       (block) =>
-        block.type === "callout" &&
-        block.tone === "warning" &&
-        /无法生成图表/u.test(block.title),
+        /未找到可分析的传感器列/u.test(block.title),
     ),
-    "invalid CSV did not return a deterministic failure card",
+    `invalid CSV did not return a deterministic failure card: ${JSON.stringify(
+      invalidAnalysisCallouts.map((block) => block.title),
+    )}`,
   );
   assert(
     result.data.thread_id === analysisThreadId &&
