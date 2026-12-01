@@ -3,7 +3,7 @@
 - SkillDock application: `0.1.0-rc.8`
 - PC Hardware Workbench Skill: `2.9.4-test.1`
 - PCHW Skill source tree SHA-256:
-  `ae0a1fec5e9afca8b6c6c6f8fef68f47fa5abf25a378b7ae71c4398f67f7b841`
+  `fbd9ec1f34bad0c7929aab59d533472fce7c2522a7466ae680731e1a157a2509`
 - PCHW Skill source tree files: `157`
 - PCHW source commit: `abe3410ab4bf967355f2e025ad3e2f5d638bab7a`
 - PCHW installer asset SHA-256:

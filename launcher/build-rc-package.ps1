@@ -6,6 +6,8 @@ param(
 
     [string]$PchwSkillDirectory = "",
 
+    [string]$PchwGitRoot = "",
+
     [switch]$AllowDirtySource
 )
 
@@ -278,7 +280,12 @@ if (
     )
 }
 
-$PchwRepositoryRoot = Split-Path -Parent (Split-Path -Parent $resolvedSkill)
+$PchwRepositoryRoot = if ([string]::IsNullOrWhiteSpace($PchwGitRoot)) {
+    Split-Path -Parent (Split-Path -Parent $resolvedSkill)
+}
+else {
+    [IO.Path]::GetFullPath($PchwGitRoot).TrimEnd("\")
+}
 $PchwGit = Get-Command git -ErrorAction SilentlyContinue
 $PchwGitBranch = "unavailable"
 $PchwGitHead = "unavailable"
@@ -322,7 +329,12 @@ if ($PchwGit) {
             Get-TextSha256 -Text ($pchwGlobalStatusLines -join "`n")
     }
     $resolvedPchwRoot = [IO.Path]::GetFullPath($PchwRepositoryRoot).TrimEnd("\")
-    $relativePchwSkill = $resolvedSkill.Substring($resolvedPchwRoot.Length + 1)
+    $relativePchwSkill = if ([string]::IsNullOrWhiteSpace($PchwGitRoot)) {
+        $resolvedSkill.Substring($resolvedPchwRoot.Length + 1)
+    }
+    else {
+        "skill\pc-hardware-workbench"
+    }
     $pchwStatusLines = @(
         & $PchwGit.Source `
             @PchwGitPrefix `
