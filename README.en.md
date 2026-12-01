@@ -49,7 +49,7 @@ and evidence checks. SkillDock is the optional graphical layer.
 | Your situation | Choose | What you get |
 | --- | --- | --- |
 | Chat, collect, and analyze from Codex or another compatible Agent | **PCHW Skill** | Full Skill, scripts, evidence rules, and local analysis; no panel |
-| You want the Graphite Copper 2.0 graphical workspace | **SkillDock + PCHW** | Local panel, attachments, charts, and results in the current Codex conversation; the rc.8 user package bundles PCHW `2.9.4-test.1` |
+| You want a graphical workspace centered on the current result and next action | **SkillDock + PCHW** | Local panel, attachments, charts, and results in the current Codex conversation; the rc.8 user package bundles PCHW `2.9.4-test.1` |
 | You do not use an Agent, or want no installation | **PCHW Portable** | Standalone Windows menu, collection, CSV/log analysis, and evidence tools |
 
 ### 1. PCHW Skill

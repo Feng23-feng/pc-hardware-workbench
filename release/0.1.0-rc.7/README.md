@@ -9,7 +9,8 @@ background write, coordinator recovery, or automatic hardware changes.
 
 ## What changed
 
-- SkillDock now uses the Graphite Copper × Cobalt Archive visual system.
+- SkillDock now uses a consistent visual hierarchy with warm neutral surfaces,
+  copper actions, steel-blue data, amber pending states, and rust-red errors.
 - The verified Runtime binding is a quiet disclosure strip; PID, port, Task, and
   launch identifiers are available on demand.
 - PCHW `uncertainty[0]` is the single current unresolved subject. SkillDock

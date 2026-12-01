@@ -2,8 +2,11 @@
 
 ## SkillDock 0.1.0-rc.8 / PCHW 2.9.4-test.1 - 2026-12-01
 
-- Preserve the reviewed Graphite Copper 2.0 result-first UI and the completed
-  Runtime result, recovery, artifact-ownership, schema, and permission behavior.
+- Publish a graphical interface that presents the current judgment, recommended
+  next step, and key evidence first while keeping attachments, charts,
+  permission confirmations, and task recovery in one workflow.
+- Complete regression coverage for Runtime result, recovery,
+  artifact-ownership, schema, and permission behavior.
 - Integrate the exact PCHW `2.9.4-test.1` release tree from commit
   `abe3410ab4bf967355f2e025ad3e2f5d638bab7a`, including the dual PresentMon
   timing-scope analysis, evidence semantics, and updated compatibility tests.
@@ -16,9 +19,8 @@
 
 ## SkillDock 0.1.0-rc.7 / PCHW 2.9.3 - 2026-11-25
 
-- Apply the Graphite Copper × Cobalt Archive palette to SkillDock using separate
-  roles for warm canvas, copper operations, steel-blue data, amber pending
-  states, and rust-red errors.
+- Give SkillDock a consistent visual hierarchy with warm neutral surfaces,
+  copper actions, steel-blue data, amber pending states, and rust-red errors.
 - Reduce a verified Runtime binding to a quiet disclosure strip with user-facing
   status text, keeping PID, port, Task, and launch identifiers available on
   demand instead of presenting them as the page's primary banner.

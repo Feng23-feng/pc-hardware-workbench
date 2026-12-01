@@ -1,7 +1,7 @@
 # SkillDock Product Screenshots
 
-These images are captured from the local Graphite Copper 2.0 SkillDock
-interface used by the PCHW public pre-release.
+These images are captured from the SkillDock interface included with the PCHW
+public pre-release.
 
 - `pchw-start-desktop.png`: fresh task with problem and evidence input.
   SHA-256 `A83B6F50A873339967F15C3B721F7A1BAF3B43D7FDBBB74B0BFA712196B5D207`.

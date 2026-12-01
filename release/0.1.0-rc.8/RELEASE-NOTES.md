@@ -14,10 +14,10 @@
 
 ## Highlights
 
-- Preserve the reviewed Graphite Copper 2.0 result-first interface and its
-  desktop/mobile interaction design.
-- Preserve the completed Runtime result, schema, recovery, artifact ownership,
-  permission, uncertainty, and evidence behavior.
+- Present the current judgment, recommended next step, and key evidence first,
+  with the same task flow adapted for desktop and mobile.
+- Runtime continues to cover results, schema checks, recovery, artifact
+  ownership, permissions, uncertainty, and evidence.
 - Integrate PCHW `2.9.4-test.1`, including dual PresentMon timing-scope
   analysis, evidence-semantics clarifications, and updated regression tests.
 - Scope Runtime binding cookies by launch ID and remove the legacy shared cookie
