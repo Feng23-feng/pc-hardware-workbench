@@ -1,7 +1,7 @@
 # Architecture decision record
 
-Status: Windows release-candidate preparation in the independent SkillDock
-`0.1.0-rc.8` local-candidate version line, 2026-12-01. Formal stable release
+Status: Windows public Pre-release in the independent SkillDock
+`0.1.0-rc.8` version line, 2026-12-01. Formal stable release
 remains closed.
 
 ## Decision

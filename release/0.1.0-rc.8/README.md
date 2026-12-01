@@ -1,8 +1,8 @@
 # SkillDock / PCHW 0.1.0-rc.8
 
-Status: **local review candidate; not uploaded or released**.
+Status: **public Pre-release; not a stable release**.
 
-This candidate combines SkillDock application `0.1.0-rc.8` with PC Hardware
+This release combines SkillDock application `0.1.0-rc.8` with PC Hardware
 Workbench `2.9.4-test.1`. It preserves the reviewed Graphite Copper 2.0 UI and
 does not enable the formal default entry, default traffic, background write,
 coordinator recovery, or automatic hardware changes.
@@ -16,6 +16,8 @@ coordinator recovery, or automatic hardware changes.
   `abe3410ab4bf967355f2e025ad3e2f5d638bab7a`.
 - Isolate Runtime binding cookies by launch ID so two local Runtime ports do not
   overwrite each other's binding evidence.
+- Preserve attachment re-analysis actions in the release package by removing an
+  over-broad build-time rewrite of `interactive: true`.
 
 ## Public test package
 
@@ -29,6 +31,10 @@ dist/SkillDock-Runtime-0.1.0-rc.8-win-x64.zip
 The adjacent `.sha256` sidecar and verification JSON are authoritative for the
 exact archive bytes and digest.
 
+The integrated user package is the recommended download for Codex Desktop users.
+The integrated RC is for release verification, and Runtime-only is for advanced
+installation when a compatible PCHW Skill is already present.
+
 ## Current gates
 
 | Gate | State |
@@ -40,7 +46,7 @@ exact archive bytes and digest.
 | Clean Windows installation and uninstallation | PENDING |
 | User release signoff | PENDING |
 | Formal stable release | NOT PERFORMED |
-| Upload/tag | NOT PERFORMED |
+| GitHub Pre-release and asset upload | COMPLETED BY RELEASE PROCESS |
 
 Read [RELEASE-NOTES.md](RELEASE-NOTES.md),
 [KNOWN-LIMITATIONS.md](KNOWN-LIMITATIONS.md),

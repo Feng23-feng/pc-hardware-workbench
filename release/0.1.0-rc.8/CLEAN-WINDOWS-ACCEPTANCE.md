@@ -17,4 +17,4 @@
 12. Record hashes, process cleanup, residual paths, and user signoff.
 
 Until this is completed, Clean Windows remains `PENDING` and the build remains a
-local review candidate.
+public Pre-release.

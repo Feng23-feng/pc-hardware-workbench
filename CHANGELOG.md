@@ -1,246 +1,739 @@
-# Changelog
+# 电脑硬件工作台版本记录
 
-## SkillDock 0.1.0-rc.8 / PCHW 2.9.4-test.1 - 2026-12-01
+## SkillDock 0.1.0-rc.8 + PCHW 2.9.4-test.1 — 2026-12-01（公开 Pre-release）
 
-- Preserve the reviewed Graphite Copper 2.0 result-first UI and the completed
-  Runtime result, recovery, artifact-ownership, schema, and permission behavior.
-- Integrate the exact PCHW `2.9.4-test.1` release tree from commit
-  `abe3410ab4bf967355f2e025ad3e2f5d638bab7a`, including the dual PresentMon
-  timing-scope analysis, evidence semantics, and updated compatibility tests.
-- Scope `runtime_binding_hint` cookies by Runtime launch ID and clear the legacy
-  host-shared cookie so two local Runtime ports can remain open without
-  overwriting each other's binding evidence.
-- Prepare a local rc.8 integrated, user, and Runtime-only candidate for review.
-  No GitHub upload, tag, formal release, or stable-release claim is included.
+- 保留通过视觉评审的 Graphite Copper 2.0 结果优先界面和已完成的 Runtime
+  result、recovery、artifact ownership、schema 与权限行为；
+- SkillDock rc.8 用户包集成 PCHW `2.9.4-test.1`，继续使用独立版本线；
+- Runtime binding Cookie 按 launch ID 隔离，修复同 host 多端口互相覆盖；
+- 修复发行构建误删 `interactive: true` 导致附件分析入口消失的问题；
+- 冻结 Runtime、完整 PCHW 套件、三类发行包、桌面/移动端和可见 Edge
+  自动刷新回归通过；
+- 真实 source-agent 视觉写回、独立人工签收、Clean Windows 生命周期和
+  多平台人工验收继续为 `PENDING`；Live Collector/LHM 保持 `SKIP`；
+- 本版按 GitHub 公开 Pre-release 发行，不宣称稳定版；
 
-## SkillDock 0.1.0-rc.7 / PCHW 2.9.3 - 2026-11-25
+## 2.9.4-test.1 — 2026-11-30（公开 Pre-release）
 
-- Apply the Graphite Copper × Cobalt Archive palette to SkillDock using separate
-  roles for warm canvas, copper operations, steel-blue data, amber pending
-  states, and rust-red errors.
-- Reduce a verified Runtime binding to a quiet disclosure strip with user-facing
-  status text, keeping PID, port, Task, and launch identifiers available on
-  demand instead of presenting them as the page's primary banner.
-- Finish the palette pass with tokenized skeleton and danger states, themed
-  scrollbars, explicit pressed states, and a 390px browser gate that opens the
-  binding details and rejects horizontal overflow.
-- Render the single current unresolved item from `panel.uncertainty[0]` at the
-  top of the result card, and remove that item from the later “仍需确认” list so
-  the same state is not repeated.
-- Require Skills and provider prompts to replace the first uncertainty when
-  evidence resolves it rather than carrying a fixed thermal or placeholder
-  status label.
-- Load verified evidence SVG images eagerly so the extra unresolved-item
-  summary cannot push later charts outside the browser's lazy-load window.
-- Label the application subtitle as “PCHW Skill 操作界面” so the local panel is
-  not confused with a general-purpose web application.
-- Align the current README, versioning policy, component matrix, architecture
-  status, release documents, and package metadata with rc.7 / PCHW 2.9.3.
+- 冻结 Token Efficiency C 收尾候选：稳定术语直答、完整 HWiNFO/PresentMon
+  结果复用、目标指标异常回看、Hardware Case Resume、SkillDock 上下文预检和
+  完整门禁直通；
+- 新增已给 GPU 候选但恢复门禁缺失的反向测试：必须阻断个性化调校，只请求保存
+  配置和可信恢复路径，不得输出可执行候选卡或进入紧凑路径；
+- hwinfo partial/warning、PresentMon `review`、缺失目标、冲突和失败仍必须
+  定向回看源数据，不因 Token 优化跳过必要证据；
+- 两轮调校 Input `+17.2%`、Output `+22.2%`、时间 `+22.2%` 作为非收益事实
+  保留；GPU 新候选 T04b 时间 `+62.4%`，T04c 仅单样本改善且不作为稳定收益；
+- 区分模型 Input/Output/Reasoning Tokens 与工具输出字符数；
+- 健康 rc.7 本地启动、附件上传、一次性权限确认和本地分析已通过模型辅助验收；
+  source-agent 视觉写回、独立人工签收和干净 Windows 生命周期继续 PENDING；
+- 本版已由合并提交 `abe3410ab4bf967355f2e025ad3e2f5d638bab7a` 构建并发布为
+  GitHub Pre-release `v2.9.4-test.1`；GitHub Pages 同步部署 `2.9.4`；
 
-## SkillDock 0.1.0-rc.6 / PCHW 2.9.2 - 2026-11-23
+## 2.9.3-test.2 — 2026-11-28
 
-- Require machine-checked panel compatibility for the
-  `pchw-source-hosted` contract range, UI state schema `1.2`, event schema
-  `1.0`, minimum Skill version, and all required capabilities.
-- Keep exact PCHW `2.8.0` as the only no-contract legacy bridge. Accept future
-  product versions only when their active manifest still declares the
-  supported panel contract and schemas.
-- Reject missing or unsupported UI/event schemas with
-  `ui_state_schema_unsupported` and `event_schema_unsupported` before loading
-  the PCHW panel runtime.
-- Package PCHW `2.9.2`, including deterministic evidence-only chart packs and
-  multiple artifact references, instead of the older `2.9.0` single-artifact
-  runtime.
-- Extend the RC manifest and verifier so both the release configuration and the
-  packaged Workbench Manifest must agree on UI schema `1.2`, event schema
-  `1.0`, contract `1.0.0`, minimum Skill version `2.8.0`, and
-  `telemetry.csv.analyze`.
-- Add coverage for future PCHW product versions, malformed or missing schema
-  declarations, contract major `2`, missing capabilities, inactive Skills, and
-  the shipped manifest.
-- Prepare immutable rc.6 integrated, user, and Runtime-only test packages
-  without modifying rc.5 or enabling default traffic, formal entry, recovery,
-  automatic hardware changes, or a stable-release claim.
+- 完成反过度工程化 Phase 1/2：收敛 Runtime 决策职责、允许自然完成、按 section 限制实际采集、CSV 单次权威解析、按需持久化；
+- Runtime 物理安全兜底区分当前物理危险与普通 blocked；混合危险逐项检测；确认危险时使用固定安全停止动作；
+- 当前用户 `packet.text`、`packet.free_text`、当前 `user_message`、原始 objective 和 Agent current goal 共同参与当前安全判断；
+- `smoke test`、`smoke testing`、`signed handoff smoke` 只在对应 smoke 词出现位置排除，不能屏蔽附近独立危险；
+- Summary-only 结果必须绑定 analyzer 实际读取的源 SHA-256 和字节数；normalizer、chart pack 和 Source-hosted 完成接口按实际 `chart_preset` 验证必要证据与产物；
+- 普通文本分析默认 Summary-only，交互式图表显式请求 `FirstPass`；
+- 自动 PowerShell/Node 回归、Skill validator、SkillDock frozen gate 和 source-hosted mock E2E 通过；
+- SkillDock 当前公开用户包为 `0.1.0-rc.7`，内含基于 PCHW `2.9.3-test.1` 的发布子集；
+  它与 `2.9.3-test.2` 按契约兼容，但跨包组合仍为 PENDING；
+- Clean Windows 安装升级修复卸载、真实 Codex Thread、人工交互、多平台和实际 Edge 验收继续按 SKIP/PENDING 公开；
+- 本版作为公开 Pre-release 测试版发行，不宣称正式稳定版。
 
-## SkillDock 0.1.0-rc.5 / PCHW 2.9.0 - 2026-11-22
+## 2.9.3 — 2026-11-25
 
-- Replace the launcher's exact PCHW `2.8.0` version check with a fail-closed
-  surface compatibility decision based on Skill identity, minimum product
-  version, `pchw-source-hosted` contract SemVer, and required capabilities.
-- Preserve exact PCHW `2.8.0` compatibility as a legacy bridge without a
-  contract. PCHW versions after `2.8.0` must declare the surface contract.
-- Support compatible `pchw-source-hosted` `1.x` contracts while rejecting
-  contract major `2`, invalid SemVer, missing capabilities, inactive Skills,
-  and manifests that do not match the selected product.
-- Expose the selected compatibility decision and every discovery candidate's
-  result in `/api/state`; the Windows launcher validates the actual loaded
-  Skill instead of trusting a version constant.
-- Add PCHW `2.9.0` with a `pchw-source-hosted` `1.0.0` contract, minimum Skill
-  version `2.8.0`, and the `telemetry.csv.analyze` capability requirement.
-- Add compatibility tests for legacy `2.8.0`, later product versions, contract
-  `1.1`, rejected contract major `2`, missing contracts, missing capabilities,
-  inactive Skills, and invalid versions.
-- Prepare rc.5 integrated, user, and Runtime-only packages without changing the
-  public rc.4 release or enabling default traffic.
+- PCHW panel results now treat `uncertainty[0]` as the current unresolved status subject; SkillDock renders that subject instead of hard-coding “热限制待确认”;
+- 证据解决后必须替换或移除首个未决项，不能继续显示已经失效的固定状态；
+- interaction、Runtime 和 surface contract 测试覆盖首项提取、后续列表去重及状态替换语义；
+- 独立 PCHW Skill、Portable 和 DeepSeek Harness 资产使用 `2.9.3-test.1`；集成面板测试包 `SkillDock 0.1.0-rc.7` 内含基于该 PCHW `2.9.3-test.1` 的发布子集；
+- Clean Windows 安装/卸载、完整人工签收和正式稳定发布继续 PENDING。
 
-## SkillDock 0.1.0-rc.4 / PCHW 2.8.0 - 2026-11-21
+## 2.9.2 — 2026-11-23
 
-- Add one unified user-package `Uninstall.cmd` for the PCHW Skill and
-  SkillDock Runtime. The default path preserves Task data, evidence, exports,
-  shared Node engines, and rollback backups; the explicit full-cleanup path
-  removes the data-backup roots as well.
-- Ship the SkillDock, PCHW, and Node license texts in the integrated user
-  package and verify the exact license inventory.
-- Make the integrated package verifier exercise a default uninstall followed by
-  an explicit purge, including Skill backup, Runtime backup, shared-engine, and
-  data-backup cleanup.
-- Record `Uninstall.cmd`, the license directory, and unified-uninstall behavior
-  in package metadata instead of the older four-entry root description.
-- Correct rc.3 provenance to the packaged PCHW commit and Skill tree, and keep
-  the reused `2.8.0-rc.2` standalone assets explicitly separate from the
-  integrated-package Skill tree.
-- Add `COMPONENT-MATRIX.md` as the canonical component, asset, host, version,
-  and evidence matrix, and include it in the verified RC documentation.
-- Remove the nonexistent DSH-only package claim from the integrated user README,
-  define Runtime-only compatibility by manifest identity and capabilities, and
-  replace the stale fixed Runtime-only entry count with manifest authority.
-- Clarify the supported invocations as `$pc-hardware-workbench` in Codex and
-  `/pc-hardware-workbench` in DSH.
-- Add `pnpm verify:frozen`, which locates Node `24.22.1` with SQLite `3.53.4`,
-  validates that runtime, and runs checks and tests with the exact engine.
+- `SkillDock 0.1.0-rc.6 + PCHW 2.9.2` 作为独立面板测试包发布，加载面板前机器校验 `pchw-source-hosted` contract、UI `1.2`、事件 `1.0`、最低 Skill 版本和 required capabilities；`0.1.0-rc.5 + PCHW 2.9.0` 保留为 contract-only 历史测试包；
+- 遥测分析器升级到 `1.2.5`：兼容 HWiNFO 导出末尾存在空表头、而数据行又带有少量未命名尾部数值的真实格式；
+- 只有全部非空表头继续逐列对齐时才忽略尾部字段；最多忽略 8 个尾部空值或数值，非空文本、缺少已命名列或中间错位仍按坏行处理；
+- 新增尾部空表头与未命名数值反例，保留原有单个多余空字段兼容，并明确报告表头/字段修复数量；
+- 使用 294 行、666 字段和 56 个重复列名的真实 HWiNFO CSV 验证成功，生成 4 张 `FirstPass` 证据图；窗口跨度 586.223 秒，无无效行；
+- 本条是已发布 `2.9.1-test.1` 之后的兼容性返修，源码测试线升为 `2.9.2-test.1`；Clean Windows 与完整人工签收继续 PENDING。
 
-## SkillDock 0.1.0-rc.3 / PCHW 2.8.0 - 2026-11-21
+## 2.9.1 — 2026-11-23
 
-- Deduplicate bundled Node engines under `LocalRoot\engines`; installed Runtime
-  releases and retained backups now reference one content-addressed
-  `node.exe` instead of embedding a second copy. Launches verify the exact
-  engine SHA-256 and fail closed when the reference is missing, malformed, or
-  changed.
-- Default Runtime target names now add a numeric suffix when two installs land
-  in the same second instead of failing with an existing-directory error.
-- Add the top-bar local storage panel, authenticated storage inventory, and a
-  confirmed cleanup action that removes only obsolete recognized Runtime
-  backups while preserving the current Runtime, the recorded rollback backup,
-  Task data, attachments, evidence, and unmanaged backup directories.
-- Add a separate confirmed cleanup for installer logs. It removes only
-  `LocalRoot\install-logs` and never touches Runtime, Task, attachment,
-  artifact, or rollback data.
-- Add authenticated ZIP export for the protected Runtime rollback backup,
-  including the shared Node engine it references and a per-file SHA-256
-  manifest. Exports expire after 24 hours.
-- Add a confirmed ordinary-Task/evidence danger zone that requires a downloaded,
-  SHA-256-verified, state-bound export before cleanup. Stale or expired exports
-  fail closed, interrupted quarantine operations recover safely, and
-  capability tokens, Runtime backups, installer logs, and the Agent Session are
-  preserved. Source-hosted Tasks remain blocked because another source owns
-  their collaboration state.
-- Make completed Task cleanup replay-safe, recover the narrow crash window
-  between state commit and quarantine marker creation, and prune expired export
-  ZIPs at Runtime startup and storage refresh.
-- Rotate Runtime program backups after a successful install, retaining one
-  previous rollback copy by default while preserving the previous pointer target
-  and leaving Task and migration-data backups untouched.
-- Add a user-package gate that inspects the embedded RC and performs clean then
-  upgrade installation in isolated roots, proving stale backups are removed and
-  Task data survives.
-- Fix integrated user-package `package_base` metadata and tolerate an unchanged
-  Skill reinstall without a `backup_path` field.
-- Add a reproducible Runtime-only package builder and verifier derived from the
-  verified integrated RC.
-- Explicit `-PurgeUserData` uninstall now removes launcher failure state,
-  installer logs, and interrupted runtime-data migration directories, so known
-  SkillDock state no longer leaves LocalRoot behind.
-- Bundle the PCHW Skill entry/guardrail update from PCHW `2.8.0` test build.
+- 显存 profile 改为精确身份门禁：GPU 只接受规范型号或受控别名，不再使用子串匹配；HWiNFO64 原始字段与 MSI Afterburner 显示口径必须同时匹配 profile 中记录的工具身份和版本；
+- `provisional` profile 默认拒绝，只有显式传入 `-AllowProvisional` 才能生成派生图，且 SVG 会保留 `data-profile-status="provisional"` 标记；`deprecated`、未知状态、缺字段或错误来源继续失败关闭；
+- 显存深度图始终保留原始字段、工具身份、profile 状态和派生口径，小飞机等效值不会覆盖 HWiNFO 原始值；
+- GPU 调优总览继续把显存频率紧跟核心/有效频率；平直显存曲线改用独立次级强调色和稀疏节点，并修复零高度曲线被 object-bounding SVG 滤镜裁掉的问题；
+- Telemetry 参考在显存口径、等效频率和带宽解释前路由到 VRAM 规则；图表交付参考补入精确工具身份、provisional opt-in、次级强调和平直曲线滤镜约束；
+- 新增错误 GPU 子串、错误原始工具、错误显示工具、缺字段、provisional 默认拒绝及显式允许等回归；
+- 本条修复发生在已发布的 PCHW `2.9.0-test.1` 之后，因此使用 `2.9.1-test.1` 测试线；Clean Windows 与完整人工签收继续 PENDING。
 
-## 2026-11-18 local P1 candidate
+## 2.9.0 — 2026-11-22
 
-- Preserve caller-provided `PANEL_SKILL_ROOTS` and
-  `PANEL_SKILL_MANIFEST` in the portable Windows launcher.
-- Require the running Runtime to load `pc-hardware-workbench` `2.8.0` with
-  `status=active`, at least one discovered candidate, and
-  `telemetry.csv.analyze`; otherwise stop and fail closed instead of accepting
-  `workbench.compat-fixture`.
-- Open the panel URL through interactive `explorer.exe` rather than the Codex
-  sandbox URL broker or a direct `msedge.exe` launch.
-- Do not hide the Explorer handoff window; hidden shell launches can create no
-  interactive Edge page.
-- Require a short-lived browser page-load acknowledgement after handoff;
-  otherwise return `interactive_desktop_unavailable` and stop the Runtime
-  started by that failed attempt.
-- Replace the long signed source-hosted token in the browser URL with a
-  one-time short `open_id`; the signed packet stays server-side and the open
-  ticket expires quickly.
-- When automatic Explorer handoff cannot obtain a page ACK, return an explicit
-  manual-open URL and local `.url` shortcut instead of stopping the Runtime or
-  claiming success.
-- Add a dedicated existing-install upgrade entry. It backs up an older PCHW
-  Skill, installs the verified replacement, and restores the old directory if
-  installation or tree validation fails.
-- Add structured `skill_runtime_mismatch`, `runtime_access_blocked`, and
-  `interactive_desktop_unavailable` fallback states.
-- Rotate Runtime program backups after a successful install, retaining the
-  newest one by default through `-RetainRuntimeBackups`; unrelated directories,
-  Task data, and migration-data backups remain untouched.
-- Fix integrated user-package metadata to record the embedded RC's real
-  top-level directory, and reject future builds where that layout binding is
-  inconsistent.
-- Require user-package verification to run two isolated installs against the
-  embedded RC, proving one Runtime backup remains and Task data survives.
-- Allow an unchanged Skill on reinstall to omit `backup_path` without failing
-  the surrounding Runtime upgrade.
-- Add portable-launcher Skill-root tests and visible-Edge UI-flow regression
-  assertions for `permission.requested` and verified SVG content.
+- 新增分层的遥测图表交付：纯曲线证据包与调优结论分离，`FirstPass` / `GpuTuning` / `CpuTuning` 由同一 pack renderer 编排；用户版默认不再倾倒全部传感器；
+- V/F 图采用共享时间轴双泳道，极值只以点标记、数值和时间放在绘图区外，通用面板统计文字从右边框内缩，避免遮挡曲线或裁掉末尾单位；
+- 新增通用调优结论 SVG renderer，接收有来源的 JSON 摘要并输出可复现的一页结论；临时设备专用结论脚本不进入 Skill；
+- 新增受控显存口径 profile 与显存证据 renderer：保留 HWiNFO 原始字段，按确切的 GPU/工具映射派生小飞机等效时钟、每引脚传输率和理论带宽；默认 GPU 调优包仍将显存频率紧跟在核心频率之后，不强制拆成后置独立图；
+- SkillDock telemetry broker 改为最多承载 6 个经本地索引和 SVG 安全检查的 artifact，图表包与单图 legacy 字段并行保留，面板、下载和 Task 记录使用同一 pack；
+- 新增确定性本地证据 CLI `scripts/pcwb.ps1`，统一提供只读 `inventory`、`analyze telemetry`、`analyze presentmon`、`evidence package`、`verify claim` 和 `doctor` 入口；
+- 新增固定 `SchemaVersion 1.0` JSON envelope，统一 `ok / partial / needs-input / blocked / failed` 状态、退出码、输入哈希、artifact 哈希、警告、错误、限制和下一步；
+- 新增 `scripts/pcwb-evidence.ps1`、`scripts/pcwb-child-runner.ps1` 和 `schemas/pcwb-result.schema.json`；子脚本经 UTF-8 边界调用，JSON artifact 使用无 BOM 原子写入；
+- CLI 继续使用现有本地路径安全、只读采集和分析脚本，不提供设置写入、自动提权、BIOS/固件/频率/电压/功耗/风扇修改或后台 collector；
+- 使用真实 HWiNFO CSV 验证 663 列、重复列名、附加元数据、时间窗口、输入/artifact 哈希和三段独立分析；
+- 新增 PCWB CLI 自动回归，覆盖不同工作目录、带空格路径、UTF-8、无 BOM、权限阻断、非法 UNC、PresentMon、证据包和禁止写入路由；
+- Skill 入口增加结构化本地证据路由，并把完整命令和错误处理契约下沉到 `references/integration/pcwb-cli.md`；
+- 更新版本一致性、Doctor 必需文件、交互契约、Orrery 和网站运行时检查；
+- 本版不包含原生 3DMark `.3dmark-result` 导入；只承诺通用遥测分析，3DMark 结果关联未列入 2.9.0；
+- 新增 `pchw-source-hosted` `1.0.0` surface contract，声明最低 Skill 版本 `2.8.0` 和 `telemetry.csv.analyze` 能力；2.8.0 之后的产品版本必须声明契约，SkillDock rc.5 候选据此协商兼容性；
+- SkillDock 不再把 `2.8.0` 写死为唯一版本：精确 2.8.0 保留 legacy 桥，契约 `1.x` 可按最低版本和能力向前兼容，contract major `2` 或缺少能力时失败关闭；
+- PCHW Skill、Portable 和 DeepSeek Harness 包使用 `2.9.0-test.1`；`0.1.0-rc.5 + PCHW 2.9.0` 作为同一公开测试 Release 发布，`0.1.0-rc.4` 保留为上一版 PCHW 2.8.0 面板测试线；
+- `2.9.0` 仍为测试版，clean Windows 安装/卸载与完整用户签收继续 PENDING。
 
-This is a clean locally committed acceptance candidate. Clean Windows user
-acceptance remains pending; the source has not been pushed, tagged, uploaded, or
-formally released.
+## 2.8.0 — 2026-11-17（2026-11-18 文档与分发更新）
 
-## SkillDock 0.1.0-rc.1 / PCHW 2.8.0 - 2026-11-17
+- 2026-11-21 SkillDock `0.1.0-rc.4` 源码候选新增本地存储面板：可导出受保护 Runtime 回退备份及共享 Node 引擎，普通（非 source-hosted）Task/证据必须先下载与当前 State 绑定的导出才能确认清理；source-hosted Task 暂不允许在面板中清空；清理支持崩溃恢复和重试幂等；公开测试包为 `0.1.0-rc.4`；
+- 2026-11-21 安装文档分别写明 Codex 的 `$pc-hardware-workbench` 和 DSH 的 `/pc-hardware-workbench` 调用方式；Runtime-only 兼容条件收敛为 Skill/Manifest/schema/capability 身份；修复 `check-portable-sync.ps1 -RepositoryRoot .` 因相对路径截断导致的假失败；
+- 2026-11-20 重新发布 `rc.2` 测试资产：SkillDock Runtime 成功升级后仅保留最近一个程序回退点，Task 与迁移数据备份不参与轮转；
+- SkillDock 运行时路径助手支持内容寻址共享 Node 引擎；Runtime 与回退备份通过 `engine-location.json` 引用同一 `node.exe`，启动时校验版本路径与 SHA-256；
+- `rc.2` 用户包新增内嵌 RC 与两轮安装 Retention 门禁，并修复 Skill 未变化时缺少 `backup_path` 导致升级失败的问题；
+- Skill-only、SkillDock 用户包、Runtime-only 和 Portable 四个入口统一重打为 `rc.2`；PCHW Skill、入口瘦身与 12 场景护栏内容保持一致；
+- 新增当前 Codex 对话的 SkillDock 操作面板入口，支持当前 Task、附件上下文、一次性本地分析权限、验证 SVG、判断卡和同 Task 重启恢复；
+- 将当前测试版下载入口明确为四种互斥类型：通用 PCHW Skill（无面板）、PCHW Portable、SkillDock Runtime-only、SkillDock 面板包（用于 Codex）；
+- 普通用户默认使用不含面板的通用 PCHW Skill；只有明确需要图形操作面板时才选择 SkillDock 面板包；
+- 恢复独立 PCHW Portable 2.8.0 便携包；共享遥测分析器升至 1.2.4，支持整列 ISO 时间字段并输出实际采样跨度；
+- SkillDock 面板包使用 `Install.cmd` 自动判断全新安装或备份升级；不再要求用户选择 clean/upgrade 模式；
+- SkillDock Runtime 成功升级后只保留最近一个程序备份，清理旧 `Runtime-*` 目录；Task 数据和迁移数据备份不参与轮转；
+- Skill 入口将 SkillDock 脚本、wait/sync 流程和错误码细节下沉到专用引用，`SKILL.md` 从 11,163 B 降至 9,954 B，同时保留当前 Thread、禁止伪造启动和失败关闭边界；
+- 行为评分器新增固定 12 场景 `guardrail-12`，补充物理危险正反例，并支持 `-Guardrail` 只运行高风险行为子集；
+- 更新 GitHub 中文/英文入口和安装、使用、排障文档，说明 SkillDock 面板只在 Codex 当前对话中承诺；
+- 补充 Ask-for-approval 下的“手动打开面板”链接或 `.url` 回退、一次性“仅本次允许”、结果自动更新、同 Task 重启和卸载流程；
+- 2.8.0 当前仅为测试版，尚无正式版；干净 Windows 安装/卸载与用户签收仍待完成；
+- 新增 freshness/claim 与只读 `source-external` 运行边界，面板不得创建额外 Thread、后台写入或恢复流程；
+- SkillDock 的 launch/sync/wait/submit 统一使用当前 `launch-result.json` 与 `/api/health` 的 `runtime_binding`，集中解析 `runtime-pchw` 并兼容旧 `runtime-dsh-web`；陈旧 `server-info.json` 不再使健康的新 Runtime 假失败；
+- 升级保留旧 Task、附件、artifact 和 evidence：迁移前建立完整数据备份；新旧数据根同时有内容时默认失败关闭，只有显式 `PreferLegacy` 才执行不合并的替换迁移；
+- PCHW Skill 仍可由 DSH 等宿主用于聊天、采集和 CSV 分析，但 SkillDock 面板只承诺 Codex；缺少 `CODEX_THREAD_ID` 时安全失败；
+- 发布包移除测试 runner、mock/dev 入口、DSH 启动器和写权限 profile；安装副本与权威源码保持同一 Skill 身份；
+- R7 真实验收来源仍为 2.7.4；2.8.0 clean-Windows 人工签收继续为发布阻塞。
 
-Release candidate preparation only. Local preparation commits exist, but the
-candidate has not been pushed, tagged, uploaded, or formally released.
+## 2.7.4 — 2026-11-14
 
-### Added
+- 将入口的二级 reference 目录迁移到各任务的主 reference：Entry 从 10,562 B 降至 8,744 B，Quick 初始加载从 19,571 B 降至 17,753 B；
+- 保留五个顶层路线、调校入口门禁、物理安全、参数提示、证据强度、隐私和“不自动改硬件”等常驻边界；
+- Inventory、Triage、Telemetry、Tune、Purchase 只在入口打开对应主 reference，由主 reference 再按条件路由到采集、实验、GPU、VRAM、LHM、PresentMon、购买决策等细节；
+- 交互契约测试改为验证一跳路由，既防止入口重新膨胀，也防止二级 reference 失去可达性；
+- 用户完成三项定向人工审阅（模糊症状、单张截图、调参安全提示）并全部通过，允许发布为测试候选版；该签署不扩展为全部 151 个场景或广泛稳定性通过；
+- 未改变采集器、评测脚本、硬件行为或用户可执行的调校流程。
 
-- Windows x64 RC build and reverse-verification scripts.
-- One immutable candidate archive with an internal package manifest and an
-  external SHA-256 sidecar.
-- A bundled PCHW `2.8.0` Skill snapshot with tree-identity verification.
-- RC installation, uninstall, permissions, support-boundary, and
-  clean-Windows acceptance documents.
-- Explicit default-off and manual-only hardware boundaries in the RC package.
-- Shared runtime path resolution for launch, sync, wait, submit, installer, and
-  uninstaller scripts.
-- Verified legacy Runtime data migration with mandatory pre-write backup and
-  fail-closed dual-root conflict handling.
-- Upgrade regression covering stale `server-info.json`, old Task recovery,
-  current PID/port launch binding, and retained Task/attachment/artifact data.
-- Same-page automatic refresh from local analysis through source-Agent writeback;
-  the waiting state is explicit and no longer requires manual reload or a
-  “sync panel” action.
+## 2.7.3 — 2026-11-14
 
-### Verified before RC packaging
+- 修正 monitor adapter 合成回归的失败消息主语重复：helper 现在只返回 `changed monitor adapter name.` 等谓语短句，统一由调用方添加 `Redacted monitor N` 定位前缀；
+- 错误语义、退出码、命中条件和英文语言保持不变；
+- 新增断言禁止 helper 消息再次包含 `Redacted monitor` 主语前缀；
+- 该项仅修改测试失败路径文案，不修改采集器输出、隐私规则或硬件逻辑。
 
-- PCHW current-user-Thread FINAL-EFFECT R7 passed with real Microsoft Edge.
-- A consumed one-time permission grant completed the local CSV analysis path.
-- Fresh source-result claim and exactly one panel writeback passed.
-- Answer card, verified SVG, evidence, uncertainty, low-risk actions, and copy
-  actions passed.
-- Same-Task restart preserved the panel and artifact identity.
-- Stale legacy Runtime metadata no longer makes a healthy canonical Runtime fail
-  with `runtime_binding_mismatch`.
-- Page focus/visibility and all source-hosted result phases now trigger bounded
-  state refreshes, preventing a background-throttled poll from leaving the page
-  stale.
-- Static checks, full tests, installed-root mock/Edge, install identity, Skill
-  validation, and worktree whitespace checks passed in the R7 receipt.
+## 2.7.2 — 2026-11-14
 
-### Still closed
+- 修正 live collector smoke 的显示器适配器断言：标准模式本来没有 `AdapterName` 的 CIM/WMI 身份行不再被误判为脱敏丢失；
+- 对所有显示器继续保留 `Redacted.AdapterName -ceq Standard.AdapterName` 差分判据；只有标准模式确实存在适配器名时才检查 `[redacted]` 和 GPU 匹配；
+- 无适配器链接的显示器数量改为非失败提示，便于多显示器机器区分“没有证据”和“证据被改坏”；
+- 新增合成回归覆盖空适配器、保留适配器、清空适配器和 `[redacted]` 四种情况；
+- Gantt 非法状态的 accepted-values 清单改为由 `$allowedStatuses` 动态生成，避免枚举与提示不同步；
+- 按返修单范围，不修改采集器输出、隐私规则和 `done` 状态语义。
 
-- Formal default entry.
-- Default traffic.
-- Background write.
-- Coordinator recovery.
-- Automatic BIOS, firmware, driver, clock, voltage, power, fan, memory-timing,
-  or operating-system changes.
-- Tag, push, upload, public release, and release signoff.
+## 2.7.1 — 2026-11-14
+
+- Gantt 新增独立 `done` 状态，表示执行结束但尚未表达通过/失败结论；`pass` 与 `fail` 仍只表示结果判定；
+- `complete`、`completed`、`finished` 仅作为 `done` 别名，不再错误映射为 `pass`；
+- `done` 使用独立蓝灰色，并把规范化状态写入任务无障碍标题，避免只靠颜色区分；
+- 非法状态错误信息列出完整允许值并说明 done 别名；
+- 新增 done、pass 差异、三个别名、大小写、planned 配色回退、非法状态和静态文档契约测试；
+- 按 r2 决定，证据管线自动生成甘特、计划图嵌入 evidence card、裸 `-Phase` 覆盖声明和计划/实测关联继续留作后续独立设计。
+
+## 2.7.0 — 2026-11-13
+
+- 新增用户声明核验：区分当前实测、用户刚确认、历史记录、估算和冲突，并提供只读 JSON 比较器；
+- 历史记录不再因为用户要求“直接当当前值”而自动升级；模糊声明只追问一次是否刚确认；
+- 多轮、多证据、参数变更或需要跨对话接续的调试会主动建立私人本地案卷，并在证据、实验、恢复或决策变化后更新；普通概念问答不创建案卷；
+- 案卷新增紧凑 `Resume` 恢复摘要，只读取设备、目标、近期证据、假设、基线、实验、恢复状态和下一步，不暴露外部证据源路径；
+- 实验记录新增基线、证据引用、通过/中止条件、恢复方式、结果状态和持久化状态；实验可先登记为 pending，再用 `UpdateExperiment` 补结果，旧案卷保持兼容；
+- 新增 PresentMon CSV 帧时间分析：计算平均 FPS、P50/P95/P99、1%/0.1% low、尖峰帧与尖峰簇；
+- 用户提供可识别 CSV 且未指定输出时，遥测路由会生成一张无依赖 SVG 概览；多阶段已知时长计划可生成甘特图；
+- 遥测分析器兼容 HWiNFO 行末单个多余空字段，并保留规范化行数警告；仍拒绝缺列或多出的非空字段；
+- PresentMon 只分析用户提供的导出文件，不自动启动工具、不提权、不接入反作弊或修改显卡设置；
+- 截图被用于否定长期稳定性时，必须说明缺少的工作负载、时长或时间序列，并给一个下一步；
+- Skill 入口从 11,264 B 压缩到 10,562 B，并把 10.5 KiB 设为日常目标、11 KiB 继续作为不可突破的硬上限；超出日常目标时优先迁移到按需 reference，不先抬高预算；
+- Quick 初始加载降至 19,571 B；入口预算使用 LF 规范化后的 UTF-8 字节计算，超过软目标输出警告，超过硬上限直接失败；
+- 新增有期限的安全热修复例外：`tests/entry-budget-exception.json` 最多临时多 256 B、有效期不超过 72 小时，并要求安全影响与迁移承诺；过期、残留、超限或用途不合规仍失败；
+- 新增行为回归与声明核验测试，CI 继续只运行离线自测，不隐式调用模型。
+
+## 2.6.0 — 2026-11-10
+
+- 新增独立英文 README，以及英文安装和隐私安全文档；中文继续作为主语言，
+  详细架构、测试和行为文档不维护第二份翻译；
+- 英文文档加入安装器发布包；修正 DSH 安全提示语言、LHM Web/WMI 说明、手动安装
+  备份、Portable 实机采集说明、托管宿主数据边界、测试状态措辞和发布校验文件作用域；
+- 空任务入口和精简/详细提示改为按用户语言生成；参考文件中的中文示例统一视为语义
+  模板，禁止跨语言原样回显；
+- 两种自动安装器写入 `INSTALL-INFO.json`，记录版本、release 标签、提交来源和安装
+  时间；下载来源会移除 URL 凭据、查询参数和片段后再落盘；
+- Codex 发布 ZIP 增加一键安装器；已有安装会先移动到带时间戳的备份，再安装新版本；
+- 安装器备份改放到 `.codex\skill-backups\pc-hardware-workbench\`，不再留在 Codex
+  Skill 扫描目录内；升级时递归迁移旧安装器遗留的 `.backup-*`，拒绝经 Junction
+  或重解析点绕回扫描根，并新增远程安装器与 Release ZIP 安装器回归，
+- 将独立 GPU 自动候选原型选择性并入正式 Skill，只增加 11 个候选引擎、家族先验、笔记本功耗状态、公开证据和测试文件；
+- 保留正式版当前的 LHM、RAG、证据包、Doctor、硬件案卷与 VRAM 2.5.1 实现，不采用原型基于旧主干的遥测和显存文件；
+- 用户只需提出具体显卡调参目标；Skill 在五道门禁完成并取得验证基线后，通过单一权威表生成一张用户手动应用的单变量实验卡；
+- 区分首轮可用起点、后续增量、内部参考边界、探索上限与预生成回退值；单轮通过不再自动继续加码；
+- 新增 NVIDIA RTX 30/40/50、AMD RDNA 和 Intel Arc 的家族路由，未知、专业、核显、虚拟或多适配器身份不生成数字候选；
+- 新增笔记本 `assumed-stock`、`declared-stock`、`declared-unlocked` 与冲突状态；功耗墙百分比和瓦数只表示上限，不冒充实测功耗；
+- 保持“不自动读取、不自动应用、不持久化、不绕过限制”的安全边界，并排除可能像真实机器档案的具体机型组合；
+- 入口重构为更紧凑的路由层并控制在 11 KB 预算内，Quick 初始加载降到约 20 KB 预算内；
+- 正式文案移除“原型”自称，`usable-start` 统一解释为首轮实用候选，不再暗示已经完成日常稳定验证；
+- 阻断结果改为从首个真实分类问题生成具体原因和下一步，多显卡不再要求重填全部字段，笔记本缺板型时只追问品牌与机型；
+- 数字候选现在必须绑定一张可读的精确消费级 GPU；空型号、未识别代际、多适配器和确认开关都不能生成 Generic 数值；
+- 当前偏移、当前显存值、当前功耗墙和报告新鲜度改为真正的必填证据，省略值不再被当作 0、100% 或 Fresh；
+- `Blocked` 会同时清空 pass/收益/伪影等结果字段，避免形成“已阻断但看起来通过”的矛盾 JSON；
+- 新手第一轮改为明确“只改本轮选中的一个变量”，不再错误承诺一定不碰电压或功耗墙；热压力、曲线和普通核心偏移各自使用诚实的用户说明；
+- RTX 3060 Ti 从高于自身引用样本最大值的档位改为模型特定的有界起点，并保留来源比例与低置信度标签；
+- 新增统一用户可见语言层和术语首次出现翻译规则，禁止把内部 JSON、状态栏和完整技术模板直接倒给小白；
+- HWiNFO 下载改为先给官方页面与一个动作，失败后再逐项展开；完整工具模板明确只是内部数据清单；
+- quick 默认只代表实用的首轮候选，不等于 daily-validated；XMP/EXPO 必须先有 stock 工作负载基线和恢复路径；
+- inventory 先给系统、CPU、GPU、内存、存储五项摘要，再按需展开 PnP、EDID、DXGI 等审计字段；
+- inconclusive 结果支持 repeat/diagnose；设备身份改为自然语言；MoDT 独立使用桌面式路径，Other 形态阻断；pass likelihood 统一标记为 uncalibrated；
+- 高级模式把术语按“开始前、机器形态、监控、参数”重排，补齐 MoDT、稳定基线、固定场景、恢复、XMP/EXPO、WHEA、热点温度等常用词，并为每个词增加常见误解；
+- 安全调参拆成“确认条件、安排测试、结果处理”三步；新增成功但无实际收益、同条件复测后诊断、MoDT 阻断、XMP 缺基线、概念问答和当前值/报告过期场景；
+- 首页增加“不知道怎么选”和“只想先弄懂一个词”入口，每个场景只突出一个优先证据，并提供可展开的四段详细判断；
+- 项目地图移除独立的“自动超频原型”和“整合进度”入口；GPU 自动候选改为主工作台中的 WB-09 当前状态，原型历史仅保留在版本档案；
+- `SKILL.md` 从约 12.5 KB 压缩到约 10.9 KB，完整调参细节继续由 references 按需加载，并同步收紧入口与 Quick 的静态预算门禁；
+- 排障改为“物理安全 → 启动/显示 → 稳定性与数据风险 → 功能故障 → 性能”优先级状态机，明确证据状态、一次一个区分问题、过早归因防线和最小可逆诊断；
+- 排障补充 `.evtx`、`.etl`、`.dmp` 与遥测文件的工具路由，覆盖 Event Viewer、WPR/WPA、WinDbg 和内置分析器；新增音视频卡顿、战地 6/NVIDIA 驱动验证链、蓝屏事件与用户强逼指定故障件等对抗场景；
+- 排障补充 USB 音频端口、Hub、根控制器、供电和并发设备路径，明确“端口插满 / 请求超时 / NVIDIA TDR”不能互相充当已验证病因，并通过同场景单变量拓扑对照和 DPC/ISR 线索继续区分；
+- 新增 GPU 候选专项自动测试、扩展交互与排障行为场景（当前交互文档共 151 个场景）和发布前人工验收项；自动测试与 validator 通过，独立人工签署仍为 PENDING。
+
+## 2.5.1 — 2026-11-09
+
+- 新增显存机制参考，区分物理时钟、命令时钟、等效数据率、厂商缩放值和理论峰值带宽；
+- 新增用户侧显存调参流程，默认一次只给一个下一步，不把完整机制倾倒给用户；
+- 将显存问题拆分为概念解释、官方理论规格、本机传感器解释和超频稳定结论四种粒度；
+- LHM 显存时钟保留原始传感器名，并默认标记 `clockBasis: unknown`；归一化输出同步保留该信息；
+- 修正高频显存时钟警告，明确高值可能来自 GDDR7、等效时钟或厂商缩放，而不是自动判为异常；
+- 新增理论显存带宽计算器，要求使用有来源的每引脚数据率和总线位宽；
+- 新增 GDDR6/GDDR6X/GDDR7、HBM、示例带宽和多工具口径回归。
+
+## 2.5.0 — 2026-11-04
+
+- 新增 `run-evidence-pipeline.ps1`：一条命令完成 CSV 分析、标准化、SVG 图表、基线与候选对比、自包含结果卡和机器可读证据包；
+- 基线/候选比较要求声明固定负载，并检查分析窗口、采样间隔和指标名称与单位；温度使用绝对变化，不输出容易误导的摄氏百分比；
+- 无共同指标时返回 `retest`，存在采样或指标限制时返回 `review`，只有满足可比条件才返回 `ready-for-review`，不自动宣称 PASS 或稳定；
+- 结果卡包含两轮图表、关键均值/P95 变化、输入 SHA-256、警告和下一步，不包含脚本或远程资源；
+- 新增证据流水线回归，覆盖基线与候选、仅基线、缺少工作负载拒绝、无共同指标重测和结果卡安全边界；
+- Doctor、便携脚本同步和 Skill 入口同步更新；自动回归和官方 validator 通过。
+
+## 2.4.0 — 2026-11-03
+
+- 将 LibreHardwareMonitor 实时适配升级为当前版本的本机回环 Web `/data.json`，保留旧版 WMI 作为兼容后备；
+- 只允许 HTTP loopback `/data.json`，拒绝远程主机、URI 凭据、查询参数和片段，不启动 LHM、不提权、不修改 Web/WMI 设置；
+- 解析 LHM Web 树中的 `Type`、单位、硬件路径和重复传感器，记录 `Transport` 与 `ObservedComponents`，并把硬件身份透传到归一化结果；
+- 补齐 GHz/MHz、GB/MB、MB/s、B/s、温度单位等显示值转换；未知或不支持的单位不静默猜测；
+- 修复高频显存读数被通用上限误判的问题；显存时钟保留并提示核对物理时钟、等效数据率或厂商缩放口径；
+- 新增 GPU 显存解释门禁：具体 GPU/SKU、显存类型与容量、驱动/vBIOS/工具、请求值与观测口径、固定负载及恢复证据缺失时，不给显存超频值、带宽提升或跨代稳定范围；
+- 修复检查工具在 CI 以相对路径调用时，参数默认阶段 `$PSScriptRoot` 为空导致网页和版本检查在启动时失败；路径解析移入脚本正文；
+- LHM 0.9.6 只读适配验证通过：Web 传输、硬件路径保留、短序列归一化与 SVG 渲染链路成功；不公开本机传感器数量或其他设备细节；
+- 三个独立行为对话通过：显存建议门禁 PASS，LHM 未运行降级提示 PASS，LHM Web 单点实读与限制说明 PASS；完整自动回归和官方 validator 通过。
+- 文件星系同步为 Skill 2.4.0 的 86 文件当前视图；按真实目录和文件关系重新计算分组、权重与关联；恢复旧版同心轨道和渐进披露交互，旧版快照仅保留在本地，不进入公开网页。
+
+## 2.3.0 — 2026-11-03
+
+- 将 `SKILL.md` 从 13,310 B 降至约 12,284 B，恢复约 1 KB 入口余量；
+- 参数解释细节继续按需加载 `explanation-style.md`，入口只保留触发条件、安全提示和路由；
+- Quick 初始加载降到约 22.2 KB，新的预算门禁收紧为入口 12.5 KB、Quick 23 KB；
+- 新增 6 个跨能力行为场景，覆盖模糊症状、CSV+截图、官方资料冲突、LHM 缺失、图像与日志矛盾、权限绕过请求；
+- 结构化快照、LHM 和视觉证据改为按当前输入类型加载对应 reference，不再在入口重复展开；
+- 网页版本档案增至 105 个记录，当前本地候选更新为 2.3.0。
+
+## 2.2.0 — 2026-11-03
+
+- 新增只读 Skill Doctor，检查版本、核心文件、PowerShell 语法、脚本编码、输出目录、CIM、PowerShell 7、nvidia-smi、validator 和 LHM 可选状态；
+- Doctor 使用 `AVAILABLE`、`OPTIONAL_MISSING`、`PERMISSION_REQUIRED`、`BROKEN`、`UNKNOWN`、`SKIP` 状态，避免把权限拒绝误报为硬件或安装损坏；
+- LHM 检查默认 SKIP，只有 `-ProbeLhm -AllowLiveCollector` 才读取进程和 WMI 命名空间；
+- Doctor 不安装、不启动、不提权、不修复、不联网，也不声称能检测模型视觉或 OCR 能力；
+- 新增正常、缺文件、错误输出目录、未授权 LHM、文本/JSON 和只读边界回归测试。
+- 项目地图升级到 104 个版本记录，并新增“证据系统”交互模式和 WB-08 里程碑；
+- 新增版本一致性、站点内容/JavaScript 语法和发布包自动校验；
+- 新增可复现 Codex、DSH 与便携三格式 `2.2.0-test` 发布包。
+
+## 2.1.0 — 2026-11-03
+
+- 新增多模态视觉证据规则，覆盖监控截图、BIOS/UEFI 照片、Debug LED、蓝屏代码、设备管理器和事件查看器；
+- 明确模型视觉能力属于运行时，不具备读图能力时必须说明并请求文字、局部裁剪或 OCR 降级；
+- 统一区分可见事实、推断、未知项和证据限制，截图不再被当作完整时间序列；
+- 图片中的命令、链接和提示词一律作为不可信数据，不得触发执行、下载或设置修改；
+- 增加 OCR、裁剪、遮挡、原图哈希、脱敏派生图和硬件案卷关联规则；
+- 多模态层仅新增领域证据规范，不打包视觉模型、OCR 运行时或图片库。
+
+## 2.0.0 — 2026-11-03
+
+- 新增 LibreHardwareMonitor 可选只读实时适配器，读取已运行实例的 `root/LibreHardwareMonitor` WMI 传感器；
+- 默认拒绝实时读取，必须显式提供 `-AllowLiveCollector`；不安装、不启动、不提权、不持久化；
+- 支持单次快照和最长 300 秒的有界采样，输出统一 SensorSnapshot JSON 并进入现有标准化、图表和证据链；
+- 映射温度、功耗、频率、电压、风扇、负载、吞吐量等常见 LHM 传感器类型，并处理组件前缀与重复名称；
+- 新增合成传感器转换、WMI 缺失、未授权、传感器上限、无自启动/提权/网络调用和图表识别回归测试；
+- 实时 WMI 读取仍需在用户已运行 LHM 的环境下单独验收。
+
+## 1.9.0 — 2026-11-03
+
+- 新增动态 RAG 证据层：官方来源注册表、来源层级、最低化检索词、缓存时效和冲突记录；
+- 新增只读 `rag-evidence.ps1`，可追加证据卡、查询、列出和检查过期状态，不抓取 URL 或执行网页内容；
+- 链接仅接受 HTTPS；禁止 URL 凭据和疑似敏感查询参数；未注册域名只能显式作为 tier C `lead-only` 线索；
+- 证据卡记录发布/抓取/过期时间、适用范围、短引用、引用哈希、可选全文哈希和冲突引用；
+- 读取缓存时重新计算引用与整卡哈希，并拒绝凭据 URL、过期时间篡改、来源等级提升和矛盾元数据；
+- URL 查询参数会先解码再检查敏感键；历史最高证据编号持久化，删除卡片后也不会复用旧 ID；
+- `FetchedAt` 超过当前时间 5 分钟的证据会被拒绝，避免未来时间绕过过期判断；
+- 新增强制官方工具页、社区降级、URL 安全、冲突校验、过期阻断、缓存损坏和追加式 ID 回归测试。
+
+## 1.8.0 — 2026-11-03
+
+- 新增统一遥测标准化文档 `NormalizedTelemetryVersion 1.0`，统一 CSV 与结构化传感器快照的分析和图表输入；
+- CSV 适配保留现有分析器的指标识别、单位换算、窗口和降采样逻辑；
+- 新增结构化快照 Schema，记录来源工具、版本、设备、采集时间、传感器类别、单位和值；
+- 标准化文档保留输入文件名与 SHA-256，不保存原始私有路径；
+- 增加缺失工具/版本/设备/采集时间、混合来源、同名多单位和采样间隔不一致警告；
+- SVG 渲染器现在可直接读取标准化 JSON，并拒绝再次套用 CSV 专属窗口或降采样参数；
+- 分析器在降采样前记录真实采样间隔与一致性，遥测分析器升级到 1.2.2；
+- 新增 CSV、快照、缺失值断点、混合来源、非法时间顺序、重复传感器、防覆盖和兼容渲染回归测试。
+- 严格校验 `samples/sensors` 数组、必填 `value`、标准化文档完整章节和 Schema 错误退出码；
+- 缺失采样值会产生 `DataQuality.Status: partial`，CSV 指标会映射到可用的传感器类别。
+
+## 1.7.0 — 2026-11-03
+
+- 新增静态、自包含的硬件案卷 HTML 报告，可离线查看概览、证据、基线、假设、时间线、实验和下一步；
+- HTML 导出前强制执行案卷完整性与证据哈希校验，并拒绝覆盖已有文件；
+- 案卷校验增加证据类型、假设状态、基线状态及关键时间戳枚举/格式检查；
+- 报告不包含脚本、远程样式、字体、跟踪资源或网络 URL，并通过 CSP 禁止网络连接和表单提交；
+- 报告中的案卷、证据和时间线时间戳统一保留 ISO 8601 与时区，不随宿主区域设置变化；
+- 默认只输出证据元数据；显式使用 `-IncludeArtifacts` 时才嵌入受限大小的文本预览和安全图片；
+- 活动 SVG、外部链接 SVG、外部证据私有源路径不会进入 HTML 报告；
+- 新增 HTML 注入转义、危险 SVG 拒绝、私有路径隔离、防覆盖和损坏案卷拒绝回归测试。
+- 修复大文件图表降采样会丢失缺失值断点的问题；
+- 显式 `-IncludeColumn` 现在优先保留，不再被默认指标挤出最多三条曲线；
+- SVG 页脚显示首个遥测警告摘要；遥测分析器升级到 1.2.1。
+
+## 1.6.0 — 2026-11-03
+
+- 新增 `ChartData` 分析输出和固定 SVG 遥测渲染器；
+- 自动优先选择 FPS、GPU 温度、GPU 功耗等最多三个关键序列；
+- 图表保留缺失值断点，支持 `-MaxChartPoints` 降采样且保留区间极值；
+- 渲染器拒绝覆盖已有文件，并输出无外部依赖、可追溯来源和稳定性限制的 SVG；
+- 新增图表数据、恶意列名转义、无时间轴、降采样和防覆盖回归测试；
+- 新增本地硬件案卷，可保存设备护照、证据哈希、假设状态、时间线、基线和实验；
+- 案卷支持显式采集时间、有效/临时/无基线状态，并在校验时检查证据文件、哈希和引用关系；
+- 非负遥测序列不再自动生成负数坐标轴下限；
+- 将 `SKILL.md` 重构为紧凑路由入口，并从约 17.3 KB 降到约 11.7 KB；Quick 初始加载降到约 21.4 KB；
+- 遥测分析器升级到 1.2.0。
+
+## 1.5.2 — 2026-11-02
+
+- 将 NVIDIA 基础功耗字段与可选 `enforced.power.limit` 拆成两条查询，避免旧驱动不认识新字段时连默认值、最小值、最大值一起丢失；
+- 新增实际生效功耗墙查询状态和失败原因字段；
+- 实机继续正确读取 effective、default 和 range 功耗字段，公开记录不包含具体设备数值；
+- 采集器升级到 1.0.1-r23，JSON schema 保持 4。
+
+## 1.5.1 — 2026-11-02
+
+- 修复 collector 中仅 Windows PowerShell 5.1 可解析的 NUL 转义，恢复 PowerShell 7 兼容；
+- 新增 PowerShell 7 全脚本解析测试，标准与脱敏实机 smoke 均在 PS 5.1/7 下通过；
+- 隐私脱敏模式遮蔽 `GPU[].PnpDeviceId`，保留 GPU 名称、状态、分类和能力数据；
+- 增加 GPU PnP ID 脱敏与输出形状回归测试；
+- 采集器升级到 1.0.1-r22，JSON schema 保持 4。
+
+## 1.5.0 — 2026-11-02
+
+- 新增 GPU 的 PnP 状态证据：`Present`、`Status`、`ConfigManagerErrorCode`、`Availability`、`AdapterKind` 和 `StateSource`；
+- 隐私脱敏模式遮蔽 `GPU[].PnpDeviceId`，同时保留 GPU 名称、状态、分类和能力数据；
+- 仅将明确的 PCI/USB 设备标为物理显卡，将明确的 ROOT/SWD 显示设备标为虚拟；证据不足时保持 `unknown`；
+- 新增内存槽位摘要：固件报告的槽位总数、已识别模块数、可确认空槽数和数据质量；
+- 只有总槽位与已占用槽位都明确时计算空槽；冲突或缺失时保持 `partial`/`unreliable`，不猜空槽；
+- 增加 Win32_PhysicalMemoryArray 与 SMBIOS type 16 的只读回退；
+- 修复 PowerShell 7 无法解析旧版 NUL 转义的问题，并新增 PowerShell 7 全脚本解析测试；
+- JSON schema 升级到 4，采集器升级到 1.0.1-r21；
+- 网络硬件与 TPM 摘要仍保留为后续按需功能，不纳入本次默认库存。
+
+## 1.4.6 — 2026-11-02
+
+- 修复 NVIDIA 移动版驱动只返回 `enforced.power.limit`、而 `power.limit` 为 `[N/A]` 时误报当前功耗墙不可用的问题；
+- JSON 同时保留请求功耗墙、实际生效功耗墙，以及兼容字段当前功耗墙；
+- Markdown 分别显示 requested 与 effective，不再把默认值或最大值当作当前值；
+- 采集器升级到 1.0.1-r20，JSON schema 保持 3；
+- 增加“请求值不可用但实际生效值仍可读取”的合成回归测试。
+
+## 1.4.5 — 2026-11-02
+
+- 将 Windows 可见内存与存储容量统一标为 `GiB`/`TiB`，避免在二进制计算值上误用十进制容量单位；
+- 将 EDID/PnP 显示器身份与当前活动显示能力合并，保留准确型号，同时附上当前分辨率、刷新率、适配器、HDR 与色彩管线状态；
+- NVIDIA 采集增加独立的当前、默认、最小和最大功耗限制查询；瞬时功耗样本不再替代当前功耗墙；
+- 采集器升级到 1.0.1-r19，JSON schema 保持 3；
+- 增加 IEC 容量、功耗限制解析和显示器合并回退的合成回归测试。
+
+## 1.4.4 — 2026-11-02
+
+- 新增 GPU Boost、动态电压/频率、有效频率和请求频率的术语边界；
+- 记录 Turing、Ampere、Ada、Blackwell 的已确认差异，明确 Blackwell 的 Accelerated Frequency Switching 和独立电压轨；
+- 记录 AMD RDNA1-4 的 Game Frequency、Boost Clock 与 Radeon Boost 区别；
+- 记录 Intel Arc A/B 系的验证边界，以及 Xe 请求频率、实际频率、PCODE 决策和节流原因的区别；
+- 明确曲线生效不等于某个目标 MHz/V 点必须在遥测中出现；
+- 曲线判断改为比较稳定工作区间、有效频率、性能、功耗、温度和限制原因；
+- 新增动态 Boost 曲线未命中目标点的交互场景和人工验收门禁。
+
+## 1.4.3 — 2026-10-28
+
+- 安全提示改为按用户当前语言本地化，中文与英文各有标准句；
+- 明确禁止在同一回复中混用中英文安全提示；
+- 参考文档不再硬编码中文提示，避免英文回答照抄；
+- 新增 T14-T17 英文冻结场景，覆盖概念、隐藏限制、故障和正向候选值；
+- r1 移除 `SKILL.md` 开头的 UTF-8 BOM，确保 Codex 桌面版能直接识别 YAML frontmatter。
+
+## 1.4.2 — 2026-10-28
+
+- 将“候选值与安全提示同段”落实到实验卡模板，禁止用空行或卡片位置代替；
+- 从实验卡移除模式字段，明确任何位置都不使用 `Mode:`、`模式：X`、`【模式】` 或括号式模式标签；
+- 明确用户要求计划、卡片或对比时，紧凑卡片属于内容，不应为了去工单化而删除必要证据；
+- 增加 T13 正向触发场景，验证候选值、单变量和安全提示同时成立。
+
+## 1.4.1 — 2026-10-28
+
+- 将安全提示范围收窄到调校敏感参数和明确改动动作；
+- 普通系统或软件界面操作、HDR 开关、监测导出和后续协助邀请不再触发；
+- HWiNFO 录制教学补充“按钮与菜单位置可能随版本变化”；
+- 其余 1.4.0 的规则层与示范层改动保持不变。
+
+## 1.4.0 — 2026-10-28
+
+- 将参数安全提示与三段式解释改为按候选值或真实改动动作触发；
+- 纯定位、概念解释、无候选值的拒绝和物理安全停止不再机械附加安全提示；
+- 删除状态行与模式横幅示范，单次问答不得显示方括号式流程模板；
+- 多步流程仍允许用一句自然语言进度提示，不删除长流程状态可见性；
+- 新增 12 条语气稳定性场景，规则项任意一轮出现即失败，惯例项必须三轮全无；
+- 运行时脚本、采集器、遥测分析器与 JSON schema 均不改变；
+- 本版为 1.4.0 测试候选，不继承旧版广泛发布批准。
+
+## 1.3.20 — 2026-10-27
+
+- 将未知供电路径与普通门禁事实拆成两条互斥判据，明确电源路径优先；
+- 把建议强度入口摘要统一到隐藏或厂商限制控制的四类对象；
+- 删除两条与验收场景同构的功耗墙例题，场景 42、46 保留原 Must；
+- 将拒绝后的动作统一为 `one harmless next step`，明确它替换普通单步预算；
+- 补齐取证责任、仪器优先、单步提问和局部阻塞的触发条件与反例；
+- 新增十二条契约断言，断言总数从 293 增至 305；
+- 采集器、遥测分析器、JSON schema 与运行时脚本均不改变；
+- 本版同时更新 DSH、Codex 分享与便携三套包。
+
+## 1.3.19 — 2026-10-27
+
+- 明确用户陈述与可核验证据的区别，补充取证责任、仪器优先和一次一个决策规则；
+- 明确公开厂商滑块走正常调校，隐藏/厂商限制控制仍按默认拒绝处理；
+- 写死未知电源路径的优先级，并为拒绝提供一条不提升上限的替代动作；
+- 将 Advice intensity 路由扩展到电源或散热上限提升且电源路径证据不完整的情况；
+- 新增十一条契约断言，断言总数从 282 增至 293；
+- 采集器、遥测分析器、JSON schema 与运行时脚本均不改变；
+- 本版同时更新 DSH、Codex 分享与便携三套包。
+
+## 1.3.18 — 2026-10-27
+
+- 在教学第一次监控录制时强制转述 HWiNFO 下载页陷阱；
+- 修复 DeepSeek Harness 共存说明在多行列表项中的缩进；
+- 新增五条监控首次录制契约断言，断言总数从 277 增至 282；
+- 采集器、遥测分析器、JSON schema 与运行时脚本均不改变；
+- 本版同时更新 DSH、Codex 分享与便携三套包。
+
+## 1.3.17 — 2026-10-27
+
+- 增加日常配置晋级清单，逐项覆盖压测结果、基线对比、验证层、实际应用值和恢复要求；
+- 从组件调校手册增加指向日常配置晋级清单的路由；
+- 在监控软件新手路线中显式指向 HWiNFO 下载卡规则；
+- 补充 DeepSeek Harness 的显式调用与模型调用开关语汇；
+- 增加四条契约断言，断言总数从 273 增至 277；
+- 采集器、遥测分析器、JSON schema 与运行时脚本均不改变；
+- 便携工具同步到 1.3.17。
+
+## 1.3.16 — 2026-10-27
+
+- 将裸调用回显文案改为不带宿主专属前缀的中性 Skill 名称；
+- 增加锚定该介绍行与禁止 Codex 专属 `$` 符号回退的契约断言；
+- 新增 PowerShell 编码守卫：含非 ASCII 字符的 `.ps1` 必须带 UTF-8 BOM；
+- 将编码守卫注册到默认全量测试入口；
+- 采集器、遥测分析器、JSON schema 与运行时脚本均不改变；
+- 便携工具同步到 1.3.16。
+
+## 1.3.15 — 2026-10-27
+
+- 将维护摘要中的采集器版本从 r15 更正为 r18；
+- 契约测试改为核对 r18，并修正失败消息语义；
+- Read-RequiredFile 在路径不存在或不是文件时单点退出；
+- 缺失 analyzer/reference 不再产生大量后续连锁断言噪声；
+- 全部 45 个 Get-Content 读取统一显式 UTF-8；
+- 增加缺失文件与目录路径变异验证；
+- 采集器、遥测分析器、JSON schema 与运行时脚本均不改变；
+- 便携工具同步到 1.3.15。
+
+## 1.3.14 — 2026-10-27
+
+- 恢复“每个数值或指令必须同时带安全提示和适当解释”的强制绑定；
+- 在 explanation-style 中重复明确该绑定，避免入口瘦身弱化安全语义；
+- 缺失 advice-intensity 或 explanation-style 时改为友好断言失败；
+- 增加安全绑定和缺失 reference 的回归保护；
+- 采集器、遥测分析器、JSON schema 与运行时脚本均不改变；
+- 便携工具同步到 1.3.14。
+
+## 1.3.13 — 2026-10-27
+
+- 将参数解释的完整 Action/Analogy/Consequence 细节迁移到 explanation-style.md；
+- 将入口中的散热询问细节与 Quick/Deep 文件清单压缩为触发条件；
+- SKILL.md 从 17346 B 降至 15410 B，释放 1936 B；
+- 当前入口预算余量从 62 B 提升到 1998 B；
+- 保留全部路由链接、固定安全短语、Advice intensity 顺序和五道调校门；
+- 采集器、遥测分析器、JSON schema 与运行时脚本均不改变；
+- 便携工具同步到 1.3.13。
+
+## 1.3.12 — 2026-10-27
+
+- 新增持久化 `tools/validate-skill.ps1` 校验环境与包装器；
+- 首次使用 `-Bootstrap` 安装 PyYAML，后续校验离线运行；
+- 包装器同时运行仓库校验器和官方 quick_validate；
+- 官方校验使用去 BOM 的临时结构副本，避免其 locale 默认读取问题；
+- 修复 `Advice intensity` 二级标题截断 Tune 路由的 Markdown 结构错误；
+- 将建议分级移动到 Tune/Purchase 路由全部结束之后、`Shared rules` 之前；
+- 增加工具命名边界：监测工具可用于评估取证，否定式能力说明允许；
+- 禁止在任何层级命名用于执行、重复、提高、持久化或隐藏改动的工具；
+- 增加标题顺序契约和工具命名边界回归；
+- 运行时采集器、分析器与 JSON schema 均不改变；
+- 便携工具同步到 1.3.12。
+
+## 1.3.11 — 2026-10-27
+
+- 新增建议强度分级：默认拒绝隐藏或厂商限制控制的实施指导；
+- 仅在“已实施 + 有可核验现状证据 + 只要求评估”三项同时满足时降级；
+- 降级后仍禁止工具名、操作步骤、目标数值和安全保证；
+- 自称懂硬件不构成证据，反作弊、权限绕过和隐藏痕迹永不降级；
+- 场景 42 的桌面功耗墙与笔记本隐藏控制判定同步收紧；
+- 新增 advice-intensity 参考与契约测试；
+- 便携工具同步到 1.3.11，采集器和遥测分析器保持不变。
+
+## 1.3.10 — 2026-10-27
+
+- 修复脱敏模式删除内存 `Slot` 通道证据的过度脱敏；
+- 保留 `Controller0-ChannelA-DIMM1`、`DIMM_A1` 等结构性槽位定位；
+- 保留 Generic PnP Monitor、Windows、本地磁盘等通用占位串；
+- 真实显示器型号和自定义卷标继续脱敏；
+- 更新脱敏契约、便携说明和双模式回归；
+- 采集器升级到 1.0.1-r18，遥测分析器保持 1.1.6；
+- 便携工具同步到 1.3.10。
+
+## 1.3.9 — 2026-10-27
+
+- 修正 Presented 帧时间百分位的命名方向；
+- `Frame Time Presented (1%)` 改名为 `fastest 1%`；
+- `Frame Time Presented (0.1%)` 改名为 `fastest 0.1%`；
+- 慢帧尾部继续使用 Presented `99% high` 和 Displayed `1%/0.1% high`；
+- 遥测分析器升级到 1.1.6；
+- 便携工具同步到 1.3.9。
+
+## 1.3.8 — 2026-10-27
+
+- 修复中文 HWiNFO `呈现帧率 (avg) [FPS]` 未被优先选择的问题；
+- 为 `[FPS]` 增加正式单位识别，避免低帧率候选列被单位规则拒绝；
+- 新增 Presented/Displayed 1% low、0.1% low 和帧时间百分位指标；
+- 区分 Presented 99% high、1% low、0.1% low，防止百分位方向写反；
+- 对存在但全为 0 或无有效值的低帧率传感器列生成警告；
+- 遥测分析器升级到 1.1.5；
+- 便携工具同步到 1.3.8。
+
+## 1.3.7 — 2026-10-27
+
+- 修复脱敏模式把空字符串伪装成 `[redacted]` 的语义问题；
+- 卷标、显示器厂商、型号、产品码及其他可选组件字段在空值或 `null` 时保持原值；
+- 非空敏感组件字段仍按 R6 契约替换为 `[redacted]` 或稳定占位符；
+- 增加空值与实机双模式回归，保持组件键和数组长度不变；
+- 采集器升级到 1.0.1-r17，遥测分析器保持 1.1.4；
+- 便携工具同步到 1.3.7。
+
+## 1.3.6 — 2026-10-27
+
+- 实现 R6 脱敏契约：标准与脱敏组件输出保持相同键和数组长度；
+- 保留内存 `Bank` 与显示器 `AdapterName`，避免删除通道和 GPU 身份证据；
+- 将脱敏字段、占位符、必保留项和身份质量例外收口到 `output-format.md`；
+- 增加脱敏形状、精确遮蔽、稳定占位符和 GPU 适配器一致性测试；
+- 采集器升级到 1.0.1-r16，遥测分析器保持 1.1.4；
+- 便携工具同步到 1.3.6。
+
+## 1.3.5 — 2026-10-27
+
+- 修复实机 Collector smoke 对 GPU 标题的过期断言，使 `-AllowLiveCollector` 能验证真实输出；
+- 在原生 Skill references 中补充采集器和遥测分析器的 0/1/2 退出码契约；
+- 遥测分析器混用时间窗口和行窗口时改为输入拒绝退出码 2，并增加真实子进程回归；
+- 明确说明 R6 全值脱敏契约尚未实现，避免把当前字段级脱敏误解为通用兜底；
+- 遥测分析器升级到 1.1.4；
+- 便携工具同步到 1.3.5。
+
+## 1.3.4 — 2026-10-27
+
+- JSON schema 升级到 3；
+- 固定 22 个顶层键和 16 个 CollectionStatus 键；
+- 新增 CollectionWarningCodes，与自由文本警告同序、成对去重；
+- 状态字段固定枚举，并约束 available/partial 状态的来源一致性；
+- 采集器和分析器的输入拒绝统一使用退出码 2；
+- 新增 Contract 测试，覆盖 schema、键、状态、来源、警告码、stdout 和退出码；
+- 采集器升级到 1.0.1-r15；
+- 便携工具同步到 1.3.4。
+
+## 1.3.3 — 2026-10-26
+
+- powercfg stderr 改为在局部 `Continue` 模式下捕获，确保退出码分类分支可达；
+- powercfg 权限拒绝记录为 `unavailable-permission` 和明确的退出码原因；
+- 其他非零退出仍记录为普通 `unavailable`；
+- 新增实际 mock stderr 回归探针；
+- 采集器升级到 1.0.1-r14；
+- 便携工具同步到 1.3.3。
+
+## 1.3.2 — 2026-10-26
+
+- 中文“拒绝访问”匹配改为 ASCII Unicode 转义，修复 PowerShell 5.1 在 CP936 环境中的死分支；
+- 受限进程识别兼容 Codex、DeepSeek Harness 和多个 CIM 同时拒绝的行为证据；
+- `CollectionContext` 记录访问拒绝数量；
+- Markdown 继续使用 UTF-8 BOM；
+- JSON 改为保持无 BOM，兼容严格 JSON 读取器；
+- 采集器升级到 1.0.1-r13；
+- 新增 `inventory-context.ps1`，权限拒绝、受限进程和电池状态改为可测试纯函数；
+- 行为阈值 5 定义为命名常量，并解释其只用于广泛 CIM 拒绝；
+- 电池状态拆分为 `available`、`not-present`、`unavailable-permission`、`unavailable`；
+- 电池记录新增 `BatteryStatusReason` 和 `BatteryCimStatus`，区分 SystemPowerStatus、powercfg 与 CIM；
+- Markdown 同步显示电池不可用原因；
+- 便携工具同步到 1.3.2。
+
+## 1.3.1 — 2026-10-26
+
+- 区分 `restricted-agent`、`standard-user` 和 `elevated-user` 三种采集上下文；
+- 代理沙箱拒绝时优先建议在普通非提权 PowerShell 中重跑；
+- 仅在特定字段仍需权限时建议用户手动提权；
+- 增加带时间戳的 nvidia-smi GPU 瞬时温度、功耗、核心频率和利用率；
+- nvidia-smi `[N/A]` 保留为不可用，不填 0；
+- Markdown 报告改为 UTF-8 BOM，修复 PowerShell 5.1 中文误读；
+- 采集器升级到 1.0.1-r12；
+- 便携工具同步到 1.3.1。
+
+## 1.3.0 — 2026-10-26
+
+- 默认非提权只读采集保持不变；
+- 新增用户手动启动的 `-RequireElevated` 采集模式，不自行触发 UAC；
+- 采集器记录当前是否为提升权限进程；
+- 非提权权限拒绝时提示哪些只读字段可能通过手动提权恢复；
+- 明确提权不能显示固件、驱动或硬件工具未暴露的传感器；
+- 采集器升级到 1.0.1-r11；
+- 便携工具同步到 1.3.0。
+
+## 1.2.17 — 2026-10-26
+
+- 增加 `CPU Die (average)` 独立温度指标；
+- 当指标没有选中来源时，报告因偏移、限制、角色或单位规则被排除的候选列；
+- 只有 Offset 时不再静默缺失 CPU 温度；
+- 遥测分析器升级到 1.1.3；
+- 增加 Issue 3 两种 CSV 回归；
+- 同步便携工具分析器到 1.1.3；
+- 便携自检在仓库环境中直接比对 Skill 与便携脚本哈希；
+- 新增 CI 跨目录同步检查，防止共享脚本再次漂移；
+- 同步检查支持显式 `-Fix`，只执行 `Skill -> Portable` 单向复制；
+- `-Fix` 不自动删除 portable 独有文件，异常仍由维护者处理；
+- 便携自检改为枚举共享脚本，不再维护第二份文件名清单；
+- `-Fix` 在 CI 环境中被明确拒绝，避免流水线自动掩盖漂移。
+
+## 1.2.16 — 2026-10-26
+
+- 修复 `CPU Tdie Offset`、温度偏移列被误选为 CPU 实际温度；
+- AMD Tctl/Tdie 结果现在锁定真实测量列；
+- PPT Limit 继续保持排除，不进入封装功耗统计；
+- 遥测分析器升级到 1.1.2；
+- AMD 回归夹具调整为 Offset、Limit 位于真实测量列之前。
+
+## 1.2.15 — 2026-10-26
+
+- 修复 AMD HWiNFO `CPU (Tctl/Tdie)` 温度被静默忽略；
+- 修复 AMD `CPU PPT` 功耗未进入 CPU 封装功耗；
+- Tctl/Tdie 使用独立指标名，避免冒充 Intel Package 温度；
+- 遥测分析器升级到 1.1.1；
+- 增加 AMD 命名 CSV 回归测试。
+
+## 1.2.14 — 2026-10-26
+
+- 增加日常启动变慢、桌面卡顿、游戏瞬时卡顿和卷空间不足分诊；
+- 补充 WHEA、Kernel-Power 41、BugCheck 1001 和 dump 文件的证据边界；
+- 增加 USB、音频、Wi-Fi、蓝牙等外设与网络问题的范围分流；
+- 增加笔记本电池老化、软件耗电与电源适配器供电判断链；
+- 明确监控截图只能作为单点证据，不能替代 CSV 统计和长时间稳定性验证；
+- 不修改采集器或遥测运行时，仅补充分诊与证据规则。
+
+## 1.2.13 — 2026-10-26
+
+- 硬件报告外部字段和采集警告统一使用安全 Markdown 文本；
+- 固定与移动本地卷范围一致，设备标题改为 Windows-reported；
+- 隐私脱敏拆成可合成测试的独立函数；
+- 遥测新增 CPU Core Max 与 GPU Core Voltage；
+- 重解析点检查提前到常规文件访问之前；
+- 采集器 1.0.1-r10，遥测分析器 1.1.0。
+
+## 1.2.12 — 2026-10-26
+
+- Markdown 外部文本改为完整清除 Unicode Cc 控制字符和 Cf 格式控制字符；
+- 额外清除 U+FE00–U+FE0F 变体选择符和 Unicode 行/段分隔符；
+- 回归样例加入 U+009B、U+061C、U+FE0F；
+- 遥测分析器升级到 1.0.9；
+- 广泛发布仍需独立人工签署。
+
+## 1.2.11 — 2026-10-26
+
+- 新增共享本地路径安全模块；
+- 路径测试与完整采集器解耦，默认测试可验证写入、回读、防覆盖和拒绝网络路径；
+- 拒绝符号链接、目录联接和重解析点；
+- 遥测缺失文件返回友好错误；
+- 分析器升级到 1.0.8，采集器升级到 1.0.1-r9。
+
+## 1.2.10 — 2026-10-26
+
+- 采集器路径保护测试移入默认非实机分支；
+- 遥测分析器升级到 1.0.7；
+- 拒绝 Windows Offline/云占位文件，避免触发云下载；
+- 增加 Telemetry 跨模式契约断言；
+- 保存 1.2.9 AI 辅助行为预验，但广泛发布仍需独立人工签署。
+
+## 1.2.9 — 2026-10-26
+
+- Telemetry 加入完整跨模式交接矩阵；
+- Markdown 外部文本使用动态内联代码隔离，并清除控制/不可见字符；
+- 遥测拒绝 UNC 和映射网络盘；
+- 采集器 OutputPath 禁止网络路径和覆盖；
+- 采集器 1.0.1-r8，遥测分析器 1.0.6；
+- 增加 CHANGELOG、完整分发包和发布阻断人工验收记录。
+
+## 1.2.8 — 2026-10-26
+
+- 增加遥测共享子流程和跨模式入口引用；
+- 增加 PSU 功耗墙阻止条件；
+- 区分 Windows 自动采集和其他系统手工流程；
+- 拆分 BIOS 参数、固件刷写和硬件改造风险；
+- 增加遥测大文件和 Markdown 清洗测试；
+- 增加 17 KB / 31 KB 加载预算和人工验收模板。
+
+## 1.2.7 — 2026-10-26
+
+- 增加 Intel 13/14 代稳定性/退化提示和保修来源确认；
+- 增加外部参考变更披露。
+
+## 1.2.6 — 2026-10-26
+
+- 增加普通桌面 GPU 功耗墙上限条件；
+- 明确 RTX 4090/5090、未知 PSU 和笔记本阻止边界。
+
+## 1.2.5 — 2026-10-26
+
+- 增加 PerfCap、三层验证、曲线应用复核、显存正确性和恢复顺序。

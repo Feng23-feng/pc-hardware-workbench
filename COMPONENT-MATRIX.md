@@ -10,17 +10,17 @@ not rewrite an older public tag.
 
 | Surface | Current test build | Latest public asset | Contains | Promised scope | Evidence state |
 | --- | --- | --- | --- | --- | --- |
-| SkillDock Runtime | `0.1.0-rc.8` local candidate | `0.1.0-rc.7` | Runtime, embedded Node, browser surface | Codex current conversation only | Frozen Node/SQLite source regression, package verification, and visible-browser regression pass |
+| SkillDock Runtime | `0.1.0-rc.8` | `0.1.0-rc.8` | Runtime, embedded Node, browser surface | Codex current conversation only | Frozen Node/SQLite source regression, package verification, and visible-browser regression pass |
 | PCHW Skill | `2.9.4-test.1` | `2.9.4-test.1` | Skill instructions, references, scripts | Codex supported; DSH and other hosts are structural-install candidates only; no panel promise outside Codex | PCHW full automated suite and SkillDock integration regression pass; Live Collector/LHM SKIP without authorized live environment |
 | PCHW Portable | `2.9.4-test.1` | `2.9.4-test.1` | Standalone menu and local tools | Windows without an Agent | Public 2.9.4 test asset validated |
-| Runtime-only package | `0.1.0-rc.8` local candidate | `0.1.0-rc.7` | Runtime, embedded Node, runtime installer | An installed compatible PCHW Skill; Codex panel only | Local build and verifier pass; separate Skill-only plus Runtime-only combination remains unaccepted |
-| Integrated user package | `0.1.0-rc.8` local candidate | `0.1.0-rc.7` | PCHW Skill, SkillDock Runtime, installer, uninstaller, licenses | Windows 11 x64, Codex Desktop, Microsoft Edge; current conversation only | Source, package, desktop/mobile, and visible Edge regressions pass; Clean Windows and stable user signoff pending |
+| Runtime-only package | `0.1.0-rc.8` | `0.1.0-rc.8` | Runtime, embedded Node, runtime installer | An installed compatible PCHW Skill; Codex panel only | Build and verifier pass; separate Skill-only plus Runtime-only combination remains unaccepted |
+| Integrated user package | `0.1.0-rc.8` | `0.1.0-rc.8` | PCHW Skill, SkillDock Runtime, installer, uninstaller, licenses | Windows 11 x64, Codex Desktop, Microsoft Edge; current conversation only | Source, package, desktop/mobile, and visible Edge regressions pass; Clean Windows and stable user signoff pending |
 
 ## Version identities
 
 ```text
-SkillDock current test build:      0.1.0-rc.8 (local candidate)
-Latest public SkillDock release:   0.1.0-rc.7
+SkillDock current test build:      0.1.0-rc.8
+Latest public SkillDock release:   0.1.0-rc.8
 PCHW Skill content version:       2.9.4
 Latest public PCHW asset:         2.9.4-test.1
 PCHW source tree:                 ae0a1fec5e9afca8b6c6c6f8fef68f47fa5abf25a378b7ae71c4398f67f7b841
@@ -93,6 +93,5 @@ the source-hosted test profile.
 - `reused`: an existing immutable asset, not a claim that it was rebuilt from
   the current source tree.
 
-rc.7 remains the latest public SkillDock test release. rc.8 is a local candidate
-and has not been uploaded. Clean Windows acceptance and stable-release signoff
-for rc.8 remain PENDING.
+rc.8 is the latest public SkillDock test release. Clean Windows acceptance and
+stable-release signoff for rc.8 remain PENDING.

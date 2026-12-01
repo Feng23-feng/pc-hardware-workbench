@@ -1,0 +1,172 @@
+name: Windows validation
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install validator dependency
+        run: python -m pip install --disable-pip-version-check PyYAML==6.0.3
+
+      - name: Validate Skill structure
+        run: python tools/validate-skill.py skill/pc-hardware-workbench
+
+      - name: Check Skill and portable script sync
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass `
+            -File .\tools\check-portable-sync.ps1
+          exit $LASTEXITCODE
+
+      - name: Run non-live Skill tests
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass `
+            -File .\skill\pc-hardware-workbench\tests\run-all-tests.ps1 `
+            -SkillRoot .\skill\pc-hardware-workbench
+          exit $LASTEXITCODE
+
+      - name: Validate behavior-eval harness and guardrail
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass `
+            -File .\tools\run-behavior-evals.ps1 -SelfTest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          powershell.exe -NoProfile -ExecutionPolicy Bypass `
+            -File .\tools\run-behavior-evals.ps1 -SelfTest -Guardrail
+          exit $LASTEXITCODE
+
+      - name: Run portable self-test
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass `
+            -File .\portable\start.ps1 -SelfTest
+          exit $LASTEXITCODE
+
+      - name: Run installer regression tests
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass `
+            -File .\tools\test-skill-installers.ps1
+          exit $LASTEXITCODE
+
+      - name: Validate current file orrery
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass `
+            -File .\tools\build-skill-orrery.ps1 -Check
+          exit $LASTEXITCODE
+
+      - name: Validate Skill evolution site
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass `
+            -File .\tools\check-skill-evolution-site.ps1
+          exit $LASTEXITCODE
+
+      - name: Validate Skill evolution runtime behavior
+        run: node tools/check-skill-evolution-site-runtime.js
+
+      - name: Check version consistency
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass `
+            -File .\tools\check-version-consistency.ps1
+          exit $LASTEXITCODE
+
+      - name: Reject trailing whitespace in shipped trees
+        shell: pwsh
+        run: |
+          $rawFiles = git ls-files -z -- skill portable tools
+          if ($LASTEXITCODE -ne 0) {
+            throw "git ls-files failed with exit code $LASTEXITCODE."
+          }
+          $files = @($rawFiles -split [char]0 | Where-Object { $_ })
+          $hits = @()
+          foreach ($file in $files) {
+            $lineNumber = 0
+            $fullPath = Join-Path (Get-Location).Path $file
+            foreach ($line in [System.IO.File]::ReadLines($fullPath)) {
+              $lineNumber++
+              if ($line -match '[ \t]+$') {
+                $hits += "${file}:${lineNumber}"
+              }
+            }
+          }
+          if ($hits.Count -gt 0) {
+            $hits
+            throw 'Trailing whitespace found in shipped trees.'
+          }
+          'OK: no trailing whitespace in skill/, portable/, tools/'
+
+  skilldock:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      SKILLDOCK_NODE_LICENSE: ${{ github.workspace }}\release\0.1.0-rc.8\licenses\Node-LICENSE.txt
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+          run_install: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.1
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check SkillDock JavaScript
+        run: pnpm check
+
+      - name: Run SkillDock source regression
+        run: pnpm test
+
+      - name: Build rc.8 integrated package
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass `
+            -File .\launcher\build-rc-package.ps1 `
+            -PchwSkillDirectory .\skill\pc-hardware-workbench
+          exit $LASTEXITCODE
+
+      - name: Verify rc.8 package and upgrade migration
+        run: pnpm verify:win-rc
+
+      - name: Verify storage UI
+        run: pnpm test:storage-ui
+
+      - name: Verify packaged Skill upgrade
+        run: pnpm test:pchw-packaged-skill-upgrade
+
+      - name: Verify portable launcher discovery
+        run: pnpm test:pchw-portable-launcher

@@ -22,6 +22,8 @@
   analysis, evidence-semantics clarifications, and updated regression tests.
 - Scope Runtime binding cookies by launch ID and remove the legacy shared cookie
   that could cause `runtime_hint_mismatch` when two local ports stayed open.
+- Fix the release builder so it no longer removes the attachment
+  `interactive: true` UI flag while stripping development permission labels.
 
 ## Compatibility
 
@@ -33,7 +35,8 @@
 
 ## Release status
 
-This is a local review candidate and has not been uploaded. Clean Windows
-installation/uninstallation and complete user signoff remain `PENDING`. The
-formal default entry, default traffic, background write, coordinator recovery,
-and automatic hardware changes remain closed. This is not a stable release.
+This is a public GitHub Pre-release. Clean Windows installation/uninstallation,
+real source-agent visual write-back, and complete user signoff remain `PENDING`.
+The formal default entry, default traffic, background write, coordinator
+recovery, and automatic hardware changes remain closed. This is not a stable
+release.

@@ -35,4 +35,4 @@ same-origin polling fallback remains available and reports gaps explicitly.
 ## Status
 
 Clean Windows installation/uninstallation and complete user signoff are
-`PENDING`. This is a local review candidate, not an uploaded or stable release.
+`PENDING`. This is a public Pre-release, not a stable release.
