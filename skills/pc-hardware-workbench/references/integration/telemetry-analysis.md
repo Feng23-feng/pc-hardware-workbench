@@ -2,6 +2,34 @@
 
 Use the read-only analyzer to summarize an existing HWiNFO CSV, PresentMon CSV, or compatible text CSV. It does not launch monitoring software, install drivers, request elevation, initiate network access, or change hardware settings. UNC paths, mapped network drives, and Windows offline/cloud-placeholder files are rejected so the analyzer does not initiate remote reads or cloud hydration.
 
+For a text-only summary where no visual relationship or artifact is requested,
+do not read `chart-delivery.md` or create a chart. Load that reference only when
+choosing a chart deliverable is part of the current decision.
+
+## Reuse a completed analysis
+
+When the analyzer exits successfully and the requested metric exists with an
+acceptable window, unit, and source binding, treat that result as authoritative
+for the current question. Do not reopen the CSV or manually recompute the same
+metric merely to confirm it.
+
+Return to the source only when evidence can change the answer:
+
+- the facade status is `partial`, or the analyzer reports a parsing, sampling,
+  normalization, or scope warning relevant to the requested metric;
+- the requested metric is absent, has no usable samples, or is ambiguous;
+- units, source identity, selected rows, or another supplied evidence source
+  conflict;
+- the analyzer failed or the user explicitly requests a row-level audit.
+
+In those cases, inspect only the relevant header, warning, rows, or time window.
+Do not turn a targeted verification into a second ad hoc calculation of the
+whole file. A successful summary is not proof of hardware stability.
+
+If the requested answer includes an extremum timestamp or another field omitted
+from the summary, inspect only the timestamp/value columns needed to pair it with
+the already calculated result. Do not recompute the full metric distribution.
+
 For routine Agent use, prefer `scripts/pcwb.ps1 analyze telemetry` (or
 `analyze presentmon`); it returns the fixed result contract in
 [pcwb-cli.md](pcwb-cli.md). The direct commands below remain the low-level
@@ -19,7 +47,14 @@ Before asking for a path, confirm that the user has monitoring software and an e
 - **software installed, no record yet:** teach Sensors-only logging and the export steps before returning to analysis;
 - **no monitoring software:** provide the official HWiNFO download page, then the recording steps;
 - **user cancels:** state that no file was analyzed and keep the original goal or offer another option.
-- **When teaching a first capture:** Always relay the HWiNFO download-page specifics from `references/tuning/tools.md`: prefer the Installer card, order mirrors Local (U.S.) then SAC ftp then dAppCDN, describe dAppCDN as network-dependent and stop retrying after a timeout, say that "U.S." is a server location rather than a download restriction, name DWG FastView, LanSweeper, OPEN, and Try Now as advertisements, reject repacks and cloud-drive mirrors, and warn that a raw HWiNFO CSV may carry appended device metadata before external sharing.
+- **When teaching a first capture:** Use the current official HWiNFO download
+  page and Sensors-only recording steps. Preserve the official-source,
+  signature, no-repack, and no-cloud-mirror rules. The detailed card labels,
+  mirror order, and advertisement names in `references/tuning/tools.md` were
+  observed at a point in time: use those specifics only when the user asks for
+  download-page help and the current page still matches. Otherwise follow the
+  current labels. Always warn that a raw HWiNFO CSV may carry appended device
+  metadata before external sharing.
 
 Do not open with an unexplained file picker or assume that every user already has a monitoring tool.
 
@@ -112,12 +147,13 @@ point markers inside the plot and keep the numeric readout outside the data
 area so labels never cover the traces.
 
 When the user supplies a compatible CSV without requesting a specific output,
-produce the analysis summary and the smallest useful evidence pack from
-[chart-delivery.md](chart-delivery.md). If the pack renderer is unavailable,
-fall back to one overview SVG rather than inventing a conclusion. Do not create
-an empty or misleading chart when the analyzer finds no usable series. If the
-current host renders local media, embed each selected chart once with an
-absolute path instead of only printing the paths.
+produce the analysis summary first. Generate charts only when a trend,
+comparison, correlation, or requested artifact makes them useful; choose the
+minimum useful output from [chart-delivery.md](chart-delivery.md). A single
+metric query normally stays summary-only. Do not create an empty or misleading
+chart when the analyzer finds no usable series. If the current host renders local
+media, embed each selected chart once with an absolute path instead of only
+printing the paths.
 
 For a structured JSON snapshot, source provenance, mixed-source warnings, or a
 shared normalized document across CSV and future sensor adapters, read
@@ -180,12 +216,14 @@ Render one dependency-free SVG:
 powershell -NoProfile -ExecutionPolicy Bypass -File "<suite-folder>\scripts\render-gantt-chart.ps1" -InputPath "<plan.json>" -OutputPath "<new-plan.svg>"
 ```
 
-When a multi-phase plan has reliable timing, include one Gantt chart in the
-response and keep the surrounding text focused on pass/abort and recovery. Embed
-the local image once when the host supports it; otherwise provide the absolute
-path. The chart is a plan, not measured evidence; update statuses only when the
-user reports actual progress. Each task's accessible title includes its
-canonical status so the state is not encoded only by color.
+When a multi-phase plan has at least two known durations and the schedule itself
+changes the decision, include one Gantt chart in the response and keep the
+surrounding text focused on pass/abort and recovery. Omit it for a simple
+sequence or unknown timing. Embed the local image once when the host supports it;
+otherwise provide the absolute path. The chart is a plan, not measured evidence;
+update statuses only when the user reports actual progress. Each task's
+accessible title includes its canonical status so the state is not encoded only
+by color.
 
 For one-command packaging and an optional baseline/candidate comparison, read
 [evidence-package.md](evidence-package.md) and use

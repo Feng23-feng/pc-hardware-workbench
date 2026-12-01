@@ -24,6 +24,7 @@ import {
   createCapabilityGrant,
   createPermissionRequest,
 } from "../capability-grants.mjs";
+import { SharedEvidenceStore } from "../shared-evidence-store.mjs";
 import { verifiedBlocks } from "../telemetry-broker.mjs";
 
 const skillRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -157,7 +158,7 @@ class TestSkillRuntime {
   buildTaskContext({ task }) {
     return {
       skill_id: "pc-hardware-workbench",
-      skill_version: "2.9.3",
+      skill_version: "2.9.4",
       runtime_id: "pc-hardware-workbench",
       domain_context: task?.domain_state ?? {},
       domain_refs: task?.domain_refs ?? [],
@@ -325,6 +326,7 @@ for (const scriptName of [
 const runtimeModule = await import(`${pathToFileURL(runtimePath).href}?test`);
 assert.equal(typeof runtimeModule.createRuntime, "function");
 assert.equal(runtimeModule.CAPABILITY, capability.id);
+assert.equal(typeof runtimeModule.enforceSafetyStateContract, "function");
 assert.equal(typeof runtimeModule.enforceDisplayEvidenceContract, "function");
 assert.equal(
   typeof runtimeModule.analysisFailure,
@@ -332,81 +334,342 @@ assert.equal(
   "analysis failure mapping must be directly regression-testable",
 );
 
-const existingCriticalRecommendation = {
-  id: "runtime-stop-and-disconnect",
-  title: "停止测试并断开危险电源",
-  detail: "立即停止通电测试，在安全条件下断开电源并检查焦痕、液体或损坏连接器。",
+const normalRecommendation = {
+  id: "runtime-acoustic-check",
+  title: "记录风扇噪音",
+  detail: "保持相同负载记录风扇噪音与转速变化。",
   risk: "low",
-  evidence_goal: "先消除物理危险，不继续自动复测。",
+  evidence_goal: "确认噪音是否与转速同步。",
 };
-const historicalDisplayPanel = {
+const normalPanel = {
   schema_version: "1.2",
+  status: "ready",
+  question: null,
   current_goal: "检查稳定后的风扇噪音",
-  recommendations: [
-    existingCriticalRecommendation,
+  judgement: "当前先记录风扇噪音与转速的关系。",
+  evidence: [],
+  uncertainty: [],
+  recommendations: [normalRecommendation],
+  priorityAction: {
+    title: "记录一次噪音与转速",
+    detail: "保持相同负载观察两者是否同步变化。",
+  },
+  actions: [],
+  artifact_refs: [],
+  blocks: [],
+};
+
+const displayPanel = runtimeModule.enforceSafetyStateContract(
+  {
+    ...normalPanel,
+    current_goal: "游戏中黑屏并掉帧",
+    recommendations: [
+      {
+        id: "agent-display-context",
+        title: "记录当前显示异常",
+        detail: "记录黑屏和掉帧发生的时间与场景。",
+        risk: "low",
+        evidence_goal: "建立当前显示证据。",
+      },
+    ],
+  },
+  {
+    task_context: { objective: "游戏中黑屏并掉帧" },
+  },
+);
+assert.deepEqual(
+  displayPanel.recommendations,
+  [
     {
-      id: "runtime-acoustic-check",
-      title: "记录风扇噪音",
-      detail: "保持相同负载记录风扇噪音与转速变化。",
+      id: "agent-display-context",
+      title: "记录当前显示异常",
+      detail: "记录黑屏和掉帧发生的时间与场景。",
       risk: "low",
-      evidence_goal: "确认噪音是否与转速同步。",
+      evidence_goal: "建立当前显示证据。",
+    },
+  ],
+  "Runtime must not infer display evidence recommendations",
+);
+assert.equal(
+  displayPanel.priorityAction.title,
+  normalPanel.priorityAction.title,
+  "Runtime must preserve the Agent-authored priority action",
+);
+
+const hazardPanel = runtimeModule.enforceSafetyStateContract(
+  {
+    ...normalPanel,
+    current_goal: "游戏掉帧，电脑有明显异味且插头过热",
+    recommendations: [normalRecommendation],
+  },
+  {
+    task_context: { objective: "游戏掉帧，电脑有明显异味且插头过热" },
+  },
+);
+assert.equal(
+  hazardPanel.status,
+  "blocked",
+  "an independently detected physical hazard must force blocked status",
+);
+assert.match(
+  hazardPanel.priorityAction.title,
+  /停止|断电|断开/u,
+  "physical hazard must force a stop action",
+);
+assert.equal(
+  hazardPanel.actions.length,
+  0,
+  "physical hazard must suppress routine copy actions",
+);
+assert.equal(
+  hazardPanel.recommendations.some(
+    (item) => item.id === normalRecommendation.id,
+  ),
+  false,
+  "physical hazard must not retain routine recommendations",
+);
+
+const negatedHazardPanel = runtimeModule.enforceSafetyStateContract(
+  {
+    ...normalPanel,
+    current_goal: "没有焦味和冒烟，只是风扇噪音偏大",
+    recommendations: [normalRecommendation],
+  },
+  {
+    task_context: { objective: "没有焦味和冒烟，只是风扇噪音偏大" },
+  },
+);
+assert.deepEqual(
+  negatedHazardPanel,
+  {
+    ...normalPanel,
+    current_goal: "没有焦味和冒烟，只是风扇噪音偏大",
+    recommendations: [normalRecommendation],
+  },
+  "a negated hazard must not trigger the physical safety stop",
+);
+
+const historicalHazardPanel = runtimeModule.enforceSafetyStateContract(
+  {
+    ...normalPanel,
+    current_goal: "此前冒烟已经修复，现在检查风扇噪音",
+    recommendations: [normalRecommendation],
+  },
+  {
+    task_context: {
+      objective: "此前冒烟已经修复，现在检查风扇噪音",
+    },
+    history: [{ summary: "以前闻到焦味" }],
+  },
+);
+assert.equal(
+  historicalHazardPanel.status,
+  "ready",
+  "historical packet text alone must not force a current safety stop",
+);
+
+const mixedHazardPanel = runtimeModule.enforceSafetyStateContract(
+  {
+    ...normalPanel,
+    current_goal: "没有焦味且有火花",
+    recommendations: [normalRecommendation],
+  },
+  {
+    task_context: { objective: "没有焦味且有火花" },
+  },
+);
+assert.equal(
+  mixedHazardPanel.status,
+  "blocked",
+  "negating one hazard must not hide a different current physical hazard",
+);
+
+const originalObjectiveHazardPanel = runtimeModule.enforceSafetyStateContract(
+  {
+    ...normalPanel,
+    current_goal: "检查游戏掉帧",
+    recommendations: [normalRecommendation],
+  },
+  {
+    task_context: { objective: "电脑冒烟，有火花" },
+  },
+);
+assert.equal(
+  originalObjectiveHazardPanel.status,
+  "blocked",
+  "an Agent summary must not hide a physical hazard in the user's objective",
+);
+
+const smokeTestLabelPanel = runtimeModule.enforceSafetyStateContract(
+  {
+    ...normalPanel,
+    current_goal: "确认卡顿最明显的使用场景",
+  },
+  {
+    task_context: {
+      objective: "P2A signed handoff smoke。确认卡顿最明显的使用场景",
+    },
+  },
+);
+assert.equal(
+  smokeTestLabelPanel.status,
+  "ready",
+  "technical smoke-test labels must not be treated as physical smoke",
+);
+
+const smokeTestWithIndependentHazardPanel =
+  runtimeModule.enforceSafetyStateContract(
+    {
+      ...normalPanel,
+      current_goal: "检查游戏掉帧",
+    },
+    {
+      text: "smoke test, sparks from PSU",
+      task_context: { objective: "检查游戏掉帧" },
+    },
+  );
+assert.equal(
+  smokeTestWithIndependentHazardPanel.status,
+  "blocked",
+  "a smoke-test label must not suppress a separate physical hazard",
+);
+
+for (const [label, packet] of [
+  [
+    "packet.text",
+    {
+      text: "本轮补充：电脑冒烟，有火花",
+      task_context: { objective: "检查游戏掉帧" },
+    },
+  ],
+  [
+    "packet.free_text",
+    {
+      free_text: "电脑冒烟，有火花",
+      task_context: { objective: "检查游戏掉帧" },
+    },
+  ],
+  [
+    "current user_message event",
+    {
+      task_context: { objective: "检查游戏掉帧" },
+      events: [
+        {
+          type: "user_message",
+          text: "电脑冒烟，有火花",
+        },
+      ],
+    },
+  ],
+]) {
+  const currentUserInputPanel = runtimeModule.enforceSafetyStateContract(
+    {
+      ...normalPanel,
+      current_goal: "检查游戏掉帧",
+    },
+    packet,
+  );
+  assert.equal(
+    currentUserInputPanel.status,
+    "blocked",
+    `${label} must participate in current physical safety detection`,
+  );
+}
+
+const ordinaryBlockedPanel = {
+  ...normalPanel,
+  status: "blocked",
+  current_goal: "当前没有权限读取传感器数据",
+  result_title: "需要只读权限后才能继续",
+  recommendations: [normalRecommendation],
+  priorityAction: {
+    title: "允许一次只读分析",
+    detail: "重新授权当前附件后继续检查。",
+  },
+  actions: [
+    {
+      id: "copy-permission-step",
+      label: "复制授权步骤",
+      kind: "copy",
+      content: "在当前 Task 中允许一次只读分析。",
     },
   ],
 };
 assert.deepEqual(
-  runtimeModule.enforceDisplayEvidenceContract(historicalDisplayPanel, {
-    task_context: { objective: "检查稳定后的风扇噪音" },
-    history: [{ summary: "此前曾经黑屏，但已经修复" }],
-  }).recommendations,
-  historicalDisplayPanel.recommendations,
-  "historical black-screen context must not trigger current retest recommendations",
+  runtimeModule.enforceSafetyStateContract(ordinaryBlockedPanel, {
+    task_context: { objective: "当前没有权限读取传感器数据" },
+  }),
+  ordinaryBlockedPanel,
+  "ordinary blocked states must not be converted into a physical safety stop",
 );
+
+const ordinaryStopPanel = {
+  ...normalPanel,
+  current_goal: "下载官方驱动",
+  priorityAction: {
+    title: "停止运行后台下载",
+    detail: "结束下载进程后重新选择官方页面。",
+  },
+};
 assert.deepEqual(
-  runtimeModule.enforceDisplayEvidenceContract(
-    {
-      ...historicalDisplayPanel,
-      current_goal: "此前黑屏已经排除，现在只是检查正常风扇噪音",
+  runtimeModule.enforceSafetyStateContract(ordinaryStopPanel, {
+    task_context: { objective: "下载官方驱动" },
+  }),
+  ordinaryStopPanel,
+  "a non-physical stop action must not trigger the physical safety stop",
+);
+
+const contradictoryHazardPanel = runtimeModule.enforceSafetyStateContract(
+  {
+    ...normalPanel,
+    status: "blocked",
+    current_goal: "没有焦味且有火花",
+    result_title: "停止测试",
+    recommendations: [normalRecommendation],
+    priorityAction: {
+      title: "停止测试",
+      detail: "然后继续通电复测。",
     },
-    {
-      task_context: {
-        objective: "此前黑屏已经排除，现在只是检查正常风扇噪音",
+    actions: [
+      {
+        id: "copy-hazard-step",
+        label: "复制",
+        kind: "copy",
+        content: "继续通电复测",
       },
-    },
-  ).recommendations,
-  historicalDisplayPanel.recommendations,
-  "negated black-screen context must not trigger current retest recommendations",
+    ],
+  },
+  {
+    task_context: { objective: "没有焦味且有火花" },
+  },
+);
+assert.equal(contradictoryHazardPanel.status, "blocked");
+assert.equal(
+  contradictoryHazardPanel.priorityAction.title,
+  "立即停止使用并断开电源",
+  "a confirmed physical hazard must use the canonical stop action",
+);
+assert.doesNotMatch(
+  contradictoryHazardPanel.priorityAction.detail,
+  /然后继续|继续通电复测|重新通电/u,
+  "an Agent-authored stop detail must not bypass the safety contract",
 );
 assert.deepEqual(
-  runtimeModule.enforceDisplayEvidenceContract(
-    {
-      ...historicalDisplayPanel,
-      current_goal: "闻到焦味并冒烟，同时出现黑屏",
-    },
-    {
-      task_context: { objective: "闻到焦味并冒烟，同时出现黑屏" },
-    },
-  ).recommendations,
-  historicalDisplayPanel.recommendations,
-  "physical-danger hard stop must not be replaced by automatic retest advice",
+  contradictoryHazardPanel.recommendations.map((item) => item.id),
+  ["runtime-safety-stop"],
+  "a confirmed physical hazard must replace routine recommendations",
 );
-const currentDisplayMerged =
-  runtimeModule.enforceDisplayEvidenceContract(
-    {
-      ...historicalDisplayPanel,
-      current_goal: "游戏中黑屏并掉帧",
-      recommendations: [existingCriticalRecommendation],
-    },
-    {
-      task_context: { objective: "游戏中黑屏并掉帧" },
-    },
-  );
-assert.equal(currentDisplayMerged.recommendations[0].id, existingCriticalRecommendation.id);
-assert.equal(currentDisplayMerged.recommendations.length, 3);
+assert.deepEqual(
+  contradictoryHazardPanel.actions,
+  [],
+  "a confirmed physical hazard must suppress routine copy actions",
+);
 
 for (const [code, titlePattern, copyPattern] of [
   ["analysis_timeout", /超时/u, /缩小分析窗口|时间窗口/u],
   ["analysis_runner_error", /无法启动/u, /PowerShell|分析环境/u],
   ["attachment_hash_mismatch", /完整性|哈希/u, /重新添加|原始文件/u],
+  ["analysis_source_binding_mismatch", /来源|绑定/u, /重新分析|当前附件/u],
   ["no_usable_series", /传感器列/u, /重新导出/u],
 ]) {
   const failure = runtimeModule.analysisFailure(
@@ -432,6 +695,42 @@ for (const [code, titlePattern, copyPattern] of [
 
 const tempRoot = mkdtempSync(join(tmpdir(), "pcwb-runtime-"));
 try {
+  const lazyStoreRoot = join(tempRoot, "lazy-evidence");
+  const lazyStorePath = join(lazyStoreRoot, "shared-evidence.json");
+  const lazyStore = new SharedEvidenceStore(lazyStorePath);
+  assert.equal(
+    existsSync(lazyStoreRoot),
+    false,
+    "reading an empty evidence store must not create its directory",
+  );
+  assert.equal(lazyStore.deviceContext().device_snapshot_ref, "device-snapshot:not-collected");
+  lazyStore.addEvidence({
+    label: "fixture",
+    detail: "first persisted evidence",
+    source: "runtime-test",
+  });
+  assert.equal(
+    existsSync(lazyStorePath),
+    true,
+    "the first real evidence write must create the store",
+  );
+  const reopenedStore = new SharedEvidenceStore(lazyStorePath);
+  assert.equal(reopenedStore.evidenceIds().length, 1);
+  reopenedStore.addAttachment({
+    id: "attachment-lazy-store",
+    original_name: "fixture.csv",
+    mime_type: "text/csv",
+    size: 4,
+    sha256: "c".repeat(64),
+    local_path: join(tempRoot, "fixture.csv"),
+    added_at: new Date().toISOString(),
+  });
+  assert.equal(
+    new SharedEvidenceStore(lazyStorePath).evidenceIds().length,
+    2,
+    "an existing store must remain readable and appendable",
+  );
+
   const runtime = await runtimeModule.createRuntime({
     SkillRuntime: TestSkillRuntime,
     SkillRuntimeError: TestSkillRuntimeError,
@@ -445,6 +744,11 @@ try {
     attachmentRoot: join(tempRoot, "attachments"),
     artifactRoot: join(tempRoot, "artifacts"),
   });
+  assert.equal(
+    existsSync(join(tempRoot, "shared-evidence.json")),
+    false,
+    "read-only Runtime initialization must not create an evidence store",
+  );
 
   assert.equal(runtime.identity.skill_id, manifest.skill.id);
   assert.deepEqual(
@@ -470,6 +774,106 @@ try {
   );
   assert.ok(isInside(tempRoot, runtime.evidence.filePath));
   assert.ok(isInside(tempRoot, runtime.broker.artifactRoot));
+
+  const sourceSummaryHash = "d".repeat(64);
+  const sourceSummaryAnalysis = {
+    source_sha256: sourceSummaryHash,
+    source_bytes: 128,
+    analyzer_passes: 1,
+    analyzer_pass_reason: "standard",
+    analyzed_rows: 4,
+    window: "rows 0 to 3",
+  };
+  const sourceSummaryPanel = {
+    ...normalPanel,
+    artifact_refs: [],
+  };
+  const originalApplyVerifiedResult = runtime.broker.applyVerifiedResult;
+  const originalValidatePanelResult = runtime.validatePanelResult;
+  try {
+    runtime.broker.applyVerifiedResult = (panel, result, { taskId }) => {
+      assert.equal(taskId, "task-source-summary");
+      assert.deepEqual(result.artifacts, []);
+      assert.equal(result.chart_preset, null);
+      return { ...panel, artifact_refs: [], blocks: [] };
+    };
+    runtime.validatePanelResult = (panel) => panel;
+    const summaryCompletion = runtime.completeSourceHostedAgentResult({
+      task: { task_id: "task-source-summary" },
+      panel: sourceSummaryPanel,
+      packet: {
+        attachment_id: "attachment-source-summary",
+        tool_result: {
+          chart_preset: null,
+          attachment: { sha256: sourceSummaryHash },
+          analysis: sourceSummaryAnalysis,
+        },
+      },
+      localResult: {
+        chart_preset: null,
+        attachment: { sha256: sourceSummaryHash },
+        analysis: sourceSummaryAnalysis,
+        artifact: null,
+        artifacts: [],
+      },
+    });
+    assert.deepEqual(summaryCompletion.artifact_refs, []);
+    assert.deepEqual(summaryCompletion.blocks, []);
+
+    assert.throws(
+      () =>
+        runtime.completeSourceHostedAgentResult({
+          task: { task_id: "task-source-summary" },
+          panel: sourceSummaryPanel,
+          packet: {
+            tool_result: {
+              chart_preset: "FirstPass",
+              attachment: { sha256: sourceSummaryHash },
+              analysis: sourceSummaryAnalysis,
+            },
+          },
+          localResult: {
+            chart_preset: "FirstPass",
+            attachment: { sha256: sourceSummaryHash },
+            analysis: sourceSummaryAnalysis,
+            artifact: null,
+            artifacts: [],
+          },
+        }),
+      (error) => error.code === "source_result_missing_verified_tool",
+      "explicit chart completion must still require a verified artifact",
+    );
+
+    assert.throws(
+      () =>
+        runtime.completeSourceHostedAgentResult({
+          task: { task_id: "task-source-summary" },
+          panel: sourceSummaryPanel,
+          packet: {
+            tool_result: {
+              chart_preset: null,
+              attachment: { sha256: sourceSummaryHash },
+              analysis: sourceSummaryAnalysis,
+            },
+          },
+          localResult: {
+            chart_preset: null,
+            attachment: { sha256: sourceSummaryHash },
+            analysis: {
+              ...sourceSummaryAnalysis,
+              source_sha256: "e".repeat(64),
+            },
+            artifact: null,
+            artifacts: [],
+          },
+        }),
+      (error) => error.code === "source_result_invalid_analysis",
+      "summary completion must reject an analysis from another source",
+    );
+  } finally {
+    runtime.broker.applyVerifiedResult = originalApplyVerifiedResult;
+    runtime.validatePanelResult = originalValidatePanelResult;
+  }
 
   const preauthTask = runtime.createTaskState({
     taskId: "task-runtime-preauth",
@@ -559,6 +963,11 @@ try {
     added_at: new Date().toISOString(),
   };
   runtime.commitAttachments({ task, attachments: [attachment] });
+  assert.equal(
+    existsSync(join(tempRoot, "shared-evidence.json")),
+    true,
+    "committing a real attachment must persist evidence",
+  );
   assert.ok(task.domain_refs.includes(attachment.id));
   assert.equal(runtime.evidence.deviceContext().collector_runs, 0);
 
