@@ -10,11 +10,11 @@ not rewrite an older public tag.
 
 | Surface | Current test build | Latest public asset | Contains | Promised scope | Evidence state |
 | --- | --- | --- | --- | --- | --- |
-| SkillDock Runtime | `0.1.0-rc.8` local candidate | `0.1.0-rc.7` | Runtime, embedded Node, browser surface | Codex current conversation only | Frozen Node/SQLite source regression passes; package and visible-browser verification pending |
+| SkillDock Runtime | `0.1.0-rc.8` local candidate | `0.1.0-rc.7` | Runtime, embedded Node, browser surface | Codex current conversation only | Frozen Node/SQLite source regression, package verification, and visible-browser regression pass |
 | PCHW Skill | `2.9.4-test.1` | `2.9.4-test.1` | Skill instructions, references, scripts | Codex supported; DSH and other hosts are structural-install candidates only; no panel promise outside Codex | PCHW full automated suite and SkillDock integration regression pass; Live Collector/LHM SKIP without authorized live environment |
 | PCHW Portable | `2.9.4-test.1` | `2.9.4-test.1` | Standalone menu and local tools | Windows without an Agent | Public 2.9.4 test asset validated |
-| Runtime-only package | `0.1.0-rc.8` local candidate | `0.1.0-rc.7` | Runtime, embedded Node, runtime installer | An installed compatible PCHW Skill; Codex panel only | Source regression passes; local build and verifier pending |
-| Integrated user package | `0.1.0-rc.8` local candidate | `0.1.0-rc.7` | PCHW Skill, SkillDock Runtime, installer, uninstaller, licenses | Windows 11 x64, Codex Desktop, Microsoft Edge; current conversation only | Source regression passes; package verifier and visible Edge regression pending; Clean Windows and stable user signoff pending |
+| Runtime-only package | `0.1.0-rc.8` local candidate | `0.1.0-rc.7` | Runtime, embedded Node, runtime installer | An installed compatible PCHW Skill; Codex panel only | Local build and verifier pass; separate Skill-only plus Runtime-only combination remains unaccepted |
+| Integrated user package | `0.1.0-rc.8` local candidate | `0.1.0-rc.7` | PCHW Skill, SkillDock Runtime, installer, uninstaller, licenses | Windows 11 x64, Codex Desktop, Microsoft Edge; current conversation only | Source, package, desktop/mobile, and visible Edge regressions pass; Clean Windows and stable user signoff pending |
 
 ## Version identities
 

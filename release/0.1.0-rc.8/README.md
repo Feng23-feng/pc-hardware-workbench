@@ -35,8 +35,8 @@ exact archive bytes and digest.
 | --- | --- |
 | Frozen Node/SQLite check and full automated regression | PASS on 2026-12-01 |
 | PCHW Skill validator, full test suite, and release-source identity | PASS on 2026-12-01 |
-| RC, integrated user, and Runtime-only package verification | Required before handoff |
-| Visible Edge desktop/mobile regression | Required before handoff |
+| RC, integrated user, and Runtime-only package verification | PASS on 2026-12-01 |
+| Visible Edge desktop/mobile regression | PASS on 2026-12-01 |
 | Clean Windows installation and uninstallation | PENDING |
 | User release signoff | PENDING |
 | Formal stable release | NOT PERFORMED |
