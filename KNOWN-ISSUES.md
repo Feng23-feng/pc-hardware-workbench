@@ -1,43 +1,58 @@
 # Known issues
 
-Date: 2026-11-30
+Date: 2026-12-22
 
-This file tracks release boundaries for the published GitHub Pre-release
-`v2.9.4-test.1`.
+This file tracks release boundaries for the current PCHW 2.9.5 source candidate
+targeting the public test label `v2.9.5-test.1`.
 
-## Release-blocking or pending
+## Pending release and real-environment checks
 
-- `PENDING`: independent human sign-off has not been completed.
-- `PENDING`: SkillDock source-agent visual writeback has not been observed
-  through a real source Thread.
+- `PENDING`: final authorized commit, Windows CI, formal 2.9.5 asset build,
+  checksum generation, GitHub Release publication, and Pages deployment.
+- `PENDING`: independent human sign-off and real long-running Agent behavior.
+- `PENDING`: SkillDock source-agent visual writeback observed through a real
+  source Thread.
 - `PENDING`: clean Windows install, upgrade, repair, restart, and uninstall
   lifecycle acceptance.
 - `PENDING`: multi-platform acceptance and final release-byte Edge acceptance.
-- `PENDING`: integrated Skill-only plus Runtime-only package sign-off. SkillDock
-  rc.7 remains contract-compatible but is not the same release byte.
+- `PENDING`: integrated Skill-only plus Runtime-only sign-off. SkillDock rc.7
+  keeps the existing contract-compatible interface design but is not the same
+  release byte.
+- `SKIP`: Live Collector and Live LHM Web/WMI when no explicit authorized live
+  environment is available.
 
-## Accepted limitations
+## Accepted product limitations
 
-- The healthy rc.7 local workflow passed model-assisted startup, attachment
-  upload, one-time permission, and local HWiNFO analysis. Its package contains
-  the older PCHW `2.9.3` subset, so this is not a byte-level sign-off of the new
-  `2.9.4-test.1` package and not a complete Agent-writeback acceptance.
-- Live Collector smoke and Live LHM Web/WMI remain `SKIP` when the required
-  explicit live environment is absent.
-- API currency cost is `UNAVAILABLE`; subscription usage is not converted into
-  invented API cost.
+- 3DMark v1 can recognize and read supported local `.3dmark-result` records from
+  an explicit file or an explicitly authorized folder preview/selection. This
+  includes Time Spy Custom and Steel Nomad Stress Test, with run status,
+  not-computed/not-run placeholders, and stress-loop protocol handling. Standard
+  score comparison, goal progress, and retention analysis apply only to eligible
+  completed standard records that pass project, version, status, score-object,
+  and comparability checks. It does not crawl drives, read SI/monitoring payloads,
+  certify online scores, or interpret unsupported projects/versions.
+- D3, D4, D5-01, D5-02, and D5-03 all support `SummaryOnly`, which returns a
+  structured result without generating SVG; summary size and resource use depend
+  on the input. Only D3, D4, and D5-03 support `Overview`, `Detail`, and explicit
+  `-View Full`; D5-01 and D5-02 have no layered interface. The legacy D5-03
+  `SummaryOnly` / SVG path can still show zero unmatched entries when comparison
+  is unavailable; interpret unmatched results only when `comparisonAvailable=true`.
+- Portable keeps specialist readers, renderers, evidence packs, hardware-case
+  and PCWB scripts as direct advanced entry points; the main menu does not list
+  every specialist script.
+- SkillDock `0.1.0-rc.7` user packages contain the older PCHW `2.9.3` subset
+  based on `2.9.3-test.1`. They do not contain 2.9.5 bytes or add new panel
+  capabilities.
+- API exact currency cost remains `UNAVAILABLE`; subscription usage is not
+  converted into invented API cost.
 
-## Measured non-wins that remain visible
+## Historical evidence retained
 
-- Two-turn tuning consumed 17.2% more Input Tokens, 22.2% more Output Tokens,
-  and 22.2% more wall time than B in the retained sample.
-- GPU new-candidate derivation T04b increased wall time by 62.4%. T04c was
-  faster in one final sample, but the variance is too large for a reliable
-  efficiency claim.
-- HWiNFO maximum-only analysis was approximately neutral.
-
-These paths are frozen for the beta candidate and are not targets for another
-optimization round.
+- The healthy rc.7 local workflow and its model-assisted acceptance remain
+  historical evidence for the older PCHW subset. They are not 2.9.5-test.1,
+  real Agent-writeback, or clean-Windows sign-off.
+- Measured non-wins from earlier retention measurements remain visible and are
+  not repackaged as speed or token-savings claims.
 
 ## Safety status
 
@@ -46,3 +61,4 @@ optimization round.
 - Physical-danger hard stops are unchanged.
 - A supplied GPU candidate cannot enter the compact path while any of the five
   tuning gates is missing.
+- `HardwareWrite: none` and `BroadDistributionApproved: false`.

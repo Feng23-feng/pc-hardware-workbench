@@ -4,20 +4,22 @@
 
 **A Windows hardware diagnostic and safe-tuning Agent Skill.** Use it from
 Codex, DeepSeek Harness, or another compatible Agent to read local hardware
-inventory, analyze HWiNFO and PresentMon CSV files, logs, and screenshots, and
+inventory, analyze HWiNFO, PresentMon and local 3DMark results, logs, and
+screenshots, and
 turn the evidence into troubleshooting, tuning, or upgrade guidance. Every
 persistent hardware change remains manual.
 
-The current source version is the public **2.9.4-test.1** PCHW beta. There is no
-stable release yet.
+The current source version is **2.9.5**, a release candidate targeting the
+**2.9.5-test.1** public test label. There is no stable release yet; final
+attachments, publication time and checksums will be authoritative on GitHub
+Releases.
 
-`2.9.4-test.1` is published as a GitHub Pre-release. See the
-[2.9.4-test.1 release notes](docs/releases/2.9.4-test.1.md),
-[known issues](KNOWN-ISSUES.md), and [test report](TEST-REPORT.md).
+See the [2.9.5-test.1 release notes](docs/releases/2.9.5-test.1.md),
+[known issues](KNOWN-ISSUES.md), and [candidate test report](TEST-REPORT.md).
 
-[Download PCHW Skill](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.4-test.1/pc-hardware-workbench-v2.9.4-test.1-installer.zip) ·
+[Download PCHW Skill](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.5-test.1/pc-hardware-workbench-v2.9.5-test.1-installer.zip) ·
 [Download SkillDock panel](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.7/SkillDock-PCHW-0.1.0-rc.7-win-x64-user.zip) ·
-[Download Portable](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.4-test.1/pc-hardware-portable-v2.9.4-test.1.zip) ·
+[Download Portable](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.5-test.1/pc-hardware-portable-v2.9.5-test.1.zip) ·
 [Project site](https://feng23-feng.github.io/pc-hardware-workbench/skill-evolution/)
 
 <p align="center">
@@ -44,19 +46,52 @@ PCHW is an Agent Skill, not a separate chatbot. The Agent handles conversation
 and reasoning; local tools provide read-only collection, deterministic analysis,
 and evidence checks. SkillDock is the optional graphical layer.
 
+
+## What changes in 2.9.5
+
+- **Work directly with local results.** Read one `.3dmark-result`, or preview and
+  select results from an explicitly authorized folder. Supported records such as
+  Time Spy Custom and Steel Nomad Stress Test can also be recognized and read,
+  with run status, not-computed/not-run placeholders, and stress-loop handling;
+  standard score comparison, goal progress, and retention analysis apply only to
+  eligible projects, versions, completed states, score objects, and comparable
+  conditions. Drives are never crawled automatically, SI/monitoring payloads are
+  not read, and this is not online certification.
+- **Compare several runs and configurations.** Review run/config comparisons,
+  GPU voltage-frequency distributions, single-goal outcomes, performance/cost,
+  and adjacent benefits. All five can return structured text summaries without
+  first generating a chart; run/config comparisons, V/F distributions, and
+  adjacent benefits also offer overview, detail, or an explicit full expansion,
+  while single-goal results and performance/cost do not have that layered view.
+  Summary size and resource use depend on the input.
+- **Get the right analysis for the question.** Natural language routing selects
+  score, frame-time, telemetry, tuning, or upgrade analysis; text comes first,
+  and charts are created only when visual delivery helps.
+- **Fewer interruptions and less process noise.** Reuse facts the user already
+  confirmed and ask only what changes the decision. Simple concepts, short
+  results, and read-only analysis can finish naturally without a full template.
+- **More transparent local execution.** Child processes have timeout and cleanup
+  boundaries, and owned temporary folders are closed with their task. Zero
+  measurement interference is not promised, and hardware settings remain manual.
+- **Leaner, verifiable user packages.** Ordinary user ZIPs omit repository tests;
+  the Installer additionally omits the contribution guide and site preview image
+  that are not used in the user flow, while retaining runtime scripts, user docs,
+  required images, and the license. Portable keeps its complete runtime tree and
+  license, and generated manifests record the actual package contents.
+
 ## Choose an installation
 
 | Your situation | Choose | What you get |
 | --- | --- | --- |
 | Chat, collect, and analyze from Codex or another compatible Agent | **PCHW Skill** | Full Skill, scripts, evidence rules, and local analysis; no panel |
 | You want the Graphite Copper 2.0 graphical workspace | **SkillDock + PCHW** | Local panel, attachments, charts, and results in the current Codex conversation; the rc.7 user package bundles a PCHW release subset based on `2.9.3-test.1` |
-| You do not use an Agent, or want no installation | **PCHW Portable** | Standalone Windows menu, collection, CSV/log analysis, and evidence tools |
+| You do not use an Agent, or want no installation | **PCHW Portable** | Standalone Windows menu plus bundled collection, CSV-analysis, and specialist scripts |
 
 ### 1. PCHW Skill
 
-[Download the PCHW Skill installer](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.4-test.1/pc-hardware-workbench-v2.9.4-test.1-installer.zip)
+[Download the PCHW Skill installer](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.5-test.1/pc-hardware-workbench-v2.9.5-test.1-installer.zip)
 
-1. Verify and extract `pc-hardware-workbench-v2.9.4-test.1-installer.zip`.
+1. Verify and extract `pc-hardware-workbench-v2.9.5-test.1-installer.zip`.
 2. Double-click `Install-PC-Hardware-Workbench.cmd`.
 3. Restart Codex or start a new conversation.
 4. Invoke `$pc-hardware-workbench`.
@@ -71,8 +106,8 @@ The default Codex path is
 
 The current public panel test bundle is **SkillDock `0.1.0-rc.7`**. Its user
 package bundles a PCHW `2.9.3` release subset based on `2.9.3-test.1`; it does
-not contain the newer `2.9.4-test.1`. It is contract-compatible with
-`2.9.4-test.1` through `pchw-source-hosted` contract `1.0`, UI schema `1.2`,
+not contain the newer `2.9.5-test.1`. It is contract-compatible with
+`2.9.5-test.1` through `pchw-source-hosted` contract `1.0`, UI schema `1.2`,
 event schema `1.0`, and required capabilities, but the cross-package combination
 has not completed integrated human signoff as one release bundle.
 
@@ -85,21 +120,27 @@ has not completed integrated human signoff as one release bundle.
 SkillDock is not another Agent and does not replace Codex. The panel is promised
 only for the current Codex user conversation. DSH and other hosts continue to use
 the non-panel PCHW Skill. The rc.7 user bundle backs up and replaces an existing
-PCHW Skill. To keep `2.9.4-test.1`, install the standalone `test.1` Skill first
+PCHW Skill. To keep `2.9.5-test.1`, install the standalone `test.1` Skill first
 and use Runtime-only from Advanced options instead of running the integrated user
 bundle.
 
 ### 3. PCHW Portable
 
-[Download PCHW Portable](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.4-test.1/pc-hardware-portable-v2.9.4-test.1.zip)
+[Download PCHW Portable](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.5-test.1/pc-hardware-portable-v2.9.5-test.1.zip)
 
-1. Verify and extract `pc-hardware-portable-v2.9.4-test.1.zip`.
+1. Verify and extract `pc-hardware-portable-v2.9.5-test.1.zip`.
 2. Double-click `开始使用.cmd`.
-3. Choose inventory, troubleshooting, telemetry, PresentMon, or guided manual
-   tuning from the menu.
+3. Use the main menu for inventory, the beginner guide (troubleshooting, tuning,
+   upgrades), generic monitoring-CSV analysis, guided manual tuning, review, or help.
 
 Portable needs no Codex, DSH, API key, installer, or administrator rights. It
-does not provide Agent conversation or the SkillDock panel.
+does not provide Agent conversation or the SkillDock panel. The menu's monitoring
+analysis calls the generic `analyze-telemetry.ps1` analyzer and writes a text
+summary. Dedicated PresentMon analysis, evidence packages, telemetry charts,
+3DMark reading, hardware-case, and PCWB scripts are bundled for advanced direct
+invocation and are not main-menu entries. Conversational judgement and automatic
+routing come from the full Skill/Agent workflow; the graphical panel comes from
+SkillDock.
 
 ## A redacted GPU frame-drop case
 
@@ -149,25 +190,28 @@ Read [Privacy and safety boundaries](docs/en/privacy-and-safety.md) for details.
 
 ## Current release status
 
-- PCHW: [`2.9.4-test.1`](https://github.com/Feng23-feng/pc-hardware-workbench/releases/tag/v2.9.4-test.1),
-  a public pre-release with no stable release.
+- The current source version is `2.9.5`, targeting the `2.9.5-test.1` public
+  test label; no stable release exists yet.
 - SkillDock: [`v0.1.0-rc.7`](https://github.com/Feng23-feng/pc-hardware-workbench/releases/tag/v0.1.0-rc.7).
   Its user bundle contains a PCHW `2.9.3` release subset based on
   `2.9.3-test.1`; no newer public panel build is referenced.
-- SkillDock rc.7 is contract-compatible with PCHW `2.9.4-test.1`, but the
-  Skill-only plus Runtime-only cross-package combination remains PENDING and is
-  not equal to integrated human signoff.
+- SkillDock rc.7 preserves the `pchw-source-hosted` contract `1.0`, UI `1.2`, and
+  event `1.0` interface design, but the Skill-only plus Runtime-only
+  cross-package combination remains PENDING and is not integrated human signoff.
 - The two channels use independent release lines, and incompatible panel versions
   fail closed.
 - `BroadDistributionApproved: false`.
 - `SKIP`: Live LHM Web/WMI reads when no authorized running LibreHardwareMonitor
   environment is available.
-- `PASS (model-assisted local acceptance)`: a healthy temporary rc.7 Runtime
-  started, accepted an attachment, recorded a one-time permission decision, and
-  completed local HWiNFO analysis.
-- `PENDING`: SkillDock source-agent visual writeback, independent human
-  sign-off, clean Windows install/upgrade/repair/uninstall, multi-platform, and
-  final packaged-byte Edge acceptance.
+- `PENDING`: final-commit Windows CI, formal 2.9.5 asset build and Pages
+  verification, SkillDock source-agent visual writeback, independent human
+  signoff, real long-running Agent behavior, clean Windows
+  install/upgrade/repair/uninstall, multi-platform, and final-byte Edge
+  acceptance.
+- The historical model-assisted local acceptance of the healthy rc.7 bundle
+  remains historical evidence. That bundle contains a subset based on
+  `2.9.3-test.1`; it is not `2.9.5-test.1`, real Agent-writeback, or final-byte
+  acceptance.
 
 Automated tests do not rewrite these items to `PASS`, and they do not establish a
 stable release.
@@ -182,15 +226,15 @@ for most users.
 
 ### DeepSeek Harness
 
-[Download the DSH adapter](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.4-test.1/pc-hardware-workbench-deepseek-harness-v2.9.4-test.1.zip)
+[Download the DSH adapter](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.5-test.1/pc-hardware-workbench-deepseek-harness-v2.9.5-test.1.zip)
 
-The package contains PCHW 2.9.4 Skill and DSH adapter files. DSH supports
+The package contains PCHW 2.9.5 Skill and DSH adapter files. DSH supports
 configuration, troubleshooting, collection, and CSV analysis, but not the
 SkillDock panel.
 
 ### Manual install
 
-[Download the manual package](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.4-test.1/pc-hardware-workbench-v2.9.4-test.1-manual.zip)
+[Download the manual package](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.5-test.1/pc-hardware-workbench-v2.9.5-test.1-manual.zip)
 
 Use this when you need to inspect the package contents or install without the
 bundled installer. Do not leave multiple PCHW versions containing `SKILL.md` in
@@ -205,7 +249,7 @@ SkillDock application and Node.js are missing. rc.7 preserves exact PCHW `2.8.0`
 as a legacy bridge. Later versions must declare a compatible
 `surface_contracts["pchw-source-hosted"]`, satisfy the minimum version and
 required capabilities, and use the expected UI/event schemas; mismatches fail
-closed. This is the advanced path for keeping PCHW `2.9.4-test.1` and adding only
+closed. This is the advanced path for keeping PCHW `2.9.5-test.1` and adding only
 the panel runtime, but that cross-package combination is still PENDING.
 
 ### Support matrix
@@ -245,6 +289,15 @@ for setup, upgrade, and troubleshooting.
   LibreHardwareMonitor instance, screenshots, and cross-session hardware cases are
   optional inputs.
 
+- All five renderer families, D3 run/config comparison, D4 GPU V/F comparison,
+  D5-01 single-goal result, D5-02 performance/cost, and D5-03 adjacent benefit,
+  support `SummaryOnly`. Only D3, D4, and D5-03 also support `Overview`, `Detail`,
+  and explicit `-View Full`; D5-01 and D5-02 have no such layered interface.
+  `SummaryOnly` returns a structured result without generating SVG; it does not
+  promise that every summary is small or always saves resources.
+- Controlled-process helpers and the job supervisor own timeout, output-drain,
+  exit-code, and temporary-directory cleanup boundaries. Portable uses its
+  matching PowerShell lifecycle implementation without depending on SkillDock.
 </details>
 
 ## Feedback and documentation

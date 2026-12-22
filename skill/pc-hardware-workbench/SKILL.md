@@ -2,7 +2,7 @@
 name: pc-hardware-workbench
 description: Use for PC hardware questions, Windows read-only inventory, HWiNFO/PresentMon, local 3DMark results, troubleshooting, manual tuning, GPU starting candidates and upgrade decisions. Never change hardware automatically.
 metadata:
-  version: "2.9.4"
+  version: "2.9.5"
   short-description: "PC diagnostics, telemetry, manual tuning and upgrades"
 ---
 

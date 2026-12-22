@@ -296,7 +296,7 @@ Assert-Contains $skill 'interaction-closure\.md' "Panel and interrupted-task gui
 Assert-Contains $skill 'intake\.md' "Missing tuning conditions have no intake route."
 Assert-Contains $skill '(?is)current vendor facts.*dynamic-rag\.md' "Current vendor facts need verification."
 
-Assert-Contains $skill '(?m)^  version: "2\.9\.4"\r?$' "metadata.version should be 2.9.4."
+Assert-Contains $skill '(?m)^  version: "2\.9\.5"\r?$' "metadata.version should be 2.9.5."
 Assert-Contains $skill 'r23 collector' "The Skill maintenance summary collector revision disagrees with the collector code."
 Assert-Contains $skill 'while power-path\s+evidence is incomplete' "The Advice intensity route does not include incomplete power-path evidence."
 Assert-Contains $skill 'hidden or\s+manufacturer-limited power' "The Advice intensity summary is narrower than the hidden or manufacturer-limited scope."

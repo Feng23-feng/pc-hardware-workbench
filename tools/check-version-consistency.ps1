@@ -26,7 +26,7 @@ $installationFile = Join-Path $RepositoryRoot "docs\installation.md"
 $installationEnFile = Join-Path $RepositoryRoot "docs\en\installation.md"
 $usageFile = Join-Path $RepositoryRoot "docs\usage.md"
 $troubleshootingFile = Join-Path $RepositoryRoot "docs\troubleshooting.md"
-$releaseNotesFile = Join-Path $RepositoryRoot "docs\releases\2.9.4-test.1.md"
+$releaseNotesFile = Join-Path $RepositoryRoot "docs\releases\2.9.5-test.1.md"
 
 foreach ($path in @(
     $skillFile,
@@ -59,7 +59,7 @@ if ($errors.Count -eq 0) {
         $version = $match.Groups[1].Value
     }
     $candidateVersion = "$version-test.1"
-    $publishedVersion = "2.9.4"
+    $publishedVersion = "2.9.5"
     $publishedTag = "$publishedVersion-test.1"
 
     $readmeText = Get-Content -Raw -LiteralPath $readmeFile -Encoding UTF8

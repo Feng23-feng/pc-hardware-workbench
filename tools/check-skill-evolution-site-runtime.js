@@ -532,7 +532,7 @@ async function testHomeViewport(siteUrl, name, width, height) {
       };
     })()`);
     check(
-      candidateStatus.state === "当前公开测试版" &&
+      candidateStatus.state === `${expectedSkillRelease} 发行候选` &&
       candidateStatus.title === "选择安装方式" &&
       candidateStatus.lead.includes("主要使用场景") &&
       candidateStatus.lead.includes(expectedSkillRelease) &&
@@ -790,7 +790,7 @@ async function testHomeViewport(siteUrl, name, width, height) {
       opened.open &&
       opened.version &&
       opened.versionCodeSize >= 16 &&
-      opened.versionButtons === 120 &&
+      opened.versionButtons === 121 &&
       opened.summaryExpanded === "true" &&
       opened.actionText.includes("探索 PCHW") &&
       opened.indicator.includes("收起"),
@@ -852,7 +852,7 @@ async function testHomeViewport(siteUrl, name, width, height) {
       !publicMap.prototypeTrack &&
       !publicMap.convergence &&
       publicMap.coreCodes.includes("WB-09") &&
-      publicMap.integrationTitle.includes(`${expectedSkillRelease} 公开测试版`) &&
+      publicMap.integrationTitle.includes(`${expectedSkillRelease} 发行候选`) &&
       publicMap.archiveSeries.some(label => label.includes("GPU 自动候选整合史 / 3.x")),
       `${prefix}public map still exposes the retired prototype as a parallel product (${JSON.stringify(publicMap)}).`
     );

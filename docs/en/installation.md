@@ -10,19 +10,21 @@
 - Optional monitoring requires an already-running LibreHardwareMonitor instance.
   This project does not install or start it.
 
-The current PCHW public test version is `2.9.4-test.1`. When you need the
+The current PCHW source targets `2.9.5` and the `2.9.5-test.1` public test
+candidate; final attachments, publication time and checksums are authoritative
+on GitHub Releases. When you need the
 graphical panel, use the independent `SkillDock 0.1.0-rc.7 + PCHW 2.9.3` test
 bundle; it checks UI schema `1.2`, event schema `1.0`, and required capabilities
 before loading. The rc.7 user bundle contains a PCHW release subset based on
-`2.9.3-test.1`, not the newer `2.9.4-test.1`; it is contract-compatible with
+`2.9.3-test.1`, not the newer `2.9.5-test.1`; it is contract-compatible with
 `test.1`, but the cross-package combination remains PENDING. Neither release line
 has a stable version yet.
 
 Clean-Windows install, upgrade, repair, and uninstall, real Codex Thread behavior,
 human interaction, and multi-platform acceptance remain `PENDING`. Live LHM
 remains `SKIP` when no authorized process is already running. These statuses do
-not block the public pre-release, but they must not be reported as stable-release
-acceptance.
+not block test-candidate preparation, but they must not be reported as stable-release
+or final-byte acceptance.
 
 ## Choose one distribution
 
@@ -33,34 +35,34 @@ no installation at all, use PCHW Portable.
 
 | Package | Use it when | Includes | Panel |
 | --- | --- | --- | --- |
-| PCHW Skill (Codex / DSH / other Agents; no panel) | Default choice; use Codex alone or with DSH / another compatible Agent host | PCHW Skill 2.9.4 release subset | No |
-| SkillDock panel bundle (public rc.7) | Codex Desktop is installed and you use the PCHW 2.9.4 surface contract | Older PCHW 2.9.3 release subset based on `2.9.3-test.1`, SkillDock Runtime, installer | Current Codex conversation only |
-| PCHW Portable (standalone Windows; no Agent) | You do not use Codex / DSH, or want no Skill or Runtime installation | Standalone menu, collection, CSV, and evidence tools | No |
+| PCHW Skill (Codex / DSH / other Agents; no panel) | Default choice; use Codex alone or with DSH / another compatible Agent host | PCHW Skill 2.9.5 release subset | No |
+| SkillDock panel bundle (public rc.7) | Codex Desktop is installed and you use the PCHW 2.9.5 surface contract | Older PCHW 2.9.3 release subset based on `2.9.3-test.1`, SkillDock Runtime, installer | Current Codex conversation only |
+| PCHW Portable (standalone Windows; no Agent) | You do not use Codex / DSH, or want no Skill or Runtime installation | Standalone menu plus bundled collection, CSV-analysis, and specialist scripts | No |
 
 Direct downloads for the primary paths:
 
-- PCHW Skill: [installer ZIP](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.4-test.1/pc-hardware-workbench-v2.9.4-test.1-installer.zip)
+- PCHW Skill: [installer ZIP](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.5-test.1/pc-hardware-workbench-v2.9.5-test.1-installer.zip)
 - SkillDock: [rc.7 user bundle ZIP](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.7/SkillDock-PCHW-0.1.0-rc.7-win-x64-user.zip)
-- Portable: [standalone ZIP](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.4-test.1/pc-hardware-portable-v2.9.4-test.1.zip)
+- Portable: [standalone ZIP](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.5-test.1/pc-hardware-portable-v2.9.5-test.1.zip)
 
-[Download the current PCHW 2.9.4 public test build](https://github.com/Feng23-feng/pc-hardware-workbench/releases/tag/v2.9.4-test.1):
+The release-candidate target tag is [`v2.9.5-test.1`](https://github.com/Feng23-feng/pc-hardware-workbench/releases/tag/v2.9.5-test.1). Expected assets:
 
 ```text
-pc-hardware-workbench-v2.9.4-test.1-installer.zip
-pc-hardware-workbench-v2.9.4-test.1-manual.zip
-pc-hardware-portable-v2.9.4-test.1.zip
-pc-hardware-workbench-deepseek-harness-v2.9.4-test.1.zip
+pc-hardware-workbench-v2.9.5-test.1-installer.zip
+pc-hardware-workbench-v2.9.5-test.1-manual.zip
+pc-hardware-portable-v2.9.5-test.1.zip
+pc-hardware-workbench-deepseek-harness-v2.9.5-test.1.zip
 SHA256SUMS.txt
 TEST-REPORT.md
 ```
 
-`2.9.4-test.1` uses the consolidated four-ZIP, `SHA256SUMS.txt`, and
+`2.9.5-test.1` uses the consolidated four-ZIP, `SHA256SUMS.txt`, and
 `TEST-REPORT.md` layout. The historical `2.9.3-test.2` per-channel attachments
 remain unchanged and are not re-uploaded.
 
 The current SkillDock panel test build is `v0.1.0-rc.7` with a PCHW `2.9.3`
 release subset based on `2.9.3-test.1`. It is contract-compatible with
-`2.9.4-test.1`, but the cross-package combination remains PENDING.
+`2.9.5-test.1`, but the cross-package combination remains PENDING.
 Clean-Windows installation, uninstallation, and final signoff for the rc.7 bytes
 also remain PENDING and do not block the public test build. Do not mix multiple
 PCHW Skill directories.
@@ -69,8 +71,8 @@ PCHW Skill directories.
 
 | Advanced package | Use it when | Download |
 | --- | --- | --- |
-| DeepSeek Harness adapter | You use DSH and need the PCHW Skill plus adapter files | [Download DSH ZIP](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.4-test.1/pc-hardware-workbench-deepseek-harness-v2.9.4-test.1.zip) |
-| Manual package | You need to inspect the package or run the installation steps yourself | [Download manual ZIP](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.4-test.1/pc-hardware-workbench-v2.9.4-test.1-manual.zip) |
+| DeepSeek Harness adapter | You use DSH and need the PCHW Skill plus adapter files | [Download DSH ZIP](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.5-test.1/pc-hardware-workbench-deepseek-harness-v2.9.5-test.1.zip) |
+| Manual package | You need to inspect the package or run the installation steps yourself | [Download manual ZIP](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.5-test.1/pc-hardware-workbench-v2.9.5-test.1-manual.zip) |
 | SkillDock Runtime-only | A compatible PCHW Skill is installed and only the application and Node are missing | [Download Runtime-only ZIP](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.7/SkillDock-Runtime-0.1.0-rc.7-win-x64.zip) |
 
 <a id="pchw-portable"></a>
@@ -81,11 +83,19 @@ This package requires no Codex, DSH, API key, installer, or administrator rights
 Verify the ZIP, extract the complete directory, and double-click `开始使用.cmd` to
 open the menu.
 
-The portable build provides read-only inventory, troubleshooting, HWiNFO and
-PresentMon CSV analysis, evidence packages, telemetry charts, and guided manual
-tuning. It does not provide an Agent conversation or the SkillDock panel. The
-shared telemetry analyzer `1.2.5` recognizes `Timestamp`, `DateTime`, `Date/Time`,
-and their Chinese equivalents, and reports the sampled span.
+The menu directly provides read-only inventory, the beginner guide
+(troubleshooting, tuning, upgrades), generic monitoring-CSV analysis, guided
+manual tuning, review, usage notes, and HWiNFO download guidance. It does not
+provide an Agent conversation or the SkillDock panel. The menu's monitoring
+analysis calls `analyze-telemetry.ps1` and writes a text summary.
+
+Dedicated PresentMon analysis, evidence packages, telemetry charts, 3DMark
+reading, hardware-case, PCWB, and other specialist scripts are also bundled.
+They require advanced users to invoke them separately and are not main-menu
+entries. Automatic routing and conversational judgement come from the full
+Skill/Agent workflow; the graphical panel comes from SkillDock. The shared
+telemetry analyzer `1.3.0` recognizes `Timestamp`, `DateTime`, `Date/Time`, and
+their Chinese equivalents, and reports the sampled span.
 
 The portable build runs locally, does not initiate network access, and never
 changes BIOS, firmware, drivers, clocks, voltage, power limits, fans, or memory
@@ -109,7 +119,7 @@ The installer automatically chooses the correct path:
 - backup-based upgrade when an older Skill exists;
 - restore of the old Skill if replacement or later Runtime validation fails.
 
-If PCHW `2.9.4-test.1` is already installed, note that the rc.7 integrated user
+If PCHW `2.9.5-test.1` is already installed, note that the rc.7 integrated user
 bundle backs it up and replaces it. To keep `test.1`, install the standalone Skill
 and use Runtime-only from Advanced options; that Skill-only plus Runtime-only
 combination remains PENDING.
@@ -252,7 +262,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ".\Install SkillDock Runtime
 After installation, open the panel from the current Codex conversation. Do not
 launch `SkillDock.exe` manually for the normal user path.
 This release verifies the Runtime-only package inventory and installation; the
-cross-package combination that keeps PCHW `2.9.4-test.1` and adds only the rc.7
+cross-package combination that keeps PCHW `2.9.5-test.1` and adds only the rc.7
 Runtime has not completed independent human signoff.
 
 ## Verify installation
@@ -318,10 +328,10 @@ Close DSH and remove:
 
 ## Known limitations
 
-- `2.9.4` is the current PCHW Skill/Portable test release; clean-Windows signoff remains pending.
+- `2.9.5` is the PCHW source release candidate targeting `2.9.5-test.1`; formal release status is authoritative on GitHub Releases, and clean-Windows signoff remains pending.
 - the current public SkillDock test bundle is `0.1.0-rc.7` with PCHW `2.9.3`;
-- the rc.7 user bundle contains a PCHW release subset based on `2.9.3-test.1`, not `2.9.4-test.1`;
-- the Skill-only `2.9.4-test.1` plus Runtime-only rc.7 combination is contract-compatible but remains PENDING;
+- the rc.7 user bundle contains a PCHW release subset based on `2.9.3-test.1`, not `2.9.5-test.1`;
+- the Skill-only `2.9.5-test.1` plus Runtime-only rc.7 combination is contract-compatible but remains PENDING;
 - Clean-Windows acceptance for the rc.7 final ZIP bytes remains PENDING.
 - real Codex Thread behavior, human interaction, and multi-platform acceptance remain PENDING;
 - Live LHM Web/WMI remains SKIP unless an authorized process is already running;
