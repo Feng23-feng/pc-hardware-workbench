@@ -10,9 +10,11 @@
 - Optional monitoring requires an already-running LibreHardwareMonitor instance.
   This project does not install or start it.
 
-The current PCHW source targets `2.9.5` and the `2.9.5-test.1` public test
-candidate; final attachments, publication time and checksums are authoritative
-on GitHub Releases. When you need the
+The current PCHW source version is `2.9.5`, with the `2.9.5-test.1` public
+test tag. Final attachments, publication time and checksums are authoritative on
+GitHub Releases. Local prebuild and offline validation completed on 2026-12-22;
+remote CI and the official public asset build remain subject to the final
+publication record. When you need the
 graphical panel, use the independent `SkillDock 0.1.0-rc.7 + PCHW 2.9.3` test
 bundle; it checks UI schema `1.2`, event schema `1.0`, and required capabilities
 before loading. The rc.7 user bundle contains a PCHW release subset based on
@@ -22,9 +24,9 @@ has a stable version yet.
 
 Clean-Windows install, upgrade, repair, and uninstall, real Codex Thread behavior,
 human interaction, and multi-platform acceptance remain `PENDING`. Live LHM
-remains `SKIP` when no authorized process is already running. These statuses do
-not block test-candidate preparation, but they must not be reported as stable-release
-or final-byte acceptance.
+remains `SKIP` when no authorized process is already running. Local prebuild and
+offline checks verify the distribution structure and user paths, but they must
+not be reported as stable-release, remote-CI, or final-published-byte acceptance.
 
 ## Choose one distribution
 
@@ -45,7 +47,7 @@ Direct downloads for the primary paths:
 - SkillDock: [rc.7 user bundle ZIP](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.7/SkillDock-PCHW-0.1.0-rc.7-win-x64-user.zip)
 - Portable: [standalone ZIP](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.5-test.1/pc-hardware-portable-v2.9.5-test.1.zip)
 
-The release-candidate target tag is [`v2.9.5-test.1`](https://github.com/Feng23-feng/pc-hardware-workbench/releases/tag/v2.9.5-test.1). Expected assets:
+The public test tag is [`v2.9.5-test.1`](https://github.com/Feng23-feng/pc-hardware-workbench/releases/tag/v2.9.5-test.1). Release assets:
 
 ```text
 pc-hardware-workbench-v2.9.5-test.1-installer.zip
@@ -328,7 +330,7 @@ Close DSH and remove:
 
 ## Known limitations
 
-- `2.9.5` is the PCHW source release candidate targeting `2.9.5-test.1`; formal release status is authoritative on GitHub Releases, and clean-Windows signoff remains pending.
+- `2.9.5` is the PCHW public test version with the `2.9.5-test.1` public test tag; formal release status is authoritative on GitHub Releases, and clean-Windows signoff remains pending.
 - the current public SkillDock test bundle is `0.1.0-rc.7` with PCHW `2.9.3`;
 - the rc.7 user bundle contains a PCHW release subset based on `2.9.3-test.1`, not `2.9.5-test.1`;
 - the Skill-only `2.9.5-test.1` plus Runtime-only rc.7 combination is contract-compatible but remains PENDING;

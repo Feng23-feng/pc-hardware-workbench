@@ -9,8 +9,9 @@
 - 其他操作系统只提供手动排障指导，不自动读取硬件；
 - 可选监控需要用户已经启动 LibreHardwareMonitor；本项目不会安装或启动它。
 
-当前 PCHW 源码面向 `2.9.5`，发行候选目标为公开测试标签 `2.9.5-test.1`；最终附件、
-发布时间和校验和以 GitHub Releases 为准。需要图形面板时，使用独立的
+当前 PCHW 源码版本为 `2.9.5`，公开测试标签为 `2.9.5-test.1`；最终附件、发布时间
+和校验和以 GitHub Releases 为准。2026-12-22 已完成本地预构建与离线验收，远端 CI
+和正式公开发行构建仍以最终发布记录为准。需要图形面板时，使用独立的
 `SkillDock 0.1.0-rc.7 + PCHW 2.9.3` 面板测试包；它会在加载前校验 UI `1.2`、
 事件 `1.0` 和所需能力。rc.7 用户包内嵌的是基于 PCHW `2.9.3-test.1` 的发布子集，
 并不包含最新的 `2.9.5-test.1`；它按契约兼容 `test.1`，但跨包组合仍为 PENDING。
@@ -18,7 +19,8 @@
 
 干净 Windows 安装、升级、修复和卸载，真实 Codex Thread、人工交互与多平台验收
 继续按 `PENDING` 公开；Live LHM 在缺少已运行且明确授权的进程时保持 `SKIP`。
-这些状态不阻断测试候选准备，但不能据此宣称正式稳定版或最终字节已完成验收。
+本地预构建和离线检查已验证发行结构与使用路径，但不能据此宣称正式稳定版、远端 CI
+或最终公开发行字节已完成验收。
 
 ## 先选一种包
 
@@ -40,7 +42,7 @@ Skill 扫描目录。
 - SkillDock：[rc.7 用户包 ZIP](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.7/SkillDock-PCHW-0.1.0-rc.7-win-x64-user.zip)
 - Portable：[独立便携包 ZIP](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.5-test.1/pc-hardware-portable-v2.9.5-test.1.zip)
 
-发行候选目标标签为 [`v2.9.5-test.1`](https://github.com/Feng23-feng/pc-hardware-workbench/releases/tag/v2.9.5-test.1)，预期资产为：
+公开测试标签为 [`v2.9.5-test.1`](https://github.com/Feng23-feng/pc-hardware-workbench/releases/tag/v2.9.5-test.1)，发行资产为：
 
 ```text
 pc-hardware-workbench-v2.9.5-test.1-installer.zip
@@ -298,7 +300,7 @@ Test-Path $pointer
 
 ## 已知限制
 
-- `2.9.5` 是面向 `2.9.5-test.1` 的源码发行候选，没有正式版；正式发布状态以 GitHub Releases 为准，干净 Windows 签收仍待完成。
+- `2.9.5` 是伴随公开测试标签 `2.9.5-test.1` 的公开测试版本，没有正式稳定版；正式发行状态以 GitHub Releases 为准，干净 Windows 签收仍待完成。
 - 当前公开 SkillDock 测试包为 `0.1.0-rc.7 + PCHW 2.9.3`。
 - rc.7 用户包内含基于 PCHW `2.9.3-test.1` 的发布子集，不是 `2.9.5-test.1`。
 - Skill-only `2.9.5-test.1` + Runtime-only rc.7 按契约兼容，但跨包组合仍为 PENDING。

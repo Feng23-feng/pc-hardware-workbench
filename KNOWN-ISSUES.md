@@ -2,13 +2,18 @@
 
 Date: 2026-12-22
 
-This file tracks release boundaries for the current PCHW 2.9.5 source candidate
-targeting the public test label `v2.9.5-test.1`.
+This file tracks release boundaries for the PCHW 2.9.5 public test version
+with the public test tag `v2.9.5-test.1`.
 
-## Pending release and real-environment checks
+## Validation status and real-environment checks
 
-- `PENDING`: final authorized commit, Windows CI, formal 2.9.5 asset build,
-  checksum generation, GitHub Release publication, and Pages deployment.
+- `COMPLETED (2026-12-22)`: local four-package prebuild and offline acceptance,
+  including actual ZIP members and SHA-256 values, generated manifests,
+  BUILD-INFO source binding, isolated installer regression, Portable self-test,
+  Skill validation, payload checks, user flows, and desktop/mobile site checks.
+- `PENDING`: remote Windows CI, the official GitHub asset build from the final
+  release commit, final checksum regeneration, GitHub Pre-release publication,
+  and Pages deployment/live verification.
 - `PENDING`: independent human sign-off and real long-running Agent behavior.
 - `PENDING`: SkillDock source-agent visual writeback observed through a real
   source Thread.

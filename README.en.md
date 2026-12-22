@@ -9,13 +9,14 @@ screenshots, and
 turn the evidence into troubleshooting, tuning, or upgrade guidance. Every
 persistent hardware change remains manual.
 
-The current source version is **2.9.5**, a release candidate targeting the
-**2.9.5-test.1** public test label. There is no stable release yet; final
-attachments, publication time and checksums will be authoritative on GitHub
-Releases.
+The current source version is **2.9.5**, a public test release with the
+**2.9.5-test.1** public test tag. There is no stable release yet; final
+published attachments, publication time and checksums are authoritative on
+GitHub Releases. Local prebuild and offline validation completed on
+2026-12-22.
 
 See the [2.9.5-test.1 release notes](docs/releases/2.9.5-test.1.md),
-[known issues](KNOWN-ISSUES.md), and [candidate test report](TEST-REPORT.md).
+[known issues](KNOWN-ISSUES.md), and [test report](TEST-REPORT.md).
 
 [Download PCHW Skill](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.5-test.1/pc-hardware-workbench-v2.9.5-test.1-installer.zip) ·
 [Download SkillDock panel](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.7/SkillDock-PCHW-0.1.0-rc.7-win-x64-user.zip) ·
@@ -190,8 +191,13 @@ Read [Privacy and safety boundaries](docs/en/privacy-and-safety.md) for details.
 
 ## Current release status
 
-- The current source version is `2.9.5`, targeting the `2.9.5-test.1` public
-  test label; no stable release exists yet.
+- The current source version is `2.9.5`, with the `2.9.5-test.1` public test
+  tag; no stable release exists yet.
+- Local validation (2026-12-22): the fixed local release baseline completed a
+  four-package prebuild and offline acceptance covering actual ZIP members and
+  SHA-256 values, isolated installer regression, Portable non-hardware self-test,
+  Skill validation, payload checks and user flows, and desktop/mobile site checks.
+  These results do not replace remote CI, official publication, or real-environment acceptance.
 - SkillDock: [`v0.1.0-rc.7`](https://github.com/Feng23-feng/pc-hardware-workbench/releases/tag/v0.1.0-rc.7).
   Its user bundle contains a PCHW `2.9.3` release subset based on
   `2.9.3-test.1`; no newer public panel build is referenced.
@@ -203,18 +209,18 @@ Read [Privacy and safety boundaries](docs/en/privacy-and-safety.md) for details.
 - `BroadDistributionApproved: false`.
 - `SKIP`: Live LHM Web/WMI reads when no authorized running LibreHardwareMonitor
   environment is available.
-- `PENDING`: final-commit Windows CI, formal 2.9.5 asset build and Pages
-  verification, SkillDock source-agent visual writeback, independent human
-  signoff, real long-running Agent behavior, clean Windows
-  install/upgrade/repair/uninstall, multi-platform, and final-byte Edge
-  acceptance.
+- `PENDING`: remote Windows CI, the official GitHub asset build from the final
+  release commit and online Pages verification, SkillDock source-agent visual
+  writeback, independent human signoff, real long-running Agent behavior, clean
+  Windows install/upgrade/repair/uninstall, multi-platform, and live experience
+  acceptance of the final published bytes.
 - The historical model-assisted local acceptance of the healthy rc.7 bundle
   remains historical evidence. That bundle contains a subset based on
   `2.9.3-test.1`; it is not `2.9.5-test.1`, real Agent-writeback, or final-byte
   acceptance.
 
-Automated tests do not rewrite these items to `PASS`, and they do not establish a
-stable release.
+Local automation and historical evidence do not rewrite these items to `PASS`,
+and they do not establish a stable release.
 
 ## Advanced options
 

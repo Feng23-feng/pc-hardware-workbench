@@ -6,11 +6,12 @@
 或其他兼容 Agent 中读取本机硬件信息，分析 HWiNFO、PresentMon、本地 3DMark 结果、日志和截图，
 先整理证据与缺失项，再给出排查、调参或升级建议。所有硬件变更都由你手动完成。
 
-当前源码版本为 **2.9.5 发行候选**，目标公开测试标签为 `2.9.5-test.1`。
+当前源码版本为 **2.9.5 公开测试版**，公开测试标签为 `2.9.5-test.1`。
 目前没有正式稳定版；正式附件、发布时间和最终校验和以 GitHub Releases 为准。
+2026-12-22 已完成本地预构建与离线验收。
 
 本版发行说明见 [2.9.5-test.1 发行说明](docs/releases/2.9.5-test.1.md)、
-[已知问题](KNOWN-ISSUES.md)和[候选测试报告](TEST-REPORT.md)。
+[已知问题](KNOWN-ISSUES.md)和[测试报告](TEST-REPORT.md)。
 
 [下载 PCHW Skill](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.5-test.1/pc-hardware-workbench-v2.9.5-test.1-installer.zip) ·
 [下载 SkillDock 面板包](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.7/SkillDock-PCHW-0.1.0-rc.7-win-x64-user.zip) ·
@@ -152,7 +153,8 @@ PresentMon 专用分析、证据包、遥测图表、3DMark 读取、硬件案�
 
 ## 当前发布状态
 
-- 当前源码版本为 `2.9.5`，目标公开测试标签为 `2.9.5-test.1`；正式稳定版仍不存在。
+- 当前源码版本为 `2.9.5`，公开测试标签为 `2.9.5-test.1`；正式稳定版仍不存在。
+- 本地验收（2026-12-22）：已完成固定本地发行基线的四包预构建与离线验收，覆盖实际 ZIP 成员与 SHA-256、隔离安装器回归、Portable 非实机自检、Skill validator、发行载荷与使用闭环，以及桌面和移动站点检查；这些结果不等同于远端 CI、正式公开发行或真实环境验收。
 - SkillDock：[`v0.1.0-rc.7`](https://github.com/Feng23-feng/pc-hardware-workbench/releases/tag/v0.1.0-rc.7)，
   用户包内含基于 PCHW `2.9.3-test.1` 的 `2.9.3` 发布子集；没有更新版可引用。
 - SkillDock rc.7 保持既有 `pchw-source-hosted` contract `1.0`、UI `1.2` 与事件
@@ -162,14 +164,14 @@ PresentMon 专用分析、证据包、遥测图表、3DMark 读取、硬件案�
 - `BroadDistributionApproved: false`。
 - `SKIP`：缺少已运行且明确授权的本地 LibreHardwareMonitor 环境时，Live LHM
   Web/WMI 读取跳过。
-- `PENDING`：最终提交的 Windows CI、正式 2.9.5 资产构建与 Pages 验证、SkillDock
-  source-agent 视觉写回、独立人工签收、真实 Agent 长流程、干净 Windows 安装升级
-  修复卸载、多平台和最终发行字节的实际 Edge 验收。
+- `PENDING`：远端 Windows CI、在最终发布提交上的正式 GitHub 资产构建与
+  Pages 在线验证、SkillDock source-agent 视觉写回、独立人工签收、真实 Agent
+  长流程、干净 Windows 安装升级修复卸载、多平台和最终公开发行字节的线上体验验收。
 - 健康 rc.7 的历史模型辅助本地验收继续作为历史证据保留；该用户包内含基于
   `2.9.3-test.1` 的发布子集，不等同于 `2.9.5-test.1`、真实 Agent 写回或
   最终发行字节验收。
 
-这些状态不会被自动测试结果改写为 `PASS`，也不能据此宣称正式稳定版。
+这些状态不会被本地自动化或历史证据改写为 `PASS`，也不能据此宣称正式稳定版。
 
 ## 高级选项
 
