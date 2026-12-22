@@ -12,6 +12,11 @@ $failures = New-Object System.Collections.Generic.List[string]
 $resolvedSkillRoot = (Resolve-Path -LiteralPath $SkillRoot).Path
 $resolvedCli = (Resolve-Path -LiteralPath $CliPath).Path
 $powershell = (Get-Command powershell.exe -ErrorAction Stop).Source
+$lifecycleHelper = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "..\scripts\pcwb-process-lifecycle.ps1")).Path
+. $lifecycleHelper
+if ($null -eq (Get-Command Invoke-PcwbManagedProcess -CommandType Function -ErrorAction SilentlyContinue)) {
+    throw "pcwb process lifecycle helper did not define Invoke-PcwbManagedProcess."
+}
 $testRoot = Join-Path ([IO.Path]::GetTempPath()) (
     "pcwb cli " + [guid]::NewGuid().ToString("N")
 )
@@ -65,7 +70,6 @@ function Invoke-CapturedCli {
         "-File",
         $resolvedCli
     ) + $Arguments
-    . (Join-Path $PSScriptRoot "..\scripts\pcwb-process-lifecycle.ps1")
     $managed = Invoke-PcwbManagedProcess -FilePath $powershell -Arguments $fullArguments -WorkingDirectory $WorkingDirectory -TimeoutMilliseconds 60000 -CleanupTimeoutMilliseconds 8000
     if ($managed.CleanupStatus -eq "failed") { throw "pcwb child cleanup failed: $($managed.CleanupError)" }
     if ($managed.TimedOut) { throw "pcwb child timed out." }

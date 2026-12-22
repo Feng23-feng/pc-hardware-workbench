@@ -311,11 +311,10 @@ try {
     const artifactRoot = join(brokerRoot, "artifacts");
     mkdirSync(attachmentRoot, { recursive: true });
     mkdirSync(artifactRoot, { recursive: true });
-    const broker = new TelemetryBroker({
+    const outputBroker = new TelemetryBroker({
       attachmentRoot,
       artifactRoot,
       scriptsDir: join(skillRoot, "scripts"),
-      timeoutMs: 1_200,
     });
     const outputScript = join(tempRoot, "broker-output.ps1");
     writeFileSync(outputScript, [
@@ -325,10 +324,18 @@ try {
       "for ($i = 0; $i -lt 600; $i++) { [Console]::Out.WriteLine('OUT-' + $i + '-' + $cn); [Console]::Error.WriteLine('ERR-' + $i) }",
       "exit 0",
     ].join("\r\n"), "utf8");
-    const output = await broker.runPowerShell(outputScript, []);
+    const output = await outputBroker.runPowerShell(outputScript, []);
     assert.match(output.stdout, /OUT-599-中文/u);
     assert.match(output.stderr, /ERR-599/u);
 
+    const intentionalTimeoutMs = 8_000;
+    const lateOutputDelayMs = intentionalTimeoutMs + 2_000;
+    const timeoutBroker = new TelemetryBroker({
+      attachmentRoot,
+      artifactRoot,
+      scriptsDir: join(skillRoot, "scripts"),
+      timeoutMs: intentionalTimeoutMs,
+    });
     const leaf = join(tempRoot, "broker-timeout-leaf.ps1");
     writeFileSync(leaf, "Start-Sleep -Seconds 120\r\n", "utf8");
     const brokerDescendantPid = join(tempRoot, "broker-timeout-descendant.pid");
@@ -336,14 +343,14 @@ try {
     writeFileSync(timeoutScript, [
       `$p = Start-Process '${powershell.replaceAll("'", "''")}' -ArgumentList @('-NoProfile','-File','${leaf.replaceAll("'", "''")}') -PassThru -WindowStyle Hidden`,
       `Set-Content -LiteralPath '${brokerDescendantPid.replaceAll("'", "''")}' -Value $p.Id`,
-      "Start-Sleep -Milliseconds 1600",
+      `Start-Sleep -Milliseconds ${lateOutputDelayMs}`,
       "Write-Output 'LATE-OUTPUT'",
       "$p.WaitForExit()",
     ].join("\r\n"), "utf8");
     let settlementCount = 0;
     let timeoutError = null;
     try {
-      await broker.runPowerShell(timeoutScript, []).finally(() => { settlementCount += 1; });
+      await timeoutBroker.runPowerShell(timeoutScript, []).finally(() => { settlementCount += 1; });
     } catch (error) {
       timeoutError = error;
     }
