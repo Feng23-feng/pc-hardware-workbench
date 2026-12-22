@@ -65,36 +65,14 @@ function Invoke-CapturedCli {
         "-File",
         $resolvedCli
     ) + $Arguments
-    $startInfo = New-Object System.Diagnostics.ProcessStartInfo
-    $startInfo.FileName = $powershell
-    $startInfo.Arguments = ($fullArguments | ForEach-Object {
-        ConvertTo-ProcessArgument $_
-    }) -join " "
-    $startInfo.WorkingDirectory = $WorkingDirectory
-    $startInfo.UseShellExecute = $false
-    $startInfo.CreateNoWindow = $true
-    $startInfo.RedirectStandardOutput = $true
-    $startInfo.RedirectStandardError = $true
-    $startInfo.StandardOutputEncoding = New-Object System.Text.UTF8Encoding($false)
-    $startInfo.StandardErrorEncoding = New-Object System.Text.UTF8Encoding($false)
-
-    $process = New-Object System.Diagnostics.Process
-    $process.StartInfo = $startInfo
-    try {
-        if (-not $process.Start()) {
-            throw "Failed to start pcwb.ps1."
-        }
-        $stdoutTask = $process.StandardOutput.ReadToEndAsync()
-        $stderrTask = $process.StandardError.ReadToEndAsync()
-        $process.WaitForExit()
-        return [pscustomobject]@{
-            ExitCode = $process.ExitCode
-            Stdout = $stdoutTask.Result
-            Stderr = $stderrTask.Result
-        }
-    }
-    finally {
-        $process.Dispose()
+    . (Join-Path $PSScriptRoot "..\scripts\pcwb-process-lifecycle.ps1")
+    $managed = Invoke-PcwbManagedProcess -FilePath $powershell -Arguments $fullArguments -WorkingDirectory $WorkingDirectory -TimeoutMilliseconds 60000 -CleanupTimeoutMilliseconds 8000
+    if ($managed.CleanupStatus -eq "failed") { throw "pcwb child cleanup failed: $($managed.CleanupError)" }
+    if ($managed.TimedOut) { throw "pcwb child timed out." }
+    return [pscustomobject]@{
+        ExitCode = $managed.ExitCode
+        Stdout = $managed.Stdout
+        Stderr = $managed.Stderr
     }
 }
 
@@ -323,6 +301,7 @@ try {
         (Get-FileHash -LiteralPath $telemetryPath -Algorithm SHA256).Hash.ToLowerInvariant()
     ) "Telemetry input SHA-256 is wrong."
     Assert-True (@($telemetry.Evidence).Count -eq 1) "Telemetry evidence is missing."
+    Assert-True ($telemetry.Evidence[0].AnalyzerVersion -eq "1.3.0") "Telemetry evidence lost analyzer version."
     Assert-True (@($telemetry.Evidence[0].Metrics).Count -ge 2) "Telemetry metrics are missing."
     $gpuMetric = @($telemetry.Evidence[0].Metrics | Where-Object { $_.Metric -like "GPU temperature*" })
     Assert-True ($gpuMetric.Count -eq 1) "GPU temperature metric is missing."
@@ -372,8 +351,6 @@ Date,Time,GPU Temperature [C],GPU Power [W],GPU Effective Clock [MHz],FPS
     Assert-ArtifactHashes -Envelope $implausible -Label "implausible telemetry"
 
     $directAnalyzer = Join-Path $resolvedSkillRoot "scripts/analyze-telemetry.ps1"
-    $directInfo = New-Object System.Diagnostics.ProcessStartInfo
-    $directInfo.FileName = $powershell
     $directArguments = @(
         "-NoProfile",
         "-ExecutionPolicy",
@@ -384,21 +361,15 @@ Date,Time,GPU Temperature [C],GPU Power [W],GPU Effective Clock [MHz],FPS
         $telemetryPath,
         "-Format",
         "Json"
-    ) | ForEach-Object { ConvertTo-ProcessArgument $_ }
-    $directInfo.Arguments = $directArguments -join " "
-    $directInfo.WorkingDirectory = $testRoot
-    $directInfo.UseShellExecute = $false
-    $directInfo.CreateNoWindow = $true
-    $directInfo.RedirectStandardOutput = $true
-    $directInfo.RedirectStandardError = $true
-    $directProcess = [System.Diagnostics.Process]::Start($directInfo)
-    $directStdout = $directProcess.StandardOutput.ReadToEnd()
-    $directStderr = $directProcess.StandardError.ReadToEnd()
-    $directProcess.WaitForExit()
+    )
+    $directResult = Invoke-PcwbManagedProcess -FilePath $powershell -Arguments $directArguments -WorkingDirectory $testRoot -TimeoutMilliseconds 30000 -CleanupTimeoutMilliseconds 8000
+    if ($directResult.CleanupStatus -eq "failed") { throw "Direct analyzer cleanup failed: $($directResult.CleanupError)" }
+    if ($directResult.TimedOut) { throw "Direct analyzer timed out." }
+    $directStdout = $directResult.Stdout
+    $directStderr = $directResult.Stderr
     Assert-True (
-        $directProcess.ExitCode -eq 0
+        $directResult.ExitCode -eq 0
     ) "The existing telemetry analyzer no longer runs independently: $directStderr"
-    $directProcess.Dispose()
 
     $presentMonPath = Join-Path $testRoot "capture.csv"
     New-PresentMonFixture -Path $presentMonPath

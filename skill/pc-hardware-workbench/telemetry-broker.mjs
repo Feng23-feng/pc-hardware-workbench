@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { StringDecoder } from "node:string_decoder";
 import {
   closeSync,
   constants,
@@ -22,6 +22,10 @@ import {
   relative,
   resolve,
 } from "node:path";
+import {
+  describeOwnedExit,
+  spawnInOwnedJob,
+} from "./scripts/process-lifecycle.mjs";
 
 const MAX_CSV_BYTES = 8 * 1024 * 1024;
 const MAX_SCRIPT_OUTPUT_BYTES = 4 * 1024 * 1024;
@@ -38,6 +42,28 @@ export class TelemetryBrokerError extends Error {
     this.statusCode = statusCode;
     this.details = details;
   }
+}
+
+const SAFE_OWNED_CLEANUP_REASONS = new Set([
+  "close_confirmation_timeout",
+  "force_kill_failed",
+]);
+
+function ownedCleanupFailureDetails(phase, { cleanupCode = null, forced = false, error = null } = {}) {
+  const details = [phase];
+  if (typeof cleanupCode === "string" && /^[a-z][a-z0-9_]*$/u.test(cleanupCode)) {
+    details.push(cleanupCode);
+  }
+  if (forced) details.push("direct_supervisor_fallback");
+  if (error) {
+    details.push(error.code === "cleanup_failed" ? "cleanup_failed" : "cleanup_unclassified");
+    if (Array.isArray(error.details)) {
+      for (const reason of error.details) {
+        if (typeof reason === "string" && SAFE_OWNED_CLEANUP_REASONS.has(reason)) details.push(reason);
+      }
+    }
+  }
+  return [...new Set(details)];
 }
 
 function sha256(value) {
@@ -607,7 +633,9 @@ export class TelemetryBroker {
     artifactRoot,
     scriptsDir,
     timeoutMs = 45_000,
-    spawnImpl = spawn,
+    spawnImpl = undefined,
+    clock = undefined,
+    finalConfirmationTimeoutMs = undefined,
   }) {
     this.attachmentRoot = resolve(attachmentRoot);
     this.artifactRoot = resolve(artifactRoot);
@@ -621,6 +649,8 @@ export class TelemetryBroker {
     this.indexPath = resolve(this.artifactRoot, "index.json");
     this.timeoutMs = timeoutMs;
     this.spawnImpl = spawnImpl;
+    this.clock = clock;
+    this.finalConfirmationTimeoutMs = finalConfirmationTimeoutMs;
     mkdirSync(this.artifactRoot, { recursive: true });
   }
 
@@ -972,9 +1002,9 @@ export class TelemetryBroker {
 
   async runPowerShell(scriptPath, args) {
     return new Promise((resolvePromise, reject) => {
-      const child = this.spawnImpl(
-        "powershell.exe",
-        [
+      const owned = spawnInOwnedJob({
+        command: "powershell.exe",
+        args: [
           "-NoProfile",
           "-ExecutionPolicy",
           "Bypass",
@@ -982,54 +1012,90 @@ export class TelemetryBroker {
           scriptPath,
           ...args,
         ],
-        {
-          cwd: this.artifactRoot,
-          windowsHide: true,
-          stdio: ["ignore", "pipe", "pipe"],
-        },
-      );
+        cwd: this.artifactRoot,
+        ...(this.finalConfirmationTimeoutMs !== undefined ? { finalConfirmationTimeoutMs: this.finalConfirmationTimeoutMs } : {}),
+        ...(this.clock ? { clock: this.clock } : {}),
+        ...(this.spawnImpl ? { spawnImpl: this.spawnImpl } : {}),
+      });
+      const child = owned.child;
       let stdout = "";
       let stderr = "";
+      const stdoutDecoder = new StringDecoder("utf8");
+      const stderrDecoder = new StringDecoder("utf8");
       let outputBytes = 0;
-      const timeout = setTimeout(() => {
-        child.kill();
-        reject(
-          new TelemetryBrokerError(
-            "analysis_timeout",
-            "Workbench 分析超时，未生成图表",
-          ),
-        );
-      }, this.timeoutMs);
+      let settled = false;
+      let timeoutTriggered = false;
+      let timeoutTask = null;
+      let timeout = null;
+      const appendBounded = (current, text) => {
+        const remaining = MAX_SCRIPT_OUTPUT_BYTES - Buffer.byteLength(current, "utf8");
+        if (remaining <= 0) return current;
+        const buffer = Buffer.from(text, "utf8");
+        return current + (buffer.length > remaining
+          ? buffer.subarray(0, remaining).toString("utf8")
+          : text);
+      };
+      const flushDecoders = () => {
+        const finalStdout = stdoutDecoder.end();
+        const finalStderr = stderrDecoder.end();
+        if (finalStdout) stdout = appendBounded(stdout, finalStdout);
+        if (finalStderr) stderr = appendBounded(stderr, finalStderr);
+      };
+      const finishError = (error) => {
+        if (settled) return;
+        settled = true;
+        if (this.clock) this.clock.clearTimeout(timeout); else clearTimeout(timeout);
+        flushDecoders();
+        reject(error);
+      };
+      const finishSuccess = (value) => {
+        if (settled) return;
+        settled = true;
+        if (this.clock) this.clock.clearTimeout(timeout); else clearTimeout(timeout);
+        flushDecoders();
+        resolvePromise(value);
+      };
       child.stdout.on("data", (chunk) => {
         outputBytes += chunk.length;
-        if (outputBytes <= MAX_SCRIPT_OUTPUT_BYTES) {
-          stdout += chunk.toString();
-        }
+        stdout = appendBounded(stdout, stdoutDecoder.write(chunk));
       });
       child.stderr.on("data", (chunk) => {
         outputBytes += chunk.length;
-        if (outputBytes <= MAX_SCRIPT_OUTPUT_BYTES) {
-          stderr += chunk.toString();
-        }
+        stderr = appendBounded(stderr, stderrDecoder.write(chunk));
       });
       child.once("error", (error) => {
-        clearTimeout(timeout);
-        reject(
-          new TelemetryBrokerError(
-            "analysis_runner_error",
-            `无法启动 Workbench 分析：${error.message}`,
-          ),
-        );
+        if (settled || timeoutTriggered) return;
+        timeoutTriggered = true;
+        void owned.waitForClose().catch(() => {});
+        finishError(new TelemetryBrokerError(
+          "analysis_runner_error",
+          `无法启动 Workbench 分析：${error.message}`,
+        ));
       });
-      child.once("close", (code) => {
-        clearTimeout(timeout);
+      child.once("close", (code, signal) => {
+        if (settled || timeoutTriggered) return;
+        const cleanupCode = describeOwnedExit({ code, signal });
+        if (cleanupCode === "descendant_cleanup_required") {
+          finishError(new TelemetryBrokerError(
+            "owned_process_descendants_reclaimed",
+            "Workbench 子进程的后代已回收，本次分析输出未采用",
+            { details: ["owned_process_descendant_cleanup", "descendants_reclaimed"] },
+          ));
+          return;
+        }
+        if (cleanupCode) {
+          finishError(new TelemetryBrokerError(
+            "cleanup_failed",
+            "Workbench 子进程治理失败",
+            { details: ownedCleanupFailureDetails("owned_process_cleanup", { cleanupCode }) },
+          ));
+          return;
+        }
         if (outputBytes > MAX_SCRIPT_OUTPUT_BYTES) {
-          reject(
-            new TelemetryBrokerError(
-              "analysis_output_too_large",
-              "Workbench 输出超过安全大小限制",
-            ),
-          );
+          finishError(new TelemetryBrokerError(
+            "analysis_output_too_large",
+            "Workbench 输出超过安全大小限制",
+          ));
           return;
         }
         if (code !== 0) {
@@ -1038,20 +1104,62 @@ export class TelemetryBroker {
             /could not identify a telemetry header row|no recognized numeric sensor|no usable numeric/i.test(
               diagnostic,
             );
-          reject(
-            new TelemetryBrokerError(
-              noUsableSeries ? "no_usable_series" : "analysis_failed",
-              noUsableSeries
-                ? "Workbench 未在这份 CSV 中找到可绘制的数值传感器列"
-                : "Workbench 未返回可用遥测分析",
-              {
-                details: [diagnostic].filter(Boolean),
-              },
-            ),
-          );
+          finishError(new TelemetryBrokerError(
+            noUsableSeries ? "no_usable_series" : "analysis_failed",
+            noUsableSeries
+              ? "Workbench 未在这份 CSV 中找到可绘制的数值传感器列"
+              : "Workbench 未返回可用遥测分析",
+            {
+              details: [diagnostic].filter(Boolean),
+            },
+          ));
           return;
         }
-        resolvePromise({ stdout, stderr });
+        finishSuccess({ stdout, stderr });
+      });
+      const timeoutCallback = () => {
+        if (settled || timeoutTriggered) return;
+        timeoutTriggered = true;
+        timeoutTask = owned.terminateOwnedTree()
+          .then(async (termination) => {
+            const exit = await owned.waitForClose();
+            const cleanupCode = describeOwnedExit(exit);
+            const descendantsReclaimed = cleanupCode === "descendant_cleanup_required";
+            if (
+              cleanupCode &&
+              cleanupCode !== "parent_channel_closed" &&
+              !descendantsReclaimed
+            ) {
+              finishError(new TelemetryBrokerError(
+                "cleanup_failed",
+                "Workbench 分析超时后的子进程清理失败",
+                { details: ownedCleanupFailureDetails("owned_process_cleanup_after_timeout", { cleanupCode, forced: Boolean(termination.forced) }) },
+              ));
+              return;
+            }
+            finishError(new TelemetryBrokerError(
+              "analysis_timeout",
+              "Workbench 分析超时，未生成图表",
+              {
+                details: [
+                  ...(descendantsReclaimed ? ["owned_process_descendant_cleanup", "descendants_reclaimed"] : []),
+                  ...(termination.forced ? ["direct_supervisor_fallback"] : []),
+                ],
+              },
+            ));
+          })
+          .catch((cleanupError) => finishError(new TelemetryBrokerError(
+            "cleanup_failed",
+            "Workbench 分析超时后的子进程清理失败",
+            { details: ownedCleanupFailureDetails("owned_process_cleanup_exception_after_timeout", { error: cleanupError }) },
+          )));
+      };
+      timeout = this.clock
+        ? this.clock.setTimeout(timeoutCallback, this.timeoutMs)
+        : setTimeout(timeoutCallback, this.timeoutMs);
+      timeout?.unref?.();
+      child.once("spawn", () => {
+        if (!timeoutTask) timeoutTask = Promise.resolve();
       });
     });
   }

@@ -53,6 +53,11 @@ if (-not (Test-Path -LiteralPath $pathSafetyHelper -PathType Leaf)) {
     throw "Local path safety helper is missing: $pathSafetyHelper"
 }
 . $pathSafetyHelper
+$processLifecycleHelper = Join-Path $PSScriptRoot "pcwb-process-lifecycle.ps1"
+if (-not (Test-Path -LiteralPath $processLifecycleHelper -PathType Leaf)) {
+    throw "Process lifecycle helper is missing: $processLifecycleHelper"
+}
+. $processLifecycleHelper
 
 function Stop-WithInputError {
     param([Parameter(Mandatory = $true)][string]$Message)
@@ -225,18 +230,20 @@ function Invoke-TelemetryAnalyzer {
         $arguments += "-HideFileName"
     }
 
-    $startInfo = New-Object System.Diagnostics.ProcessStartInfo
-    $startInfo.FileName = $powershell
-    $startInfo.Arguments = ($arguments | ForEach-Object { Quote-ProcessArgument $_ }) -join " "
-    $startInfo.UseShellExecute = $false
-    $startInfo.CreateNoWindow = $true
-    $startInfo.RedirectStandardOutput = $true
-    $startInfo.RedirectStandardError = $true
-    $process = [System.Diagnostics.Process]::Start($startInfo)
-    $stdout = $process.StandardOutput.ReadToEnd()
-    $stderr = $process.StandardError.ReadToEnd()
-    $process.WaitForExit()
-    if ($process.ExitCode -ne 0) {
+    $processResult = Invoke-PcwbManagedProcess `
+        -FilePath $powershell `
+        -Arguments $arguments `
+        -TimeoutMilliseconds 300000 `
+        -CleanupTimeoutMilliseconds 10000
+    if ($processResult.CleanupStatus -eq "failed") {
+        Stop-WithAnalysisError "Telemetry analyzer cleanup failed."
+    }
+    if ($processResult.TimedOut) {
+        Stop-WithAnalysisError "Telemetry analyzer timed out before cleanup completed."
+    }
+    $stdout = [string]$processResult.Stdout
+    $stderr = [string]$processResult.Stderr
+    if ($processResult.ExitCode -ne 0) {
         $message = if ([string]::IsNullOrWhiteSpace($stderr)) { $stdout } else { $stderr }
         Stop-WithAnalysisError "Telemetry analysis failed: $($message.Trim())"
     }

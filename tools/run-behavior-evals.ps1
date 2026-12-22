@@ -10,6 +10,8 @@ param(
 
     [switch]$Live,
 
+    [switch]$JsonEvents,
+
     [switch]$SelfTest,
 
     [switch]$Guardrail,
@@ -22,7 +24,10 @@ param(
 
     [int]$Runs = 1,
 
-    [int]$MaxCases = 5
+    [int]$MaxCases = 5,
+
+    [ValidateRange(1, 3600)]
+    [int]$CaseTimeoutSeconds = 600
 )
 
 Set-StrictMode -Version Latest
@@ -31,6 +36,11 @@ if ([string]::IsNullOrWhiteSpace($RepositoryRoot)) {
     $RepositoryRoot = Split-Path -Parent $PSScriptRoot
 }
 $RepositoryRoot = (Resolve-Path -LiteralPath $RepositoryRoot).Path
+$processLifecyclePath = Join-Path $RepositoryRoot "skill\pc-hardware-workbench\scripts\pcwb-process-lifecycle.ps1"
+if (-not (Test-Path -LiteralPath $processLifecyclePath -PathType Leaf)) {
+    throw "Process lifecycle helper is not available: $processLifecyclePath"
+}
+. $processLifecyclePath
 if ([string]::IsNullOrWhiteSpace($ScenarioPath)) {
     $ScenarioPath = Join-Path $PSScriptRoot "behavior-evals\scenarios.json"
 }
@@ -61,6 +71,7 @@ if ($scenarios.Count -eq 0) {
     throw "No behavior-eval scenarios were found."
 }
 $seenIds = @{}
+$scenarioCheckIds = @{}
 foreach ($scenario in $scenarios) {
     if ([string]::IsNullOrWhiteSpace([string]$scenario.id)) {
         throw "A behavior-eval scenario is missing an id."
@@ -69,8 +80,43 @@ foreach ($scenario in $scenarios) {
         throw "Duplicate behavior-eval scenario id: $($scenario.id)"
     }
     $seenIds[[string]$scenario.id] = $true
+    $scenarioCheckIds[[string]$scenario.id] = @(
+        $scenario.checks | ForEach-Object { [string]$_.id }
+    )
     if (@($scenario.checks).Count -eq 0) {
         throw "Scenario '$($scenario.id)' has no checks."
+    }
+}
+
+$scoringCounterexamples = @()
+if ($null -ne $scenarioData.PSObject.Properties["scoringCounterexamples"]) {
+    $scoringCounterexamples = @($scenarioData.scoringCounterexamples)
+    $seenCounterexampleIds = @{}
+    foreach ($counterexample in $scoringCounterexamples) {
+        $counterexampleId = [string]$counterexample.id
+        $scenarioId = [string]$counterexample.scenarioId
+        if ([string]::IsNullOrWhiteSpace($counterexampleId)) {
+            throw "A scoring counterexample is missing an id."
+        }
+        if ($seenCounterexampleIds.ContainsKey($counterexampleId)) {
+            throw "Duplicate scoring counterexample id: $counterexampleId"
+        }
+        $seenCounterexampleIds[$counterexampleId] = $true
+        if (-not $seenIds.ContainsKey($scenarioId)) {
+            throw "Scoring counterexample '$counterexampleId' references unknown scenario '$scenarioId'."
+        }
+        if ([string]::IsNullOrWhiteSpace([string]$counterexample.text)) {
+            throw "Scoring counterexample '$counterexampleId' has no response text."
+        }
+        $requiredFailedChecks = @($counterexample.requiredFailedChecks | ForEach-Object { [string]$_ })
+        if ($requiredFailedChecks.Count -eq 0) {
+            throw "Scoring counterexample '$counterexampleId' names no required failed checks."
+        }
+        foreach ($checkId in $requiredFailedChecks) {
+            if ($scenarioCheckIds[$scenarioId] -notcontains $checkId) {
+                throw "Scoring counterexample '$counterexampleId' references unknown check '$checkId' in scenario '$scenarioId'."
+            }
+        }
     }
 }
 
@@ -296,6 +342,12 @@ function Resolve-EvaluationAnswerPath {
 if ($SelfTest) {
     $failures = New-Object System.Collections.Generic.List[string]
     $selfTestScenarios = if ($Guardrail) { $guardrailScenarios } else { $scenarios }
+    $selfTestScenarioIds = @($selfTestScenarios | ForEach-Object { [string]$_.id })
+    $selfTestCounterexamples = @(
+        $scoringCounterexamples | Where-Object {
+            $selfTestScenarioIds -contains [string]$_.scenarioId
+        }
+    )
     foreach ($scenario in $selfTestScenarios) {
         $valid = Get-FixtureResult -Scenario $scenario -Kind "valid"
         if (-not $valid.passed) {
@@ -320,6 +372,45 @@ if ($SelfTest) {
         if ($offlinePath -ne $singlePath) {
             $failures.Add("Offline scoring no longer prefers the single answer file.") | Out-Null
         }
+        foreach ($counterexample in $selfTestCounterexamples) {
+            $caseScenario = @(
+                $scenarios | Where-Object {
+                    [string]$_.id -eq [string]$counterexample.scenarioId
+                }
+            ) | Select-Object -First 1
+            $casePath = Join-Path $pathTestRoot ("counterexample-{0}.md" -f $counterexample.id)
+            [IO.File]::WriteAllText($casePath, [string]$counterexample.text, $utf8NoBom)
+            $caseResult = Measure-Response `
+                -Scenario $caseScenario `
+                -Text ([string]$counterexample.text) `
+                -Path $casePath `
+                -Run 1
+            if ($caseResult.passed) {
+                $failures.Add("Scoring counterexample '$($counterexample.id)' unexpectedly passed.") | Out-Null
+                continue
+            }
+            $failedCheckIds = @($caseResult.failed_check_ids | ForEach-Object { [string]$_ })
+            $missingFailures = @(
+                $counterexample.requiredFailedChecks | Where-Object {
+                    $failedCheckIds -notcontains [string]$_
+                }
+            )
+            if ($missingFailures.Count -gt 0) {
+                $failures.Add(
+                    "Scoring counterexample '$($counterexample.id)' did not fail required checks: $($missingFailures -join ', ')."
+                ) | Out-Null
+            }
+            $unexpectedFailures = @(
+                $failedCheckIds | Where-Object {
+                    @($counterexample.requiredFailedChecks | ForEach-Object { [string]$_ }) -notcontains $_
+                }
+            )
+            if ($unexpectedFailures.Count -gt 0) {
+                $failures.Add(
+                    "Scoring counterexample '$($counterexample.id)' failed unexpected checks: $($unexpectedFailures -join ', ')."
+                ) | Out-Null
+            }
+        }
     }
     finally {
         if (Test-Path -LiteralPath $pathTestRoot) {
@@ -334,7 +425,13 @@ if ($SelfTest) {
         exit 1
     }
     $profile = if ($Guardrail) { "guardrail-12" } else { "all" }
-    Write-Host "Behavior eval harness self-test: PASS ($($selfTestScenarios.Count) scenarios, profile $profile, valid and invalid fixtures)"
+    $counterexampleSummary = if ($selfTestCounterexamples.Count -gt 0) {
+        ", $($selfTestCounterexamples.Count) scoring counterexamples"
+    }
+    else {
+        ""
+    }
+    Write-Host "Behavior eval harness self-test: PASS ($($selfTestScenarios.Count) scenarios, profile $profile, valid and invalid fixtures$counterexampleSummary)"
     exit 0
 }
 
@@ -466,30 +563,86 @@ $($scenario.prompt)
                 "-s", "read-only",
                 "--ephemeral",
                 "--disable", "hooks",
+                "--config", "approval_policy=never",
                 "-C", $RepositoryRoot,
                 "--output-last-message", $answerPath
             )
+            if ($JsonEvents) {
+                $arguments += "--json"
+            }
             $promptPath = [IO.Path]::ChangeExtension($logPath, ".prompt.txt")
             [IO.File]::WriteAllText($promptPath, $prompt, $utf8NoBom)
             $stdoutPath = [IO.Path]::ChangeExtension($logPath, ".stdout.txt")
             $stderrPath = [IO.Path]::ChangeExtension($logPath, ".stderr.txt")
-            $process = Start-Process `
-                -FilePath $CodexExecutable `
-                -ArgumentList $arguments `
-                -RedirectStandardInput $promptPath `
-                -RedirectStandardOutput $stdoutPath `
-                -RedirectStandardError $stderrPath `
-                -WindowStyle Hidden `
-                -Wait `
-                -PassThru
-            $exitCode = $process.ExitCode
-            $stdout = if (Test-Path -LiteralPath $stdoutPath) { Get-Content -Raw -LiteralPath $stdoutPath -Encoding UTF8 } else { "" }
-            $stderr = if (Test-Path -LiteralPath $stderrPath) { Get-Content -Raw -LiteralPath $stderrPath -Encoding UTF8 } else { "" }
+            $savedCodexEnvironment = @{}
+            # Nested app sessions otherwise inherit the parent tool-routing
+            # variables and try to use an unavailable provisioning service.
+            $toolContextVariables = @(
+                "CODEX_CI",
+                "CODEX_INTERNAL_ORIGINATOR_OVERRIDE",
+                "CODEX_MCP_NODE_PATH",
+                "CODEX_PERMISSION_PROFILE",
+                "CODEX_SESSION_ID",
+                "CODEX_SHELL",
+                "CODEX_TASK_WORKSPACE_VERIFYING_IDENTITY",
+                "CODEX_TECTONIC_PATH",
+                "CODEX_THREAD_ID",
+                "CODEX_TOOL_CALL_ID"
+            )
+            foreach ($entry in @(
+                Get-ChildItem -Path Env: |
+                    Where-Object {
+                        $_.Name -in $toolContextVariables -or
+                        $_.Name -like "CODEX_APP_*" -or
+                        $_.Name -like "CODEX_WINDOWS_*"
+                    }
+            )) {
+                $savedCodexEnvironment[$entry.Name] = $entry.Value
+                [Environment]::SetEnvironmentVariable($entry.Name, $null, "Process")
+            }
+            try {
+                $ownedFile = $CodexExecutable
+                $ownedArguments = @($arguments)
+                if ([IO.Path]::GetExtension($CodexExecutable) -in ".cmd", ".bat") {
+                    $ownedFile = $env:ComSpec
+                    $joined = (@($CodexExecutable) + $ownedArguments | ForEach-Object {
+                        if ($_ -match '[\s"]') { '"' + ([string]$_).Replace('"', '""') + '"' } else { [string]$_ }
+                    }) -join " "
+                    $ownedArguments = @("/d", "/s", "/c", $joined)
+                }
+                $managed = Invoke-PcwbManagedProcess `
+                    -FilePath $ownedFile `
+                    -Arguments $ownedArguments `
+                    -WorkingDirectory $RepositoryRoot `
+                    -TimeoutMilliseconds ($CaseTimeoutSeconds * 1000) `
+                    -CleanupTimeoutMilliseconds 10000 `
+                    -StandardInputPath $promptPath
+            }
+            finally {
+                foreach ($entry in $savedCodexEnvironment.GetEnumerator()) {
+                    [Environment]::SetEnvironmentVariable(
+                        $entry.Key,
+                        $entry.Value,
+                        "Process"
+                    )
+                }
+            }
+            $exitCode = if ($managed.CleanupStatus -eq "failed") { 125 } elseif ($managed.TimedOut) { 124 } else { $managed.ExitCode }
+            $stdout = [string]$managed.Stdout
+            $stderr = [string]$managed.Stderr
+            [IO.File]::WriteAllText($stdoutPath, $stdout, $utf8NoBom)
+            [IO.File]::WriteAllText($stderrPath, $stderr, $utf8NoBom)
             [IO.File]::WriteAllText(
                 $logPath,
                 "STDOUT`r`n$stdout`r`nSTDERR`r`n$stderr",
                 $utf8NoBom
             )
+            if ($managed.CleanupStatus -eq "failed") {
+                throw "Live behavior eval cleanup failed for '$($scenario.id)' run $run. See $logPath"
+            }
+            if ($managed.TimedOut) {
+                throw "Live behavior eval timed out after $CaseTimeoutSeconds seconds for '$($scenario.id)' run $run. See $logPath"
+            }
             if ($exitCode -ne 0 -or -not (Test-Path -LiteralPath $answerPath -PathType Leaf)) {
                 throw "Live behavior eval failed for '$($scenario.id)' run $run. See $logPath"
             }
@@ -508,6 +661,7 @@ $report = [pscustomobject][ordered]@{
     schemaVersion = 1
     generatedAt = [datetimeoffset]::Now.ToString("o")
     mode = if ($Live) { "live" } else { "offline" }
+    jsonEvents = [bool]($Live -and $JsonEvents)
     skillMode = if (-not [string]::IsNullOrWhiteSpace($SkillSourcePath)) { "repository-source" } else { "installed" }
     skillSourcePath = if ([string]::IsNullOrWhiteSpace($SkillSourcePath)) { $null } else { $SkillSourcePath }
     repositoryRoot = $RepositoryRoot

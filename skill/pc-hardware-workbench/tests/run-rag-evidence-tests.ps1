@@ -24,38 +24,39 @@ function Quote-Argument {
 
 function Invoke-Rag {
     param([string[]]$Arguments)
-
-    $startInfo = New-Object System.Diagnostics.ProcessStartInfo
-    $startInfo.FileName = $powershell
-    $startInfo.Arguments = (
+    . (Join-Path $PSScriptRoot "..\scripts\pcwb-process-lifecycle.ps1")
+    $fullArguments = @(
         @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $resolvedScript) + $Arguments |
-            ForEach-Object { Quote-Argument $_ }
-    ) -join " "
-    $startInfo.UseShellExecute = $false
-    $startInfo.CreateNoWindow = $true
-    $startInfo.RedirectStandardOutput = $true
-    $startInfo.RedirectStandardError = $true
-    $process = [System.Diagnostics.Process]::Start($startInfo)
-    $stdoutTask = $process.StandardOutput.ReadToEndAsync()
-    $stderrTask = $process.StandardError.ReadToEndAsync()
-    if (-not $process.WaitForExit(30000)) {
-        try {
-            $process.Kill()
-        }
-        catch {
-        }
+            ForEach-Object { [string]$_ }
+    )
+    $result = Invoke-PcwbManagedProcess -FilePath $powershell -Arguments $fullArguments -TimeoutMilliseconds 30000 -CleanupTimeoutMilliseconds 8000
+    if ($result.CleanupStatus -eq "failed") {
+        throw "RAG evidence cleanup failed: $($result.CleanupError)"
+    }
+    if ($result.TimedOut) {
         throw "RAG evidence process timed out."
     }
     return [pscustomobject]@{
-        ExitCode = $process.ExitCode
-        Stdout = $stdoutTask.Result
-        Stderr = $stderrTask.Result
+        ExitCode = $result.ExitCode
+        Stdout = $result.Stdout
+        Stderr = $result.Stderr
     }
 }
 
 try {
     New-Item -ItemType Directory -Path $tempRoot -Force | Out-Null
     $cachePath = Join-Path $tempRoot "rag-cache.json"
+    $referenceNow = [datetimeoffset]::Now
+    $firstFetchedAt = $referenceNow.AddHours(-2)
+    $firstFetchedAtIso = $firstFetchedAt.ToString("o")
+    $firstPublishedAtIso = $firstFetchedAt.AddDays(-4).ToString("o")
+    $firstExpiresAtIso = $firstFetchedAt.AddDays(30).ToString("o")
+    $recentFetchedAtIso = $firstFetchedAt.AddMinutes(4).ToString("o")
+    $secondFetchedAtIso = $firstFetchedAt.AddMinutes(2).ToString("o")
+    $communityFetchedAtIso = $firstFetchedAt.AddMinutes(3).ToString("o")
+    $expiredFetchedAtIso = $referenceNow.AddDays(-2).ToString("o")
+    $futureFetchedAtIso = $referenceNow.AddHours(1).ToString("o")
+    $futurePublishedAtIso = $referenceNow.AddHours(1).ToString("o")
 
     $first = Invoke-Rag -Arguments @(
         "-Action", "Add",
@@ -63,8 +64,8 @@ try {
         "-Url", "https://www.nvidia.com/en-us/geforce/news/",
         "-Title", "Official GeForce notes",
         "-SourceTier", "A",
-        "-FetchedAt", "2026-11-03T12:00:00+08:00",
-        "-PublishedAt", "2026-10-30T09:00:00+08:00",
+        "-FetchedAt", $firstFetchedAtIso,
+        "-PublishedAt", $firstPublishedAtIso,
         "-FreshnessDays", "30",
         "-AppliesTo", "RTX 50 series",
         "-Claim", "Official material applies to the named architecture.",
@@ -83,7 +84,7 @@ try {
     Assert-True ($firstCard.SourceTier -eq "A") "Official source tier changed."
     Assert-True ($firstCard.Use -eq "primary") "Official source use is not primary."
     Assert-True ($firstCard.Host -eq "www.nvidia.com") "Official source host was not recorded."
-    Assert-True ($firstCard.ExpiresAt -eq "2026-12-03T12:00:00.0000000+08:00") "Evidence expiry is wrong."
+    Assert-True ($firstCard.ExpiresAt -eq $firstExpiresAtIso) "Evidence expiry is wrong."
     Assert-True ($firstCard.EvidenceQuoteSha256 -match '^[0-9A-F]{64}$') "Evidence quote hash is missing."
     Assert-True ($firstCard.EvidenceRecordSha256 -match '^[0-9A-F]{64}$') "Evidence record hash is missing."
     Assert-True ($firstCard.SourceContentSha256 -eq ("A" * 64)) "Source content hash was not preserved."
@@ -98,7 +99,7 @@ try {
         "-AppliesTo", "RTX 50 series",
         "-Claim", "Community claim.",
         "-EvidenceQuote", "Community excerpt.",
-        "-FetchedAt", "2026-11-03T12:01:00+08:00"
+        "-FetchedAt", $recentFetchedAtIso
     )
     Assert-True ($unregisteredBlocked.ExitCode -eq 2) "Unregistered domain was accepted without an explicit community flag."
     Assert-True ((Get-FileHash -LiteralPath $cachePath -Algorithm SHA256).Hash -eq $firstHash) "Rejected community add changed the cache."
@@ -114,7 +115,7 @@ try {
         "-AppliesTo", "RTX 50 series",
         "-Claim", "Community claim.",
         "-EvidenceQuote", "Community excerpt.",
-        "-FetchedAt", "2026-11-03T12:01:00+08:00"
+        "-FetchedAt", $recentFetchedAtIso
     )
     Assert-True ($communityTierBlocked.ExitCode -eq 2) "Unregistered community source could claim tier A."
 
@@ -123,7 +124,7 @@ try {
         "-CachePath", $cachePath,
         "-Url", "https://www.amd.com/en/support",
         "-Title", "Official AMD support",
-        "-FetchedAt", "2026-11-03T12:02:00+08:00",
+        "-FetchedAt", $secondFetchedAtIso,
         "-FreshnessDays", "30",
         "-AppliesTo", "Radeon RX 9000",
         "-Claim", "The support page is the primary vendor support entry.",
@@ -142,7 +143,7 @@ try {
         "-CachePath", $cachePath,
         "-Url", "https://www.intel.com/content/www/us/en/support.html",
         "-Title", "Old Intel support snapshot",
-        "-FetchedAt", "2025-01-01T00:00:00+08:00",
+        "-FetchedAt", $expiredFetchedAtIso,
         "-FreshnessDays", "1",
         "-AppliesTo", "Intel platform",
         "-Claim", "An old claim retained as historical evidence.",
@@ -195,7 +196,7 @@ try {
         "-Publisher", "Community Author",
         "-SourceTier", "C",
         "-AllowCommunitySource",
-        "-FetchedAt", "2026-11-03T12:03:00+08:00",
+        "-FetchedAt", $communityFetchedAtIso,
         "-FreshnessDays", "7",
         "-AppliesTo", "Unknown GPU firmware",
         "-Claim", "This is a lead requiring official confirmation.",
@@ -215,7 +216,7 @@ try {
         "-Title", "Unattributed community lead",
         "-SourceTier", "C",
         "-AllowCommunitySource",
-        "-FetchedAt", "2026-11-03T12:03:00+08:00",
+        "-FetchedAt", $communityFetchedAtIso,
         "-AppliesTo", "Unknown GPU firmware",
         "-Claim", "Unattributed lead.",
         "-EvidenceQuote", "Community excerpt."
@@ -231,7 +232,7 @@ try {
         "-AppliesTo", "GPU",
         "-Claim", "Claim.",
         "-EvidenceQuote", "Quote.",
-        "-FetchedAt", "2026-11-03T12:04:00+08:00"
+        "-FetchedAt", $recentFetchedAtIso
     )
     Assert-True ($httpResult.ExitCode -eq 2) "HTTP source URL was accepted."
     Assert-True ($httpResult.Stderr -match "HTTPS") "HTTP URL rejection is unclear."
@@ -244,7 +245,7 @@ try {
         "-AppliesTo", "GPU",
         "-Claim", "Claim.",
         "-EvidenceQuote", "Quote.",
-        "-FetchedAt", "2026-11-03T12:04:00+08:00"
+        "-FetchedAt", $recentFetchedAtIso
     )
     Assert-True ($credentialResult.ExitCode -eq 2) "URL credentials were accepted."
     Assert-True ($credentialResult.Stderr -match "credentials") "Credential URL rejection is unclear."
@@ -257,7 +258,7 @@ try {
         "-AppliesTo", "GPU",
         "-Claim", "Claim.",
         "-EvidenceQuote", "Quote.",
-        "-FetchedAt", "2026-11-03T12:04:00+08:00"
+        "-FetchedAt", $recentFetchedAtIso
     )
     Assert-True ($queryResult.ExitCode -eq 2) "Sensitive URL query parameter was accepted."
 
@@ -269,7 +270,7 @@ try {
         "-AppliesTo", "GPU",
         "-Claim", "Claim.",
         "-EvidenceQuote", "Quote.",
-        "-FetchedAt", "2026-11-03T12:04:00+08:00"
+        "-FetchedAt", $recentFetchedAtIso
     )
     Assert-True ($encodedQueryResult.ExitCode -eq 2) "Percent-encoded sensitive query key was accepted."
     Assert-True ($encodedQueryResult.Stderr -match "sensitive query") "Encoded query-key rejection is unclear."
@@ -282,7 +283,7 @@ try {
         "-AppliesTo", "GPU",
         "-Claim", "Claim.",
         "-EvidenceQuote", "Quote.",
-        "-FetchedAt", "2026-11-03T12:04:00+08:00"
+        "-FetchedAt", $recentFetchedAtIso
     )
     Assert-True ($passwordQueryResult.ExitCode -eq 2) "Password query parameter was accepted."
 
@@ -293,7 +294,7 @@ try {
         "-Title", "Missing quote",
         "-AppliesTo", "GPU",
         "-Claim", "Claim.",
-        "-FetchedAt", "2026-11-03T12:04:00+08:00"
+        "-FetchedAt", $recentFetchedAtIso
     )
     Assert-True ($missingQuote.ExitCode -eq 2) "Evidence card without a quote was accepted."
 
@@ -306,7 +307,7 @@ try {
         "-Claim", "Claim.",
         "-EvidenceQuote", "Quote.",
         "-ConflictsWith", "R-999",
-        "-FetchedAt", "2026-11-03T12:04:00+08:00"
+        "-FetchedAt", $recentFetchedAtIso
     )
     Assert-True ($missingConflict.ExitCode -eq 2) "Evidence card accepted a missing conflict ID."
     Assert-True ($missingConflict.Stderr -match "missing evidence card") "Missing conflict error is unclear."
@@ -319,8 +320,8 @@ try {
         "-AppliesTo", "GPU",
         "-Claim", "Claim.",
         "-EvidenceQuote", "Quote.",
-        "-FetchedAt", "2026-11-03T12:04:00+08:00",
-        "-PublishedAt", "2026-11-04T12:04:00+08:00"
+        "-FetchedAt", $recentFetchedAtIso,
+        "-PublishedAt", $futurePublishedAtIso
     )
     Assert-True ($futurePublished.ExitCode -eq 2) "Evidence card accepted PublishedAt after FetchedAt."
 
@@ -333,7 +334,7 @@ try {
         "-Claim", "Claim.",
         "-EvidenceQuote", "Quote.",
         "-SourceContentSha256", "not-a-hash",
-        "-FetchedAt", "2026-11-03T12:04:00+08:00"
+        "-FetchedAt", $recentFetchedAtIso
     )
     Assert-True ($invalidHash.ExitCode -eq 2) "Invalid SourceContentSha256 was accepted."
 
@@ -342,7 +343,7 @@ try {
         "-CachePath", $cachePath,
         "-Url", "https://www.nvidia.com/en-us/geforce/news/",
         "-Title", "Future fetched evidence",
-        "-FetchedAt", "2027-11-03T12:00:00+08:00",
+        "-FetchedAt", $futureFetchedAtIso,
         "-FreshnessDays", "30",
         "-AppliesTo", "RTX 50 series",
         "-Claim", "Future-dated evidence claim.",
@@ -439,7 +440,7 @@ try {
         "-CachePath", $deletedHighestPath,
         "-Url", "https://www.nvidia.com/en-us/geforce/news/",
         "-Title", "New evidence after highest card deletion",
-        "-FetchedAt", "2026-11-03T12:20:00+08:00",
+        "-FetchedAt", $firstFetchedAt.AddMinutes(20).ToString("o"),
         "-FreshnessDays", "30",
         "-AppliesTo", "GPU",
         "-Claim", "A newly appended card must not reuse a historical ID.",

@@ -390,6 +390,10 @@ function Invoke-PcwbChildProcess {
         [string]$WorkingDirectory
     )
 
+    if ($null -eq (Get-Command Invoke-PcwbManagedProcess -ErrorAction SilentlyContinue)) {
+        . (Join-Path $PSScriptRoot "pcwb-process-lifecycle.ps1")
+    }
+
     $argumentPayload = [ordered]@{
         Arguments = @($ChildArguments)
     } | ConvertTo-Json -Compress -Depth 4
@@ -410,36 +414,30 @@ function Invoke-PcwbChildProcess {
         $argumentBase64
     )
 
-    $startInfo = New-Object System.Diagnostics.ProcessStartInfo
-    $startInfo.FileName = $PowerShellPath
-    $startInfo.Arguments = ($arguments | ForEach-Object {
-        ConvertTo-PcwbNativeArgument -Value $_
-    }) -join " "
-    $startInfo.WorkingDirectory = $WorkingDirectory
-    $startInfo.UseShellExecute = $false
-    $startInfo.CreateNoWindow = $true
-    $startInfo.RedirectStandardOutput = $true
-    $startInfo.RedirectStandardError = $true
-    $startInfo.StandardOutputEncoding = New-Object System.Text.UTF8Encoding($false)
-    $startInfo.StandardErrorEncoding = New-Object System.Text.UTF8Encoding($false)
-
-    $process = New-Object System.Diagnostics.Process
-    $process.StartInfo = $startInfo
-    try {
-        if (-not $process.Start()) {
-            throw "The child PowerShell process could not be started."
-        }
-        $stdoutTask = $process.StandardOutput.ReadToEndAsync()
-        $stderrTask = $process.StandardError.ReadToEndAsync()
-        $process.WaitForExit()
+    $ownedResult = Invoke-PcwbManagedProcess `
+        -FilePath $PowerShellPath `
+        -Arguments $arguments `
+        -WorkingDirectory $WorkingDirectory `
+        -TimeoutMilliseconds 600000 `
+        -CleanupTimeoutMilliseconds 10000
+    if ($ownedResult.CleanupStatus -eq "failed") {
         return [pscustomobject]@{
-            ExitCode = $process.ExitCode
-            Stdout = $stdoutTask.Result
-            Stderr = $stderrTask.Result
+            ExitCode = 125
+            Stdout = [string]$ownedResult.Stdout
+            Stderr = "Owned child cleanup failed: $($ownedResult.CleanupError)"
         }
     }
-    finally {
-        $process.Dispose()
+    if ($ownedResult.TimedOut) {
+        return [pscustomobject]@{
+            ExitCode = 124
+            Stdout = [string]$ownedResult.Stdout
+            Stderr = "Owned child process timed out after 600000 ms."
+        }
+    }
+    return [pscustomobject]@{
+        ExitCode = [int]$ownedResult.ExitCode
+        Stdout = [string]$ownedResult.Stdout
+        Stderr = [string]$ownedResult.Stderr
     }
 }
 

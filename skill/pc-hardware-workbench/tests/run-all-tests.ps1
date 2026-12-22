@@ -76,6 +76,31 @@ $testCases = @(
         )
     },
     @{
+        Name = "V/F comparison"
+        Script = Join-Path $resolvedRoot "tests/run-vf-comparison-tests.ps1"
+        Arguments = @("-RendererPath", (Join-Path $resolvedRoot "scripts/render-vf-comparison.ps1"))
+    },
+    @{
+        Name = "Run comparison"
+        Script = Join-Path $resolvedRoot "tests/run-comparison-tests.ps1"
+        Arguments = @("-RendererPath", (Join-Path $resolvedRoot "scripts/render-run-comparison.ps1"))
+    },
+    @{
+        Name = "Adjacent benefit"
+        Script = Join-Path $resolvedRoot "tests/run-adjacent-benefit-tests.ps1"
+        Arguments = @("-RendererPath", (Join-Path $resolvedRoot "scripts/render-adjacent-benefit.ps1"))
+    },
+    @{
+        Name = "Performance and cost"
+        Script = Join-Path $resolvedRoot "tests/run-performance-cost-tests.ps1"
+        Arguments = @("-RendererPath", (Join-Path $resolvedRoot "scripts/render-performance-cost.ps1"))
+    },
+    @{
+        Name = "Single-goal result"
+        Script = Join-Path $resolvedRoot "tests/run-single-goal-result-tests.ps1"
+        Arguments = @("-RendererPath", (Join-Path $resolvedRoot "scripts/render-single-goal-result.ps1"))
+    },
+    @{
         Name = "Telemetry pack"
         Script = Join-Path $resolvedRoot "tests/run-telemetry-pack-tests.ps1"
         Arguments = @(
@@ -184,6 +209,13 @@ $testCases = @(
         )
     },
     @{
+        Name = "3DMark local result reader"
+        Script = Join-Path $resolvedRoot "tests/run-3dmark-result-tests.ps1"
+        Arguments = @(
+            "-ReaderPath", (Join-Path $resolvedRoot "scripts/read-3dmark-result.ps1")
+        )
+    },
+    @{
         Name = "PresentMon frame-time analysis"
         Script = Join-Path $resolvedRoot "tests/run-presentmon-analysis-tests.ps1"
         Arguments = @(
@@ -198,6 +230,16 @@ foreach ($testCase in $testCases) {
     if ($LASTEXITCODE -ne 0) {
         $failures.Add("$($testCase.Name) failed with exit code $LASTEXITCODE.") | Out-Null
     }
+}
+
+# This contract exercises the actual PowerShell 7 entry points.
+$routingHost = Get-Command pwsh.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($null -eq $routingHost) {
+    Write-Warning "SKIP routing candidate tests (PowerShell 7 unavailable). CI requires PowerShell 7."
+    if ($env:GITHUB_ACTIONS -eq 'true') { $failures.Add("PowerShell 7 required for routing tests.") | Out-Null }
+} else {
+    & $routingHost.Source -NoProfile -NonInteractive -File (Join-Path $resolvedRoot "tests/run-routing-candidate-tests.ps1")
+    if ($LASTEXITCODE -ne 0) { $failures.Add("Routing contract failed with exit code $LASTEXITCODE.") | Out-Null }
 }
 
 if ($failures.Count -gt 0) {

@@ -21,6 +21,11 @@ if (-not (Test-Path -LiteralPath $pathSafetyHelper -PathType Leaf)) {
     throw "Local path safety helper is missing: $pathSafetyHelper"
 }
 . $pathSafetyHelper
+$processLifecycleHelper = Join-Path $PSScriptRoot "pcwb-process-lifecycle.ps1"
+if (-not (Test-Path -LiteralPath $processLifecycleHelper -PathType Leaf)) {
+    throw "Process lifecycle helper is missing: $processLifecycleHelper"
+}
+. $processLifecycleHelper
 
 function Stop-WithReportInputError {
     param([Parameter(Mandatory = $true)][string]$Message)
@@ -238,18 +243,14 @@ try {
     }
 
     $powershell = (Get-Command powershell.exe -ErrorAction Stop).Source
-    $previousErrorPreference = $ErrorActionPreference
-    $ErrorActionPreference = "Continue"
-    try {
-        $validationOutput = & $powershell -NoProfile -ExecutionPolicy Bypass `
-            -File $resolvedCaseScript -Action Validate -CasePath $caseFile 2>&1
-        $validationExitCode = $LASTEXITCODE
-    }
-    finally {
-        $ErrorActionPreference = $previousErrorPreference
-    }
-    if ($validationExitCode -ne 0) {
-        $message = ($validationOutput | ForEach-Object { [string]$_ }) -join " "
+    $validationResult = Invoke-PcwbManagedProcess `
+        -FilePath $powershell `
+        -Arguments @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $resolvedCaseScript, "-Action", "Validate", "-CasePath", $caseFile) `
+        -TimeoutMilliseconds 30000 `
+        -CleanupTimeoutMilliseconds 10000
+    if ($validationResult.CleanupStatus -eq "failed" -or $validationResult.TimedOut -or $validationResult.ExitCode -ne 0) {
+        $message = (@([string]$validationResult.Stdout, [string]$validationResult.Stderr) |
+            Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) -join " "
         Stop-WithReportInputError "Hardware case validation failed: $message"
     }
 
