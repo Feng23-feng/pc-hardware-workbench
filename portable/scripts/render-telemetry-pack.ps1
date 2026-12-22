@@ -209,13 +209,13 @@ try {
         $null
     }
     $overviewCandidates = @(
-        "FPS",
-        "Frame time (ms)",
-        "GPU power (W)",
-        "GPU temperature (C)",
-        $preferredClock,
-        "GPU memory clock (MHz)",
-        "CPU package power (W)",
+        "FPS"
+        "Frame time (ms)"
+        "GPU power (W)"
+        "GPU temperature (C)"
+        if ($null -ne $preferredClock) { $preferredClock }
+        "GPU memory clock (MHz)"
+        "CPU package power (W)"
         "CPU package temperature (C)"
     )
     if ($Preset -eq "CpuTuning") {

@@ -1,7 +1,8 @@
 # Entry language
 
-Use this reference only when the Skill is invoked without a concrete task. Choose
-the language in this order:
+Use only for a bare invocation without a concrete task. A device switch or
+prior-hardware reference is not bare; do not print the introduction. Choose
+language:
 
 1. the language exposed by the host interface;
 2. the language of any user-authored text in the current turn;

@@ -56,18 +56,20 @@ try {
     $skilldockRuntimePaths = Get-Content -Raw -LiteralPath (Join-Path $resolvedRoot "scripts/skilldock/runtime-paths.ps1") -Encoding UTF8
     $triage = Get-Content -Raw -LiteralPath (Join-Path $resolvedRoot "references/triage/triage-checklist.md") -Encoding UTF8
 
-    Assert-ContainsAll $skill @(
+    # Scope the checks to Continuity and tie each condition to its own link.
+    $continuity = (Get-MarkdownSection $skill "Continuity") -replace '\s+', ' '
+    Assert-True ($continuity -match '\(references/integration/workbench-surface\.md\) only (?:for Tasks spanning surfaces or choosing|when a Task spans chat, a panel, or another agent surface, or when choosing) where to continue\.') "Surface guidance must be limited to cross-surface tasks or deciding where to continue."
+    Assert-True ($continuity -match '\(references/integration/skilldock-surface\.md\) only (?:with host SkillDock Runtime when|when the host has SkillDock Runtime and) a chart, evidence table, artifact,? or repeated interaction would materially help\.') "SkillDock requires host Runtime and a material benefit."
+    Assert-True ($continuity -match '\bnever expose raw JSON, credentials,? or component trees\.') "Keep raw JSON, credentials and component trees private."
+    Assert-ContainsAll $continuity @(
         "references/integration/workbench-surface.md",
-        "only when a Task may continue across chat, a workbench panel, or another agent surface",
         "references/integration/skilldock-surface.md",
-        "when the host has SkillDock Runtime",
-        "chart, evidence table, artifact, or repeated structured interaction",
+        "repeated interaction would materially help",
         "explicit panel intent",
         "ChatContextFile",
         "installed helpers",
         "current Thread",
-        "stop on binding/compatibility errors",
-        "never expose raw JSON, credentials, or component"
+        "stop on binding/compatibility errors"
     ) "SKILL.md SkillDock execution boundary"
     Assert-ContainsAll $agentInterface @(
         "launch-panel.ps1"

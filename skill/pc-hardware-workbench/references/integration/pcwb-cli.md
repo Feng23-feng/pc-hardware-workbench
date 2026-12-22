@@ -1,6 +1,9 @@
 # PCWB local evidence CLI
 
-Use `scripts/pcwb.ps1` for routine read-only collection and analysis. It wraps
+PCWB reads hardware but creates a run directory and files. Use
+`scripts/pcwb.ps1` only when those writes are authorized and supported.
+For strictly read-only CSV analysis use the direct stdout commands in
+[telemetry-analysis.md](telemetry-analysis.md). PCWB wraps
 the existing collectors and analyzers so the Agent receives one deterministic
 JSON result instead of parsing console prose or several unrelated child formats.
 The original scripts remain available for advanced use and compatibility.
@@ -22,18 +25,22 @@ not explicitly requested through the underlying read-only command.
 
 Examples:
 
+In Windows MXC check `Get-Command pwsh` and
+`pwsh -NoProfile -Command "Get-ExecutionPolicy"`. If Restricted or blocked,
+stop and report it. Do not change policy. File output needs authorized writes.
+
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "<skill>\scripts\pcwb.ps1" `
+pwsh -NoProfile -File "<skill>\scripts\pcwb.ps1" `
   inventory -PrivacyMode Redacted
 
-powershell -NoProfile -ExecutionPolicy Bypass -File "<skill>\scripts\pcwb.ps1" `
+pwsh -NoProfile -File "<skill>\scripts\pcwb.ps1" `
   inventory -PrivacyMode Redacted -Sections CPU,Memory
 
-powershell -NoProfile -ExecutionPolicy Bypass -File "<skill>\scripts\pcwb.ps1" `
+pwsh -NoProfile -File "<skill>\scripts\pcwb.ps1" `
   analyze telemetry -Path "<telemetry.csv>" `
   -WarmupSeconds 60 -DurationSeconds 300
 
-powershell -NoProfile -ExecutionPolicy Bypass -File "<skill>\scripts\pcwb.ps1" `
+pwsh -NoProfile -File "<skill>\scripts\pcwb.ps1" `
   evidence package -BaselinePath "<baseline.csv>" `
   -CandidatePath "<candidate.csv>" `
   -Workload "<same fixed workload>" `

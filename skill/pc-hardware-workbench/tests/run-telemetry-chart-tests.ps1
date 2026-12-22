@@ -66,7 +66,7 @@ try {
 
     $chartData = & $resolvedAnalyzer -Path $telemetryPath -Format ChartData -MaxChartPoints 100 | ConvertFrom-Json
     Assert-True ($chartData.ChartDataVersion -eq "1.0") "Chart data version is missing."
-    Assert-True ($chartData.AnalyzerVersion -eq "1.2.7") "Analyzer version was not updated for chart data."
+    Assert-True ($chartData.AnalyzerVersion -eq "1.3.0") "Analyzer version was not updated for chart data."
     Assert-True ($chartData.TimeBased -eq $true) "Timestamped input was not exposed as a time-based chart."
     Assert-True ($chartData.XAxisLabel -eq "seconds") "Timestamped chart x-axis label is wrong."
     Assert-True ($chartData.Sampling.Consistency -eq "stable") "Stable chart sampling was not reported as stable."
@@ -409,6 +409,254 @@ try {
     $maliciousSvg = Get-Content -Raw -LiteralPath $maliciousSvgPath
     Assert-True (-not ($maliciousSvg -match "<script>alert\(1\)</script>")) "Source column markup was not escaped in SVG output."
     Assert-True ($maliciousSvg.Contains("&lt;script&gt;alert(1)&lt;/script&gt;")) "Escaped source column text is missing from SVG output."
+
+    function Assert-TrendGap($Node, [double]$AxisLeft, [double]$PlotWidth, [double]$Duration, [double]$StartSec, [double]$EndSec, [string]$CaseName) {
+        $culture = [Globalization.CultureInfo]::InvariantCulture
+        $x = [double]::Parse($Node.GetAttribute('x'), $culture)
+        $w = [double]::Parse($Node.GetAttribute('width'), $culture)
+        $x0 = $AxisLeft + $PlotWidth * $StartSec / $Duration
+        $x1 = $AxisLeft + $PlotWidth * $EndSec / $Duration
+        Assert-True ([math]::Abs($x - $x0) -lt 0.01) "$CaseName gap left"
+        Assert-True ([math]::Abs($x + $w - $x1) -lt 0.01) "$CaseName gap right"
+        Assert-True ($w -gt 0 -and [math]::Abs($w - ($x1 - $x0)) -lt 0.01) "$CaseName gap width"
+    }
+    $unevenInput = Join-Path $tempRoot 'trend-uneven.csv'
+    [IO.File]::WriteAllText($unevenInput, @'
+Date,Time,GPU Power [W]
+2026-11-03,12:00:00,
+2026-11-03,12:00:02,100
+2026-11-03,12:00:03,110
+2026-11-03,12:00:05,
+2026-11-03,12:00:09,130
+2026-11-03,12:00:12,140
+2026-11-03,12:00:16,
+2026-11-03,12:00:20,
+'@, $utf8)
+    # Independent fixture: two gaps, two tied maxima, a scene split at t=4.
+    $trendInput = Join-Path $tempRoot 'trend.csv'
+    [IO.File]::WriteAllText($trendInput, @'
+Date,Time,GPU Power [W]
+2026-11-03,12:00:00,100
+2026-11-03,12:00:01,100
+2026-11-03,12:00:02,
+2026-11-03,12:00:03,
+2026-11-03,12:00:04,200
+2026-11-03,12:00:05,200
+2026-11-03,12:00:06,
+2026-11-03,12:00:07,140
+'@, $utf8)
+    foreach ($layout in 'Desktop','Mobile') {
+        $trendPath = Join-Path $tempRoot "$layout.svg"
+        & $resolvedRenderer -Path $trendInput -OutputPath $trendPath -TrendMetric 'GPU power (W)' -TrendLayout $layout -SceneStartsSeconds '4' -Title '<test&>' | Out-Null
+        [xml]$trendXml = Get-Content -LiteralPath $trendPath -Raw -Encoding UTF8
+        $rootNode = $trendXml.DocumentElement
+        $expectedWidth = if ($layout -eq 'Mobile') { '390' } else { '1200' }
+        Assert-True ($rootNode.GetAttribute('width') -eq $expectedWidth) 'Trend width'
+        Assert-True ($rootNode.GetAttribute('data-source-sha256') -ieq (Get-FileHash -LiteralPath $trendInput -Algorithm SHA256).Hash) 'Trend source binding'
+        Assert-True ($rootNode.SelectSingleNode("*[local-name()='title']").InnerText -eq '<test&>') 'Trend escaped title'
+        Assert-True ($rootNode.SelectNodes("//*[@data-gap='true']").Count -eq 2) 'Trend gap runs'
+        $axisLeft = if ($layout -eq 'Mobile') { 70 } else { 102 }
+        $plotWidth = if ($layout -eq 'Mobile') { 288 } else { 1042 }
+        $bands = $rootNode.SelectNodes("//*[@data-gap='true']")
+        Assert-TrendGap $bands[0] $axisLeft $plotWidth 7 1 4 "$layout pair"
+        Assert-TrendGap $bands[1] $axisLeft $plotWidth 7 5 7 "$layout single"
+        $edges = $rootNode.SelectNodes("//*[@data-gap-edge='true']")
+        Assert-True ($edges.Count -eq 4) "$layout valid gap endpoints including singleton"
+        Assert-True ($rootNode.SelectNodes("//*[@data-transition='true']").Count -eq 0) "$layout no transition across nulls"
+        for ($g=0; $g -lt 2; $g++) {
+            $ci = [Globalization.CultureInfo]::InvariantCulture
+            $bx = [double]::Parse($bands[$g].GetAttribute('x'),$ci)
+            $bw = [double]::Parse($bands[$g].GetAttribute('width'),$ci)
+            $lx = [double]::Parse($edges[2*$g].GetAttribute('cx'),$ci)
+            $rx = [double]::Parse($edges[2*$g+1].GetAttribute('cx'),$ci)
+            Assert-True ([math]::Abs($lx-$bx) -lt 0.0001 -and [math]::Abs($rx-$bx-$bw) -lt 0.0001) "$layout gap touches both markers"
+        }
+        $unevenPath = Join-Path $tempRoot "uneven-$layout.svg"
+        & $resolvedRenderer -Path $unevenInput -OutputPath $unevenPath -SceneStartsSeconds '3,5' -TrendMetric 'GPU power (W)' -TrendLayout $layout | Out-Null
+        [xml]$unevenXml = Get-Content -LiteralPath $unevenPath -Raw -Encoding UTF8
+        $edgeBands = $unevenXml.SelectNodes("//*[@data-gap='true']")
+        $links = $unevenXml.SelectNodes("//*[@data-transition='true']")
+        Assert-True ($links.Count -eq 1) "$layout connect only consecutive valid scene samples"
+        $linkX1 = [double]::Parse($links[0].GetAttribute('x1'),$ci)
+        $linkX2 = [double]::Parse($links[0].GetAttribute('x2'),$ci)
+        Assert-True ([math]::Abs($linkX1 - $axisLeft - $plotWidth*2/20) -lt 0.01 -and [math]::Abs($linkX2 - $axisLeft - $plotWidth*3/20) -lt 0.01) "$layout link has real endpoints"
+        Assert-True ($edgeBands.Count -eq 3) "$layout uneven gap count"
+        Assert-TrendGap $edgeBands[0] $axisLeft $plotWidth 20 0 2 "$layout clipped start"
+        Assert-TrendGap $edgeBands[1] $axisLeft $plotWidth 20 3 9 "$layout uneven single"
+        Assert-TrendGap $edgeBands[2] $axisLeft $plotWidth 20 12 20 "$layout clipped end"
+        Assert-True ($rootNode.SelectNodes("//*[local-name()='polyline']").Count -eq 2) 'Trend separated lines'
+        Assert-True ($rootNode.InnerText.Contains('5 / 8') -and $rootNode.InnerText.Contains('180 W') -and $rootNode.InnerText.Contains('+80.0%')) 'Trend valid denominators'
+        Assert-True ($rootNode.InnerText.Contains('00:02–00:03') -and $rootNode.InnerText.Contains('00:04') -and $rootNode.InnerText.Contains('共 2 点')) 'Trend times and tied peaks'
+    }
+    $oneTrend = Join-Path $tempRoot 'one-trend.svg'
+    & $resolvedRenderer -Path $trendInput -OutputPath $oneTrend -TrendMetric 'GPU power (W)' | Out-Null
+    $oneText = Get-Content -Raw -LiteralPath $oneTrend -Encoding UTF8
+    Assert-True (!$oneText.Contains('场景乙') -and !$oneText.Contains('切换')) 'No inferred scene'
+    $threeTrend = Join-Path $tempRoot 'three-trend.svg'
+    & $resolvedRenderer -Path $trendInput -OutputPath $threeTrend -TrendMetric 'GPU power (W)' -SceneStartsSeconds '2,4' | Out-Null
+    $threeText = Get-Content -Raw -LiteralPath $threeTrend -Encoding UTF8
+    Assert-True ($threeText.Contains('场景丙') -and $threeText.Contains('无有效读数')) 'No fabricated mean for an empty scene'
+    foreach ($badCut in '0','4,3','4,4','8','NaN','1,2,3,3.1,3.2','1,,2') {
+        $badOut = Join-Path $tempRoot 'bad-trend.svg'
+        $failed = $false; $LASTEXITCODE = 0
+        try {
+            & $resolvedRenderer -Path $trendInput -OutputPath $badOut -TrendMetric 'GPU power (W)' -SceneStartsSeconds $badCut | Out-Null
+        } catch { $failed = $true }
+        Assert-True (($failed -or $LASTEXITCODE -eq 2) -and !(Test-Path -LiteralPath $badOut)) "Invalid switch accepted: $badCut"
+    }
+
+    # Four tracks share one time scale but never share validity masks.
+    $multiInput = Join-Path $tempRoot 'multi-gpu.csv'
+    [IO.File]::WriteAllText($multiInput, @'
+Date,Time,GPU Core Clock [MHz],GPU Core Voltage [V],GPU Power [W],GPU Temperature [C]
+2026-11-03,12:00:00,2010,0.9,120,
+2026-11-03,12:00:01,2040,0.9,130,50
+2026-11-03,12:00:02,2070,0.9,,50
+2026-11-03,12:00:04,2100,0.9,,50
+2026-11-03,12:00:06,2115,0.9,150,50
+2026-11-03,12:00:08,2100,0.9,150,50
+2026-11-03,12:00:10,2115,0.9,120,
+'@, $utf8)
+    $multiHash = (Get-FileHash -LiteralPath $multiInput -Algorithm SHA256).Hash
+    foreach ($layout in 'Desktop','Mobile') {
+        $multiOut = Join-Path $tempRoot "multi-$layout.svg"
+        & $resolvedRenderer -Path $multiInput -OutputPath $multiOut -GpuMultiTrack -TrendLayout $layout -SceneStartsSeconds '4' -Title '<GPU & test>' | Out-Null
+        [xml]$multiXml = Get-Content -Raw -LiteralPath $multiOut -Encoding UTF8
+        $root = $multiXml.DocumentElement
+        Assert-True ($root.GetAttribute('data-source-sha256') -ieq $multiHash) 'GPU tracks source hash'
+        Assert-True ($root.SelectSingleNode("*[local-name()='title']").InnerText -eq '<GPU & test>') 'GPU tracks title'
+        $groups = $root.SelectNodes("//*[@data-track]")
+        Assert-True ($groups.Count -eq 4) 'GPU track count'
+        $leftPx = if ($layout -eq 'Mobile') { 56 } else { 302 }
+        $plotPx = if ($layout -eq 'Mobile') { 314 } else { 914 }
+        $ci = [Globalization.CultureInfo]::InvariantCulture
+        foreach ($g in $groups) {
+            $idx = [array]::IndexOf([string[]]@('Clock','Voltage','Power','Temperature'),$g.GetAttribute('data-track'))
+            Assert-True ($idx -ge 0) 'GPU track key'
+            $guides = $g.SelectNodes("*[@data-peak-guide]")
+            $cuts = $g.SelectNodes("*[@data-switch]")
+            Assert-True ($guides.Count -eq 1 -and $cuts.Count -eq 1) 'GPU track guides'
+            $peakPx = [double]::Parse($guides[0].GetAttribute('x1'),$ci)
+            $cutPx = [double]::Parse($cuts[0].GetAttribute('x1'),$ci)
+            Assert-True ([math]::Abs($peakPx-$leftPx-$plotPx*0.6) -lt 0.001) 'First tied peak time'
+            Assert-True ([math]::Abs($cutPx-$leftPx-$plotPx*0.4) -lt 0.001) 'Switch inside power gap'
+            $expected = @('7','7','5','5')[$idx]
+            Assert-True ($g.GetAttribute('data-samples') -eq $expected) 'GPU track validity mask'
+            $gaps = $g.SelectNodes("*[@data-gap]")
+            Assert-True ($gaps.Count -eq @(0,0,1,2)[$idx]) 'GPU track gap count'
+            if ($idx -eq 2) {
+                Assert-TrendGap $gaps[0] $leftPx $plotPx 10 1 6 'Power'
+                Assert-True ($g.SelectNodes("*[local-name()='polyline']").Count -eq 2) 'No power bridge'
+                Assert-True ($g.SelectNodes("*[@data-mark='peak']").Count -eq 1) 'Power peak on gap boundary'
+            } elseif ($idx -eq 3) {
+                Assert-TrendGap $gaps[0] $leftPx $plotPx 10 0 1 'Temperature start'
+                Assert-TrendGap $gaps[1] $leftPx $plotPx 10 8 10 'Temperature end'
+            } else {
+                $continuous = $g.SelectSingleNode("*[local-name()='polyline']")
+                Assert-True ($continuous.GetAttribute('points').Split(' ').Count -eq 7) 'Valid track continuous across switch'
+            }
+        }
+        Assert-True ($root.SelectNodes("//*[@data-mark='peak']").Count -eq 1) 'No secondary peak dots'
+        Assert-True ($root.InnerText.Contains('00:02–00:04') -and $root.InnerText.Contains('并列峰值 2')) 'Missing times and peak ties'
+    }
+    $mergedOut = Join-Path $tempRoot 'multi-merged.svg'
+    & $resolvedRenderer -Path $multiInput -OutputPath $mergedOut -GpuMultiTrack -SceneStartsSeconds '6' -PeakTrack Clock | Out-Null
+    [xml]$mergedXml = Get-Content -Raw -LiteralPath $mergedOut -Encoding UTF8
+    Assert-True ($mergedXml.SelectNodes("//*[@data-peak-guide]").Count -eq 0 -and $mergedXml.SelectNodes("//*[@data-switch]").Count -eq 4) 'Same-time guides merged'
+    Assert-True ($mergedXml.SelectNodes("//*[@data-track='Clock']/*[@data-mark='peak']").Count -eq 1) 'Clock focus'
+    $plainOut = Join-Path $tempRoot 'multi-plain.svg'
+    & $resolvedRenderer -Path $multiInput -OutputPath $plainOut -GpuMultiTrack -PeakTrack None | Out-Null
+    [xml]$plainXml = Get-Content -Raw -LiteralPath $plainOut -Encoding UTF8
+    Assert-True ($plainXml.SelectNodes("//*[@data-peak-guide or @data-switch or @data-mark='peak']").Count -eq 0) 'No inferred scene or peak'
+    foreach ($opts in @(
+        @{ PeakTrack='Power' },
+        @{ GpuMultiTrack=$true; TrendMetric='GPU power (W)' },
+        @{ GpuMultiTrack=$true; MaxSeries=4 },
+        @{ GpuMultiTrack=$true; ClockVoltageTimeline=$true },
+        @{ GpuMultiTrack=$true; SceneStartsSeconds='4,4' },
+        @{ GpuMultiTrack=$true; SceneStartsSeconds='2.1,3.0' },
+        @{ GpuMultiTrack=$true; InputFormat='ChartData' }
+    )) {
+        $badOut = Join-Path $tempRoot 'bad-multi.svg'
+        $failed = $false; $LASTEXITCODE = 0
+        try { & $resolvedRenderer -Path $multiInput -OutputPath $badOut @opts | Out-Null } catch { $failed = $true }
+        Assert-True (($failed -or $LASTEXITCODE -eq 2) -and !(Test-Path -LiteralPath $badOut)) 'GPU tracks invalid selector or scene'
+    }
+    $missingOut = Join-Path $tempRoot 'missing-track.svg'
+    $failed = $false; $LASTEXITCODE = 0
+    try { & $resolvedRenderer -Path $trendInput -OutputPath $missingOut -GpuMultiTrack | Out-Null } catch { $failed = $true }
+    Assert-True (($failed -or $LASTEXITCODE -eq 2) -and !(Test-Path -LiteralPath $missingOut)) 'Missing GPU tracks must fail closed'
+
+    # More switches than the old palette, including singleton and null-only scenes.
+    $manyInput = Join-Path $tempRoot 'many-tracks.csv'
+    $manyRows = @('Date,Time,GPU Core Clock [MHz],GPU Core Voltage [V],GPU Power [W],GPU Temperature [C]')
+    for ($q=0; $q -le 120; $q++) {
+        $sec = ([datetime]'2026-11-03T12:00:00').AddSeconds($q).ToString('HH:mm:ss',[cultureinfo]::InvariantCulture)
+        $watts = if ($q -eq 6) { '' } elseif ($q -eq 83) { '377' } else { '200' }
+        $manyRows += "2026-11-03,$sec,2200,0.93,$watts,60"
+    }
+    [IO.File]::WriteAllLines($manyInput,[string[]]$manyRows,$utf8)
+    foreach ($layout in 'Desktop','Mobile') {
+        foreach ($mode in 'one','gpu') {
+            $selector = if ($mode -eq 'one') { @{TrendMetric='GPU power (W)'} } else { @{GpuMultiTrack=$true} }
+            foreach ($list in @('1,2,3,4,5,6,7,83',((1..120) -join ','))) {
+                $cutList = $list.Split(',')
+                $n = $cutList.Count + 1
+                $out = Join-Path $tempRoot "many-$layout-$mode-$n.svg"
+                & $resolvedRenderer -Path $manyInput -OutputPath $out -TrendLayout $layout -SceneStartsSeconds $list @selector | Out-Null
+                [xml]$manyXml = Get-Content -LiteralPath $out -Raw -Encoding UTF8
+                $bands = $manyXml.SelectNodes("//*[@data-scene]")
+                Assert-True ($bands.Count -eq $n) 'Lost scene in compact mode'
+                $rowSum = 0
+                for ($q=0; $q -lt $bands.Count; $q++) {
+                    $begin = if ($q) { $cutList[$q-1] } else { '0' }
+                    $finish = if ($q -lt $cutList.Count) { $cutList[$q] } else { '120' }
+                    $node = $bands[$q]
+                    Assert-True ($node.GetAttribute('data-start') -eq $begin -and $node.GetAttribute('data-end') -eq $finish -and [int]$node.GetAttribute('data-scene') -eq ($q+1)) 'Incorrect scene identity or boundary'
+                    $rowSum += [int]$node.GetAttribute('data-rows')
+                }
+                Assert-True ($rowSum -eq 121 -and $bands[0].GetAttribute('fill') -eq $bands[4].GetAttribute('fill')) 'Scene coverage or palette cycle'
+                if ($mode -eq 'one') {
+                    Assert-True ($bands[6].GetAttribute('data-valid') -eq '0' -and $bands[6].GetAttribute('data-mean') -eq '') 'Fabricated mean for null-only scene'
+                } else {
+                    Assert-True ($manyXml.SelectNodes("//*[@data-peak-guide]").Count -eq 0 -and $manyXml.SelectNodes("//*[@data-mark='peak']").Count -eq 1) 'Dense peak and switch must coincide'
+                    Assert-True ($manyXml.SelectNodes("//*[@data-gap]").Count -eq 1) 'Unexpected gap propagation'
+                }
+            }
+        }
+    }
+
+    # Inspect the child process streams, without PowerShell formatting the native error.
+    $engine = (Get-Process -Id $PID).Path
+    . (Join-Path $PSScriptRoot '..\scripts\pcwb-process-lifecycle.ps1')
+    $privateInput = Join-Path $tempRoot 'privacy-sentinel-input.csv'
+    $privateOutput = Join-Path $tempRoot 'privacy-sentinel-output.svg'
+    [IO.File]::WriteAllText($privateInput,'only-a-header',$utf8)
+    foreach ($case in 'existing','missing','short','order','layout','metrics','invalid-json') {
+        $src = $multiInput
+        $extraArgs = @('-GpuMultiTrack','-HideFileName')
+        switch ($case) {
+            'existing' { [IO.File]::WriteAllText($privateOutput,'KEEP',$utf8) }
+            'missing' { $src = Join-Path $tempRoot 'privacy-sentinel-missing.csv' }
+            'short' { $src = $privateInput }
+            'order' { $extraArgs += @('-SceneStartsSeconds','6,3') }
+            'layout' { $extraArgs += @('-TrendLayout','privacy-sentinel-invalid') }
+            'metrics' { $src = $trendInput }
+            'invalid-json' { $src = $privateInput; $extraArgs = @('-InputFormat','ChartData') }
+        }
+        $managed = Invoke-PcwbManagedProcess -FilePath $engine -Arguments (@('-NoProfile','-NonInteractive','-File',$resolvedRenderer,'-Path',$src,'-OutputPath',$privateOutput) + $extraArgs) -TimeoutMilliseconds 30000 -CleanupTimeoutMilliseconds 8000
+        Assert-True ($managed.CleanupStatus -ne 'failed' -and !$managed.TimedOut) "Chart rejection lifecycle $case"
+        $err = [string]$managed.Stderr
+        $std = [string]$managed.Stdout
+        Assert-True ($managed.ExitCode -eq 2 -and $err.Trim().Length -gt 0 -and $std.Trim().Length -eq 0) "Chart rejection protocol $case"
+        Assert-True ($err -notmatch 'privacy-sentinel|pcwb-chart-|[A-Za-z]:[\\/]|\.ps1|\.csv|\.svg|\\\\' -and !$err.Contains($tempRoot)) "Chart rejection exposed path $case"
+        if ($case -eq 'existing') {
+            Assert-True ([IO.File]::ReadAllText($privateOutput) -eq 'KEEP' -and $err.Contains('already exists')) 'Existing output changed'
+            [IO.File]::Delete($privateOutput)
+        } else {
+            Assert-True (!(Test-Path -LiteralPath $privateOutput)) "Unexpected rejected output $case"
+        }
+    }
 
     $ganttPlanPath = Join-Path $tempRoot "gantt-plan.json"
     @{

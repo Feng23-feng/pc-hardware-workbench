@@ -418,12 +418,13 @@ $temperatureSeries = @($chartData.Series | Where-Object {
     $_.Metric -eq "GPU memory junction (C)"
 }) | Select-Object -First 1
 
-$rawPoints = @($rawSeries.Points | Where-Object { $null -ne $_.T -and $null -ne $_.V })
+$rawSourcePoints = @($rawSeries.Points | Where-Object { $null -ne $_.T })
+$rawPoints = @($rawSourcePoints | Where-Object { $null -ne $_.V })
 if ($rawPoints.Count -eq 0) {
     [Console]::Error.WriteLine("Memory clock series has no usable points.")
     exit 2
 }
-$times = @($rawPoints | ForEach-Object { [double]$_.T })
+$times = @($rawSourcePoints | ForEach-Object { [double]$_.T })
 $xMinimum = ($times | Measure-Object -Minimum).Minimum
 $xMaximum = ($times | Measure-Object -Maximum).Maximum
 if ($xMaximum -le $xMinimum) {
@@ -439,15 +440,21 @@ $bandwidthMedian = $dataRateMedian * $busWidthBits / 8
 
 $lanes = New-Object System.Collections.Generic.List[object]
 $lanes.Add([pscustomobject]@{
+    Key = "raw"
     Title = "HWiNFO raw memory clock (MHz)"
     Color = "#8da8ff"
     Values = $rawValues
+    Points = $rawSourcePoints
+    TotalCount = $rawSourcePoints.Count
     Selector = { param($point) if ($null -eq $point.V) { $null } else { [double]$point.V } }
 }) | Out-Null
 $lanes.Add([pscustomobject]@{
+    Key = "display"
     Title = "$($profile.display_tool.name) equivalent memory clock (MHz)"
     Color = "#78d5a3"
     Values = $displayValues
+    Points = $rawSourcePoints
+    TotalCount = $rawSourcePoints.Count
     Selector = {
         param($point)
         if ($null -eq $point.V) { $null } else { [double]$point.V * $displayMultiplier }
@@ -459,14 +466,16 @@ if ($null -ne $temperatureSeries) {
     })
     if ($temperaturePoints.Count -gt 0) {
         $lanes.Add([pscustomobject]@{
+            Key = "junction"
             Title = "GPU memory junction (C)"
             Color = "#e39468"
             Values = @($temperaturePoints | ForEach-Object { [double]$_.V })
+            Points = @($temperatureSeries.Points | Where-Object { $null -ne $_.T })
+            TotalCount = @($temperatureSeries.Points | Where-Object { $null -ne $_.T }).Count
             Selector = {
                 param($point)
-                if ($null -eq $point.T) { $null } else { [double]$point.V }
+                if ($null -eq $point.T -or $null -eq $point.V) { $null } else { [double]$point.V }
             }
-            Points = $temperatureSeries.Points
         }) | Out-Null
     }
 }
@@ -526,23 +535,8 @@ for ($laneIndex = 0; $laneIndex -lt $lanes.Count; $laneIndex++) {
     $minimum = ($lane.Values | Measure-Object -Minimum).Minimum
     $maximum = ($lane.Values | Measure-Object -Maximum).Maximum
     $mean = ($lane.Values | Measure-Object -Average).Average
-    [void]$svg.AppendLine("    <text x=`"122`" y=`"$($top - 10)`" font-size=`"12`" font-weight=`"600`" fill=`"$($lane.Color)`">$(ConvertTo-SvgText $lane.Title)</text>")
-    [void]$svg.AppendLine("    <text x=`"$($left + $plotWidth - 18)`" y=`"$($top - 10)`" text-anchor=`"end`" font-size=`"10`" fill=`"#8b98a4`">min $(Format-SvgNumber $minimum 1) · mean $(Format-SvgNumber $mean 1) · max $(Format-SvgNumber $maximum 1)</text>")
-    for ($gridIndex = 0; $gridIndex -le 4; $gridIndex++) {
-        $ratio = $gridIndex / 4
-        $gridY = $top + $laneHeight * $ratio
-        [void]$svg.AppendLine("    <line x1=`"$left`" y1=`"$($gridY.ToString('0.###', $invariant))`" x2=`"$($left + $plotWidth)`" y2=`"$($gridY.ToString('0.###', $invariant))`" stroke=`"#26323c`" opacity=`"$(if ($gridIndex -eq 0 -or $gridIndex -eq 4) { '0.65' } else { '0.28' })`"/>")
-    }
-    [void]$svg.AppendLine("    <text x=`"$($left - 10)`" y=`"$($top + 4)`" text-anchor=`"end`" font-size=`"10`" fill=`"#8b98a4`">$(Format-SvgNumber $domain.Maximum 1)</text>")
-    [void]$svg.AppendLine("    <text x=`"$($left - 10)`" y=`"$bottom`" text-anchor=`"end`" font-size=`"10`" fill=`"#8b98a4`">$(Format-SvgNumber $domain.Minimum 1)</text>")
-
-    $sourcePoints = if ($lane.PSObject.Properties["Points"]) {
-        @($lane.Points)
-    }
-    else {
-        @($rawPoints)
-    }
-    $segments = Get-PlotSegments `
+    $sourcePoints = @($lane.Points)
+    $segments = @(Get-PlotSegments `
         -Points $sourcePoints `
         -XMinimum $xMinimum `
         -XMaximum $xMaximum `
@@ -552,19 +546,30 @@ for ($laneIndex = 0; $laneIndex -lt $lanes.Count; $laneIndex++) {
         -PlotTop $top `
         -PlotWidth $plotWidth `
         -PlotHeight $laneHeight `
-        -ValueSelector $lane.Selector
+        -ValueSelector $lane.Selector)
+    [void]$svg.AppendLine("    <g data-lane=`"$($lane.Key)`" data-valid-samples=`"$($lane.Values.Count)`" data-total-samples=`"$($lane.TotalCount)`" data-rendered-segments=`"$($segments.Count)`">")
+    [void]$svg.AppendLine("      <text x=`"122`" y=`"$($top - 10)`" font-size=`"12`" font-weight=`"600`" fill=`"$($lane.Color)`">$(ConvertTo-SvgText $lane.Title)</text>")
+    [void]$svg.AppendLine("      <text x=`"$($left + $plotWidth - 18)`" y=`"$($top - 10)`" text-anchor=`"end`" font-size=`"10`" fill=`"#8b98a4`">valid $($lane.Values.Count)/$($lane.TotalCount) · min $(Format-SvgNumber $minimum 1) · mean $(Format-SvgNumber $mean 1) · max $(Format-SvgNumber $maximum 1)</text>")
+    for ($gridIndex = 0; $gridIndex -le 4; $gridIndex++) {
+        $ratio = $gridIndex / 4
+        $gridY = $top + $laneHeight * $ratio
+        [void]$svg.AppendLine("      <line x1=`"$left`" y1=`"$($gridY.ToString('0.###', $invariant))`" x2=`"$($left + $plotWidth)`" y2=`"$($gridY.ToString('0.###', $invariant))`" stroke=`"#26323c`" opacity=`"$(if ($gridIndex -eq 0 -or $gridIndex -eq 4) { '0.65' } else { '0.28' })`"/>")
+    }
+    [void]$svg.AppendLine("      <text x=`"$($left - 10)`" y=`"$($top + 4)`" text-anchor=`"end`" font-size=`"10`" fill=`"#8b98a4`">$(Format-SvgNumber $domain.Maximum 1)</text>")
+    [void]$svg.AppendLine("      <text x=`"$($left - 10)`" y=`"$bottom`" text-anchor=`"end`" font-size=`"10`" fill=`"#8b98a4`">$(Format-SvgNumber $domain.Minimum 1)</text>")
     foreach ($segment in $segments) {
         $coordinates = @($segment.Coordinates)
         if ($coordinates.Count -ge 2) {
             $pointsText = ($coordinates | ForEach-Object {
                 "$($_.X.ToString('0.###', $invariant)),$($_.Y.ToString('0.###', $invariant))"
             }) -join " "
-            [void]$svg.AppendLine("    <polyline points=`"$pointsText`" fill=`"none`" stroke=`"$($lane.Color)`" stroke-width=`"2.1`" stroke-linecap=`"round`" stroke-linejoin=`"round`"/>")
+            [void]$svg.AppendLine("      <polyline points=`"$pointsText`" fill=`"none`" stroke=`"$($lane.Color)`" stroke-width=`"2.1`" stroke-linecap=`"round`" stroke-linejoin=`"round`"/>")
         }
         elseif ($coordinates.Count -eq 1) {
-            [void]$svg.AppendLine("    <circle cx=`"$($coordinates[0].X.ToString('0.###', $invariant))`" cy=`"$($coordinates[0].Y.ToString('0.###', $invariant))`" r=`"2.5`" fill=`"$($lane.Color)`"/>")
+            [void]$svg.AppendLine("      <circle cx=`"$($coordinates[0].X.ToString('0.###', $invariant))`" cy=`"$($coordinates[0].Y.ToString('0.###', $invariant))`" r=`"2.5`" fill=`"$($lane.Color)`"/>")
         }
     }
+    [void]$svg.AppendLine('    </g>')
 }
 for ($tickIndex = 0; $tickIndex -le 4; $tickIndex++) {
     $ratio = $tickIndex / 4

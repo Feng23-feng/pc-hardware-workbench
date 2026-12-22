@@ -1,6 +1,9 @@
 ﻿# Fixed workloads and one-screen experiment card
 
-Define one fixed workload and reuse it for both rounds.
+Keep the same fixed workload for both rounds. For a first baseline record
+the unchanged starting setup, scene, window, goal metric and guard signals.
+State stop and recovery conditions. One run cannot establish stability.
+Repeat only if safe to estimate variation.
 
 ## Required fixed conditions
 
@@ -36,42 +39,22 @@ is unclear.
 
 ## One-screen experiment card
 
-Use this before the user applies a candidate. Present the required information
-as compact prose by default. When the user asks for a plan, card, or comparison,
-a compact table, card, or fenced block is valid content.
+Before application use compact prose by default. Preserve required fields and notice placement. Choose order and wording
+to fit the decision. A settings card, table, or fenced block is content
+to retain when requested. For beginner GPU work use the compact card in
+`references/tuning/beginner-gpu-auto-oc.md`.
+This full template is a data checklist, not a form to dump on a novice.
 
-For the beginner GPU route, use the compact card in
-`references/tuning/beginner-gpu-auto-oc.md`. This full template is a data
-checklist, not a form to dump on a novice.
+- Route, goal, stable baseline, cooling/power evidence and one variable.
+- Explanation (depth adapted to the user and risk) covering change, constants,
+  tradeoff, useful analogy, stop and recovery.
+- Before -> candidate (same paragraph) with localized safety notice from SKILL.md.
+- Expected gain, pass criteria, abort signals and rollback.
+- Persistence required (test only, reboot or normal use), sensor limits
+  and noise measurement limits.
+- Decision after test — keep, continue, revert or stop. If inconclusive,
+  repeat-or-diagnose without forcing a verdict.
 
-```text
-Route: GPU / CPU / memory
-Goal:
-Stable baseline:
-Cooling/power evidence:
-Explanation (depth adapted to the user and risk):
-  What changes / stays fixed:
-  Practical tradeoff / analogy when useful:
-  Stop / recovery:
-One variable:
-Before -> candidate (same paragraph): <localized safety notice from SKILL.md>
-Expected improvement:
-Pass criteria:
-Abort signals:
-Rollback:
-Required persistence: test-only / survives reboot / normal-use validated
-Sensor limitations:
-Noise measurement limitations:
-Decision after test: keep / continue / repeat-or-diagnose / revert / stop
-```
-
-Quick mode uses the smallest useful set; deep mode also attaches the record.
-
-Inconclusive -> repeat-or-diagnose; do not force a final decision.
-
-A settings card, table, or fenced block is content when the user asked for a
-plan, a card, or a comparison; keep it. Never place a mode label (`模式：X`,
-`Mode:`, `【模式】`, or a parenthetical quick/deep tag) inside the answer body or
-card. Name quick/deep once in a natural sentence only when it helps the user
-understand the evidence depth. Never repeat status lines or decorative
-subheadings inside a card.
+Quick uses the minimum useful set within the gate. Deep attaches the record.
+Never place a mode label in the body or card. Mention depth once in natural
+prose only if useful. Avoid repeated status lines and decorative subheadings.

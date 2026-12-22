@@ -1,87 +1,80 @@
 ﻿# Tuning depth: quick and deep
 
-Tuning has one entry. Offer the two operating depths only after the user has chosen tuning and completed the tuning entry gate. The depths change how much evidence and record-keeping is expected, not the safety floor.
+Tuning has one entry. Choose depth for planning as needed. Personal settings require the gate. No route, experience level or request for speed may skip the entry gate.
+Quick mode is less detailed, not less safe.
 
 ## How to choose
 
-Use **quick mode** by default when the user wants a practical first candidate,
-states a daily-use goal, asks for a first experiment, or does not want a long
-measurement campaign. A quick pass is not a daily-validated profile.
+Use Deep to plan full validation or assess a profile for adoption.
+If a brief pass is the only evidence, explain why it falls short directly.
 
-Use **deep mode** when the user wants the highest repeatable profile, a benchmark-only result, a hard-to-reproduce failure, a formal comparison, or explicitly asks for extensive records.
+Infer depth from the goal. If ambiguity changes workload or the claim,
+explain Quick’s faster feedback vs Deep’s longer validation and ask. Never present depths as top-level tasks.
 
-If the choice is ambiguous, explain that quick mode reaches a useful candidate faster with less evidence, while deep mode takes longer and supports stronger stability and transferability claims. Then ask which depth the user wants. Do not use quick/deep as two separate top-level task options.
+- Quick by default for a first experiment, practical candidate, first daily-use trial
+  or limited testing. A quick pass supports continuing this session only.
+- Deep for formal comparisons, benchmark-only results, elusive failures,
+  extensive records, highest repeatable settings or daily stability claims.
+  Resolve active instability through triage first.
 
-In a conversational Skill, do not ask a beginner to fill a blank experiment template. In the user's language, ask natural questions about what they actually play or run and what the current behavior looks like, then turn the answers into the fixed workload and metrics. Ask only for safety facts that cannot be inferred. The Skill writes the formatted card; the user reviews one concise confirmation instead of completing a form.
+In the user's language, ask natural questions about actual use and symptoms.
+Reuse established facts. Ask for missing safety evidence, never guess.
+Do not ask a beginner to fill a blank experiment template. Derive the workload
+and metrics, then prepare one concise card for confirmation.
 
-Cooling context is collected only after inventory establishes the device form and target component. A desktop CPU task may ask only for CPU cooling type and relevant airflow; a desktop GPU task may ask only for the original/modified GPU cooler class and relevant airflow. Exact model names are optional. Laptop users are not asked to answer a desktop-style cooling questionnaire; use official model/power-envelope information as a provisional ceiling and verify actual cooling with telemetry.
+Cooling context is collected only after inventory establishes form and target.
+For desktops ask only about relevant airflow and the target's cooling
+(CPU type or GPU stock/modified cooler class). Exact models are optional.
+For laptops use official model/power limits as provisional ceilings and verify
+actual cooling with telemetry. Skip desktop cooling questions.
 
 ### Vendor-profile fast path
 
-When the request is only to enable an official one-toggle profile such as XMP, EXPO, or a vendor performance mode, use a compact setup plan instead of a full deep-tuning record. First record the stock/known-good boot state, a repeatable target-workload result, and the recovery route; without a stock workload result, do not enable the profile yet. Confirm that the system currently boots reliably and that the user can restore BIOS defaults or clear CMOS if necessary. Give one toggle, its action/analogy/consequence, the expected gain, the failure signals, the recovery route, and a short reboot plus representative-workload check. Do not turn this into permission to stack manual timings, voltage offsets, or benchmark-only profiles. If the machine fails to boot, revert instead of forcing it through.
-
-This fast path is inside the normal tuning gate, not a bypass. Its single “experiment unit” is the complete vendor profile, not each frequency, timing, and voltage it changes. Attribute a result to the profile as a whole; do not claim a specific timing or voltage caused the improvement. If the prerequisite gate facts are missing, teach the user how to obtain them before applying the profile.
+The one-toggle XMP, EXPO or official performance profile fast path is inside the normal tuning gate, not a bypass.
+Record reliable stock/known-good boot, repeatable stock workload result and
+recovery. Confirm BIOS defaults or CMOS reset is available. Teach missing
+prerequisites first. Never enable without a stock workload result.
+Cover one toggle, action, analogy, consequence, expected gain, failure signs,
+recovery, reboot and representative workload check. If boot fails, guide safe manual recovery.
+Treat the complete profile as one variable. Attribute results only to the
+profile. Do not stack manual timings, offsets or benchmark profiles.
 
 ## Safety floor shared by both modes
 
-- Pass the mandatory tuning entry gate in `SKILL.md` and `intake.md` before proposing a personalized setting.
-- Establish the stock or known-good profile and a recovery method.
-- Change one primary variable per round.
-- Use the exact control exposed by the platform.
-- Apply the safety notice from SKILL.md only when the response contains a candidate setting or an actionable user-applied change; adapt explanation depth to user skill and risk.
-- Never hide or invent missing safety fields simply to keep the conversation short.
-- Stop for artifacts, black screens, driver resets, shutdowns, thermal abnormality, or anti-cheat conflict.
-- Never silently promote a quick result to daily-validated.
-
-Quick mode is less detailed, not less safe.
-No route, wording, user experience level, or explicit request for speed may skip the entry gate.
+- Require the SKILL.md and intake.md gate before personal settings, including
+  a verified target-load baseline and recovery. Never hide missing safety facts.
+- Change one primary variable per round using the exact exposed control.
+- Apply the safety notice from SKILL.md only when the response contains a candidate setting or an actionable user-applied change.
+  Adapt explanation depth to user skill and risk.
+- Stop for artifacts, black screens, driver resets, shutdowns, thermal
+  abnormality or anti-cheat conflict.
 
 ## Quick mode
 
-Collect only:
+Use [fixed workloads](fixed-workloads.md) for workload and card. Record exact
+device, driver/tool, goal, stock or known-good profile and rollback, one
+repeatable target scene or benchmark, primary metric and critical guard signal.
+Establish a stock result. For GPU offsets derive one deterministic candidate
+from the verified baseline via [GPU candidates](../tuning/gpu-auto-candidates.md).
 
-1. exact device and current driver/tool;
-2. objective and one target workload;
-3. stock or known-good profile and rollback;
-4. one repeatable scene or benchmark;
-5. one primary metric and one critical guard signal.
-
-For the first round:
-
-- establish a stock result;
-- for GPU offset work, use [../tuning/gpu-auto-candidates.md](../tuning/gpu-auto-candidates.md) to derive one deterministic candidate from the verified baseline;
-- apply one smallest meaningful step;
-- repeat the same workload, preferably twice when the change is small;
-- check artifacts, resets, unusual temperature/power behavior, and the chosen metric;
-- record whether the result is keep, continue, revert, or stop.
-
-Quick-mode evidence label:
-
-```text
-Quick pass: useful for continuing this tuning session.
-Not yet: reboot-verified, daily-validated, or a universal stable value.
-```
-
-Use [fixed-workloads.md](fixed-workloads.md) for the compact workload and one-screen card.
+Have the user try the smallest meaningful step. Repeat the same workload, preferably twice
+for small changes. Check the metric, artifacts, resets and unusual temperature
+or power. Record keep, continue, revert or stop. State the limits in your own
+words. A quick pass alone is never reboot-verified, daily-validated or universal.
 
 ## Deep mode
 
-Follow the complete experiment loop and validation guidance:
+Estimate baseline noise. Record full workload, settings, sampling window,
+relevant clocks, power, temperatures, limits, errors and artifacts. Analyze
+available CSV/logs. Verify persistence, reboot, sleep/wake and combined loads.
+Separate daily and benchmark profiles. Keep dated records and supply a
+de-identified summary on request. Never infer universal or cross-device safety.
 
-- estimate baseline noise;
-- record full workload/settings and sampling window;
-- capture relevant clocks, power, temperatures, limits, errors, and artifacts;
-- use telemetry analysis when a CSV or log exists;
-- verify persistence, reboot, sleep/wake, and combined workloads;
-- keep daily and benchmark profiles separate;
-- preserve dated records and a shareable, de-identified summary when requested.
-
-Deep mode is appropriate for claims such as “daily stable”, “maximum stable”, or “safe for another similar machine”. It still does not create a universal safe value.
-
-Use [success-and-sensor-semantics.md](success-and-sensor-semantics.md) for pass criteria and telemetry interpretation, and [persistence-and-update-gate.md](persistence-and-update-gate.md) for restart and software-update validation.
+Use [criteria and sensors](success-and-sensor-semantics.md) and
+[restart and software updates](persistence-and-update-gate.md).
 
 ## Transition rules
 
-- A quick pass can become a deep-validation candidate, not automatically a daily profile.
-- If quick mode exposes noise, a failure, or an uncertain sensor, switch to deep mode or stop.
-- Do not ask the user to complete the deep record before giving useful next steps; progressively request only evidence that can change the decision.
+A quick pass can enter deep validation without becoming a daily profile. For noise or uncertain sensors
+escalate to deep or stop. On failure stop first and triage. Request only evidence
+that changes the next decision. Give useful guidance before the record is complete.

@@ -38,7 +38,8 @@ not make the user read a report-shaped “facts / measurements / history /
 assumptions” breakdown before receiving help.
 
 At the start of a substantial tuning or telemetry flow, offer the concise/detailed
-choice once in the user's language:
+choice once in the user's language only when detail depth could change the next
+decision or the user asks for it; otherwise default to the concise answer.
 
 - Chinese: “先给精简版；想看依据、术语或完整记录，就说‘展开详细’。”
 - English: “Start with the concise version. To see the evidence, terminology, or a

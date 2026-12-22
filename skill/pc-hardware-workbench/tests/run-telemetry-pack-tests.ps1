@@ -189,6 +189,54 @@ try {
         @($gpuManifest.Charts | ForEach-Object Id) -notcontains "gpu-memory-timeline"
     ) "GpuTuning should not split memory into a separate default chart."
 
+    # Compare coordinates to a complete control, independent of plot margins.
+    $powerOnly = Join-Path $tempRoot "power-only.csv"
+    $control = Join-Path $tempRoot "control.csv"
+    $header = 'Date,Time,GPU Power [W]'
+    $controlRows = @($header)
+    $powerRows = @($header)
+    foreach ($i in 0..6) {
+        $prefix = "2026-11-03,12:00:0$i,"
+        $value = 240 + $i
+        $controlRows += "$prefix$value"
+        if ($i -in 0,3,6) { $powerRows += $prefix }
+        else { $powerRows += "$prefix$value" }
+    }
+    [IO.File]::WriteAllLines($control, [string[]]$controlRows, $utf8)
+    [IO.File]::WriteAllLines($powerOnly, [string[]]$powerRows, $utf8)
+    $singleRenderer = Join-Path (Split-Path -Parent $resolvedPackRenderer) 'render-telemetry-chart.ps1'
+    $controlSvg = Join-Path $tempRoot 'control.svg'
+    & $singleRenderer -Path $control -OutputPath $controlSvg -MaxSeries 1 | Out-Null
+    [xml]$controlXml = Get-Content -LiteralPath $controlSvg -Raw -Encoding UTF8
+    $controlLine = $controlXml.SelectSingleNode("//*[local-name()='polyline']")
+    $controlPoints = $controlLine.GetAttribute('points') -split '\s+'
+    Assert-True ($controlPoints.Count -eq 7) "Incomplete control timeline."
+    foreach ($mode in 'FirstPass','GpuTuning') {
+        $powerOut = Join-Path $tempRoot "power-$mode"
+        $powerManifest = & $resolvedPackRenderer -Path $powerOnly -OutputDirectory $powerOut -Preset $mode
+        $pm = Get-Content -LiteralPath $powerManifest -Raw -Encoding UTF8 | ConvertFrom-Json
+        Assert-True ($pm.Status -eq 'partial' -and $pm.AnalyzedRows -eq 7) "$mode power-only window or status."
+        Assert-True ($pm.SourceSha256 -ieq (Get-FileHash -LiteralPath $powerOnly -Algorithm SHA256).Hash) "$mode source hash."
+        Assert-True (@($pm.Skipped | ForEach-Object Id) -contains 'gpu-vf-timeline') "$mode missing V/F skip."
+        Assert-True (@($pm.Charts | ForEach-Object Id) -notcontains 'gpu-vf-timeline') "$mode invented V/F."
+        $overview = @($pm.Charts | Where-Object { $_.Id -eq 'telemetry-overview' })
+        Assert-True ($overview.Count -eq 1) "$mode overview missing."
+        $svgFile = Join-Path $powerOut $overview[0].RelativePath
+        $rawSvg = Get-Content -LiteralPath $svgFile -Raw -Encoding UTF8
+        Assert-True ($rawSvg.Contains('GPU power (W)') -and $rawSvg.Contains('4 samples')) "$mode metric or valid count."
+        [xml]$doc = $rawSvg
+        $parts = $doc.SelectNodes("//*[local-name()='polyline']")
+        Assert-True ($parts.Count -eq 2) "$mode bridged an internal gap."
+        foreach ($j in 0,1) {
+            $xy = $parts[$j].GetAttribute('points') -split '\s+'
+            Assert-True ($xy.Count -eq 2) "$mode invented readings."
+            foreach ($k in 0,1) {
+                $expected = ($controlPoints[1 + 3 * $j + $k] -split ',')[0]
+                Assert-True ((($xy[$k] -split ',')[0]) -eq $expected) "$mode shifted a sample across a gap."
+            }
+        }
+    }
+
     $cpuOnlyPath = Join-Path $tempRoot "cpu-only.csv"
     [IO.File]::WriteAllText($cpuOnlyPath, @'
 "Date","Time","CPU Package [C]","CPU Package Power [W]"

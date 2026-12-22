@@ -26,8 +26,12 @@ hash are retained so a local case can trace the normalized output to its input.
 
 ## Normalize a CSV
 
+In Windows MXC check `Get-Command pwsh` and
+`pwsh -NoProfile -Command "Get-ExecutionPolicy"`. If Restricted or blocked,
+stop and report it. Do not change policy. File output needs authorized writes.
+
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "<skill>\scripts\normalize-telemetry.ps1" -Path "<telemetry.csv>" -OutputPath "<normalized.json>" -SourceTool "HWiNFO64" -SourceVersion "8.x" -DeviceId "<local-alias>" -CapturedAt "2026-11-03T12:30:00+08:00"
+pwsh -NoProfile -File "<skill>\scripts\normalize-telemetry.ps1" -Path "<telemetry.csv>" -OutputPath "<normalized.json>" -SourceTool "HWiNFO64" -SourceVersion "8.x" -DeviceId "<local-alias>" -CapturedAt "2026-11-03T12:30:00+08:00"
 ```
 
 The CSV still passes through the existing analyzer. Existing metric recognition,
@@ -113,7 +117,7 @@ Rules:
 Run normalization:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "<skill>\scripts\normalize-telemetry.ps1" -Path "<snapshot.json>" -OutputPath "<normalized.json>"
+pwsh -NoProfile -File "<skill>\scripts\normalize-telemetry.ps1" -Path "<snapshot.json>" -OutputPath "<normalized.json>"
 ```
 
 `-InputFormat Auto` treats `.json` as `SensorSnapshot` and other files as CSV.
@@ -122,7 +126,7 @@ Use `-InputFormat Csv|SensorSnapshot` when the extension is ambiguous.
 ## Render normalized JSON
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "<skill>\scripts\render-telemetry-chart.ps1" -Path "<normalized.json>" -OutputPath "<new-chart.svg>"
+pwsh -NoProfile -File "<skill>\scripts\render-telemetry-chart.ps1" -Path "<normalized.json>" -OutputPath "<new-chart.svg>"
 ```
 
 The renderer auto-detects `.json`, or accepts `-InputFormat NormalizedJson`.

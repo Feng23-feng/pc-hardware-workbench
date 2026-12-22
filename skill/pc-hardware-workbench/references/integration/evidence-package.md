@@ -11,9 +11,15 @@ consistent. A supplied `ChartDataPath` is rejected if its source SHA-256 or byte
 count does not match `-Path`, or if new window parameters attempt to reinterpret
 the already-windowed data.
 
-The first version accepts HWiNFO, PresentMon, and compatible text CSV files. It
-does not turn a screenshot into a time series and does not claim that a short
-run proves long-term stability.
+The first version uses the generic `analyze-telemetry.ps1` path for HWiNFO and
+compatible telemetry CSV files. A single-stream frame-time column can be
+summarized as generic telemetry, but this pipeline does not provide dedicated
+PresentMon PID, SwapChain, Presented/Displayed frame-time basis, display-latency
+filtering, spike, or cluster analysis. For those specialist metrics, use
+`scripts/analyze-presentmon.ps1` and follow
+[presentmon-frame-time.md](presentmon-frame-time.md); the generic package is not a
+substitute. It does not turn a screenshot into a time series and does not claim
+that a short run proves long-term stability.
 
 ## Baseline only
 
