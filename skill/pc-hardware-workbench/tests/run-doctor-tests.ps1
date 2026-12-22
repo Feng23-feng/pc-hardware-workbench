@@ -26,31 +26,22 @@ function Quote-Argument {
 
 function Invoke-Doctor {
     param([string[]]$Arguments)
-    $startInfo = New-Object System.Diagnostics.ProcessStartInfo
-    $startInfo.FileName = $powershell
-    $startInfo.Arguments = (
+    . (Join-Path $PSScriptRoot "..\scripts\pcwb-process-lifecycle.ps1")
+    $fullArguments = @(
         @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $resolvedDoctor) + $Arguments |
-            ForEach-Object { Quote-Argument $_ }
-    ) -join " "
-    $startInfo.UseShellExecute = $false
-    $startInfo.CreateNoWindow = $true
-    $startInfo.RedirectStandardOutput = $true
-    $startInfo.RedirectStandardError = $true
-    $process = [System.Diagnostics.Process]::Start($startInfo)
-    $stdoutTask = $process.StandardOutput.ReadToEndAsync()
-    $stderrTask = $process.StandardError.ReadToEndAsync()
-    if (-not $process.WaitForExit(30000)) {
-        try {
-            $process.Kill()
-        }
-        catch {
-        }
+            ForEach-Object { [string]$_ }
+    )
+    $result = Invoke-PcwbManagedProcess -FilePath $powershell -Arguments $fullArguments -TimeoutMilliseconds 30000 -CleanupTimeoutMilliseconds 8000
+    if ($result.CleanupStatus -eq "failed") {
+        throw "Doctor process cleanup failed: $($result.CleanupError)"
+    }
+    if ($result.TimedOut) {
         throw "Doctor process timed out."
     }
     return [pscustomobject]@{
-        ExitCode = $process.ExitCode
-        Stdout = $stdoutTask.Result
-        Stderr = $stderrTask.Result
+        ExitCode = $result.ExitCode
+        Stdout = $result.Stdout
+        Stderr = $result.Stderr
     }
 }
 
@@ -67,7 +58,7 @@ try {
     Assert-True ($jsonResult.ExitCode -eq 0) "Doctor JSON check failed: $($jsonResult.Stderr)"
     $report = $jsonResult.Stdout | ConvertFrom-Json
     Assert-True ($report.DoctorVersion -eq "1.0.0") "Doctor version is missing."
-    Assert-True ($report.SkillVersion -eq "2.9.4") "Doctor read the wrong Skill version."
+    Assert-True ($report.SkillVersion -eq "2.9.5") "Doctor read the wrong Skill version."
     Assert-True ($report.Overall -eq "AVAILABLE") "Doctor marked the installed Skill as broken."
     Assert-True (@($report.Checks | Where-Object { $_.Name -eq "Core files" -and $_.Status -eq "AVAILABLE" }).Count -eq 1) "Doctor did not validate core files."
     Assert-True (@($report.Checks | Where-Object { $_.Name -eq "PowerShell syntax" -and $_.Status -eq "AVAILABLE" }).Count -eq 1) "Doctor did not parse PowerShell scripts."

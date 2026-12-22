@@ -16,6 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot "release-payload.ps1")
 if ([string]::IsNullOrWhiteSpace($RepositoryRoot)) {
     $RepositoryRoot = Split-Path -Parent $PSScriptRoot
 }
@@ -36,25 +37,94 @@ function Stop-WithBuildError {
 function Copy-TrackedTree {
     param(
         [Parameter(Mandatory = $true)][string]$TrackedPrefix,
-        [Parameter(Mandatory = $true)][string]$DestinationRoot
+        [Parameter(Mandatory = $true)][string]$DestinationRoot,
+        [Parameter(Mandatory = $true)][string]$StagingRoot,
+        [Parameter(Mandatory = $true)][AllowEmptyCollection()][System.Collections.Generic.List[object]]$SourceEntries,
+        [switch]$ExcludeSkillTests
     )
-    $files = @(
+    $files = New-Object 'System.Collections.Generic.List[string]'
+    $prefix = $TrackedPrefix.TrimEnd('/')
+    $gitOutput = @(
         & git -C $RepositoryRoot -c core.quotepath=false ls-files -- $TrackedPrefix
     )
     if ($LASTEXITCODE -ne 0) {
         throw "git ls-files failed for $TrackedPrefix."
     }
-    foreach ($relativeFile in $files) {
-        $source = Join-Path $RepositoryRoot ($relativeFile -replace '/', '\')
-        $relativeWithin = $relativeFile.Substring($TrackedPrefix.Length).TrimStart('/')
+    $stagingFull = [IO.Path]::GetFullPath($StagingRoot).TrimEnd('\')
+    foreach ($relativeFile in $gitOutput) {
+        $normalized = ([string]$relativeFile).Replace('\', '/')
+        if (-not $normalized.StartsWith($prefix + '/', [StringComparison]::Ordinal)) {
+            throw "git ls-files returned a path outside $TrackedPrefix : $relativeFile"
+        }
+        $relativeWithin = $normalized.Substring($prefix.Length + 1)
+        if ($ExcludeSkillTests -and (Test-ReleaseSkillExcludedPath $relativeWithin)) {
+            continue
+        }
+        $source = Join-Path $RepositoryRoot ($normalized -replace '/', '\')
+        if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
+            throw "Tracked release source is missing: $normalized"
+        }
         $destination = Join-Path $DestinationRoot ($relativeWithin -replace '/', '\')
         $parent = Split-Path -Parent $destination
         if (-not (Test-Path -LiteralPath $parent -PathType Container)) {
             New-Item -ItemType Directory -Path $parent -Force | Out-Null
         }
+        if (Test-Path -LiteralPath $destination) {
+            throw "Duplicate release target path: $normalized"
+        }
         Copy-Item -LiteralPath $source -Destination $destination
+        $targetFull = [IO.Path]::GetFullPath($destination)
+        $stagingPrefix = $stagingFull + '\'
+        if (-not $targetFull.StartsWith($stagingPrefix, [StringComparison]::OrdinalIgnoreCase)) {
+            throw "Release target escaped its staging root: $destination"
+        }
+        $targetRelative = $targetFull.Substring($stagingFull.Length).TrimStart('\').Replace('\', '/')
+        $SourceEntries.Add([pscustomobject]@{
+            RelativePath = ConvertTo-ReleaseRelativePath $targetRelative
+            SourcePath = $source
+        }) | Out-Null
+        $files.Add($normalized) | Out-Null
     }
-    return $files
+    return $files.ToArray()
+}
+
+function Copy-ReleaseFile {
+    param(
+        [Parameter(Mandatory = $true)][string]$SourcePath,
+        [Parameter(Mandatory = $true)][string]$DestinationPath,
+        [Parameter(Mandatory = $true)][string]$StagingRoot,
+        [Parameter(Mandatory = $true)][AllowEmptyCollection()][System.Collections.Generic.List[object]]$SourceEntries,
+        [string]$SourceTransform = ""
+    )
+    if (-not (Test-Path -LiteralPath $SourcePath -PathType Leaf)) {
+        throw "Release source is missing: $SourcePath"
+    }
+    $stagingFull = [IO.Path]::GetFullPath($StagingRoot).TrimEnd('\')
+    $destinationFull = [IO.Path]::GetFullPath($DestinationPath)
+    $stagingPrefix = $stagingFull + '\'
+    if (-not $destinationFull.StartsWith($stagingPrefix, [StringComparison]::OrdinalIgnoreCase)) {
+        throw "Release target escaped its staging root: $DestinationPath"
+    }
+    if (Test-Path -LiteralPath $destinationFull) {
+        throw "Duplicate release target path: $DestinationPath"
+    }
+    $parent = Split-Path -Parent $destinationFull
+    if (-not (Test-Path -LiteralPath $parent -PathType Container)) {
+        New-Item -ItemType Directory -Path $parent -Force | Out-Null
+    }
+    $sourceBytes = Get-ReleaseSourceBytes -SourcePath $SourcePath -SourceTransform $SourceTransform
+    if ([string]::IsNullOrWhiteSpace($SourceTransform)) {
+        Copy-Item -LiteralPath $SourcePath -Destination $destinationFull
+    }
+    else {
+        [IO.File]::WriteAllBytes($destinationFull, $sourceBytes)
+    }
+    $targetRelative = $destinationFull.Substring($stagingFull.Length).TrimStart('\').Replace('\', '/')
+    $SourceEntries.Add([pscustomobject]@{
+        RelativePath = ConvertTo-ReleaseRelativePath $targetRelative
+        SourcePath = $SourcePath
+        SourceTransform = $SourceTransform
+    }) | Out-Null
 }
 
 function Write-Manifest {
@@ -296,26 +366,40 @@ if (-not (Test-Path -LiteralPath $packageInstallerRoot -PathType Container)) {
     Stop-WithBuildError "Release package installer templates are missing: $packageInstallerRoot"
 }
 
-$skillFiles = @(Copy-TrackedTree `
-    -TrackedPrefix "skill/pc-hardware-workbench" `
-    -DestinationRoot (Join-Path $skillBundleFolder "pc-hardware-workbench"))
-$manualSkillFiles = @(Copy-TrackedTree `
-    -TrackedPrefix "skill/pc-hardware-workbench" `
-    -DestinationRoot $manualSkillFolder)
-$portableFiles = @(Copy-TrackedTree `
-    -TrackedPrefix "portable" `
-    -DestinationRoot $portableBundleFolder)
-$adapterFiles = @(Copy-TrackedTree `
-    -TrackedPrefix "adapters/dsh" `
-    -DestinationRoot $dshBundleFolder)
-$dshSkillFiles = @(Copy-TrackedTree `
-    -TrackedPrefix "skill/pc-hardware-workbench" `
-    -DestinationRoot (Join-Path $dshBundleFolder "skill\pc-hardware-workbench"))
+$installGuideName = (-join @([char]0x5B89, [char]0x88C5, [char]0x8BF4, [char]0x660E)) + ".txt"
+$skillGeneratedNames = @("BUILD-INFO.json", $installGuideName, "MANIFEST-SHA256.txt")
+$portableGeneratedNames = @("README-PACKAGE.txt", "BUILD-INFO.json", "MANIFEST-SHA256.txt")
+$dshGeneratedNames = @("BUILD-INFO.json", "MANIFEST-SHA256.txt")
 
-foreach ($docName in @("LICENSE", "README.md", "README.en.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md")) {
-    Copy-Item -LiteralPath (Join-Path $RepositoryRoot $docName) -Destination (Join-Path $skillBundleFolder $docName)
+$skillInstallerSources = New-Object 'System.Collections.Generic.List[object]'
+$manualSources = New-Object 'System.Collections.Generic.List[object]'
+$portableSources = New-Object 'System.Collections.Generic.List[object]'
+$dshSources = New-Object 'System.Collections.Generic.List[object]'
+
+$skillFiles = @(Copy-TrackedTree -TrackedPrefix "skill/pc-hardware-workbench" -DestinationRoot (Join-Path $skillBundleFolder "pc-hardware-workbench") -StagingRoot $skillBundleRoot -SourceEntries $skillInstallerSources -ExcludeSkillTests)
+$manualSkillFiles = @(Copy-TrackedTree -TrackedPrefix "skill/pc-hardware-workbench" -DestinationRoot $manualSkillFolder -StagingRoot $manualBundleRoot -SourceEntries $manualSources -ExcludeSkillTests)
+$portableFiles = @(Copy-TrackedTree -TrackedPrefix "portable" -DestinationRoot $portableBundleFolder -StagingRoot $portableBundleRoot -SourceEntries $portableSources)
+$adapterFiles = @(Copy-TrackedTree -TrackedPrefix "adapters/dsh" -DestinationRoot $dshBundleFolder -StagingRoot $dshBundleRoot -SourceEntries $dshSources)
+$dshSkillFiles = @(Copy-TrackedTree -TrackedPrefix "skill/pc-hardware-workbench" -DestinationRoot (Join-Path $dshBundleFolder "skill\pc-hardware-workbench") -StagingRoot $dshBundleRoot -SourceEntries $dshSources -ExcludeSkillTests)
+
+$candidateRootDocs = @(
+    "LICENSE",
+    "README.md",
+    "README.en.md",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "KNOWN-ISSUES.md"
+)
+$skillRootDocs = @(
+    $candidateRootDocs |
+        Where-Object { -not (Test-ReleaseInstallerExcludedPath $_) }
+)
+foreach ($docName in $skillRootDocs) {
+    Copy-ReleaseFile -SourcePath (Join-Path $RepositoryRoot $docName) -DestinationPath (Join-Path $skillBundleFolder $docName) -StagingRoot $skillBundleRoot -SourceEntries $skillInstallerSources
 }
-$bundleDocs = @(
+
+$candidateBundleDocs = @(
     "docs\installation.md",
     "docs\privacy-and-safety.md",
     "docs\usage.md",
@@ -332,23 +416,38 @@ $bundleDocs = @(
     "docs\skill-evolution\assets\pchw-result-desktop.png",
     "docs\skill-evolution\assets\pchw-result-mobile.png"
 )
+$bundleDocs = @(
+    $candidateBundleDocs |
+        Where-Object { -not (Test-ReleaseInstallerExcludedPath ($_ -replace '\\', '/')) }
+)
 foreach ($relativeDoc in $bundleDocs) {
-    $docSource = Join-Path $RepositoryRoot $relativeDoc
-    $docDestination = Join-Path $skillBundleFolder $relativeDoc
-    $docParent = Split-Path -Parent $docDestination
-    New-Item -ItemType Directory -Path $docParent -Force | Out-Null
-    Copy-Item -LiteralPath $docSource -Destination $docDestination
+    $normalizedBundleDoc = $relativeDoc.Replace('\', '/')
+    $sourceTransform = if ($normalizedBundleDoc -ceq 'docs/architecture.md') { "installer-skill-root-link" } else { "" }
+    Copy-ReleaseFile -SourcePath (Join-Path $RepositoryRoot $relativeDoc) -DestinationPath (Join-Path $skillBundleFolder $relativeDoc) -StagingRoot $skillBundleRoot -SourceEntries $skillInstallerSources -SourceTransform $sourceTransform
 }
-foreach ($installerName in @(
+
+$installerNames = @(
     "Install-PC-Hardware-Workbench.ps1",
     "Install-PC-Hardware-Workbench.cmd"
-)) {
-    Copy-Item -LiteralPath (Join-Path $packageInstallerRoot $installerName) -Destination (Join-Path $skillBundleFolder $installerName)
+)
+foreach ($installerName in $installerNames) {
+    Copy-ReleaseFile -SourcePath (Join-Path $packageInstallerRoot $installerName) -DestinationPath (Join-Path $skillBundleFolder $installerName) -StagingRoot $skillBundleRoot -SourceEntries $skillInstallerSources
 }
-Copy-Item -LiteralPath (Join-Path $RepositoryRoot "LICENSE") -Destination (Join-Path $portableBundleFolder "LICENSE")
-Copy-Item -LiteralPath (Join-Path $RepositoryRoot "LICENSE") -Destination (Join-Path $dshBundleFolder "LICENSE")
 
-$installGuideName = (-join @([char]0x5B89, [char]0x88C5, [char]0x8BF4, [char]0x660E)) + ".txt"
+$releaseDocRelative = "docs/releases/$releaseName.md"
+$releaseDocDestination = Join-Path $skillBundleFolder ($releaseDocRelative -replace '/', '\')
+Copy-ReleaseFile -SourcePath $ReleaseBodyPath -DestinationPath $releaseDocDestination -StagingRoot $skillBundleRoot -SourceEntries $skillInstallerSources
+Copy-ReleaseFile -SourcePath $TestReportPath -DestinationPath (Join-Path $skillBundleFolder "TEST-REPORT.md") -StagingRoot $skillBundleRoot -SourceEntries $skillInstallerSources
+
+Copy-ReleaseFile -SourcePath (Join-Path $RepositoryRoot "LICENSE") -DestinationPath (Join-Path $manualSkillFolder "LICENSE") -StagingRoot $manualBundleRoot -SourceEntries $manualSources
+Copy-ReleaseFile -SourcePath (Join-Path $RepositoryRoot "LICENSE") -DestinationPath (Join-Path $portableBundleFolder "LICENSE") -StagingRoot $portableBundleRoot -SourceEntries $portableSources
+Copy-ReleaseFile -SourcePath (Join-Path $RepositoryRoot "LICENSE") -DestinationPath (Join-Path $dshBundleFolder "LICENSE") -StagingRoot $dshBundleRoot -SourceEntries $dshSources
+
+Assert-ReleaseStagingMatchesSources -Root $skillBundleRoot -Sources $skillInstallerSources.ToArray()
+Assert-ReleaseStagingMatchesSources -Root $manualBundleRoot -Sources $manualSources.ToArray()
+Assert-ReleaseStagingMatchesSources -Root $portableBundleRoot -Sources $portableSources.ToArray()
+Assert-ReleaseStagingMatchesSources -Root $dshBundleRoot -Sources $dshSources.ToArray()
+
 $shareGuide = @"
 PC Hardware Workbench $releaseName
 
@@ -369,32 +468,32 @@ Documentation
 
 - README.md (Chinese)
 - README.en.md (English)
+- CHANGELOG.md and KNOWN-ISSUES.md
+- TEST-REPORT.md
 - docs/installation.md and docs/privacy-and-safety.md
 - docs/en/installation.md and docs/en/privacy-and-safety.md
+- docs/releases/$releaseName.md
 
 This is a test candidate. Independent human acceptance is incomplete.
+Repository tests and developer-only files are intentionally omitted from this
+user package; the source repository keeps them for CI and review.
 
 Included capabilities
 
 - deterministic local evidence CLI with a fixed JSON envelope, structured status
   and exit codes, SHA-256-linked artifacts, and read-only command routing;
-- deterministic evidence-only chart packs for FirstPass, GPU tuning, and CPU
-  tuning, plus a separate conclusion renderer;
-- ordered GPU overviews with memory clock immediately after the core/effective
-  clock and flat-series-safe emphasis;
-- strict memory-clock crosswalk profiles bound to exact GPU aliases, raw-tool
-  and display-tool versions, with provisional profiles failing closed by default;
-- evidence-gated troubleshooting with deterministic GPU starting candidates;
-- user-claim verification that distinguishes measured, user-confirmed, historical,
-  estimated, conflicting, and unverifiable values;
-- read-only PresentMon CSV frame-time analysis with low-FPS and spike metrics;
-- dependency-free CSV SVG overviews and timed-plan Gantt charts;
-- unified CSV and SensorSnapshot telemetry normalization;
-- SVG telemetry charts and static HTML hardware-case reports;
-- official-source RAG evidence cards with expiry and conflict checks;
-- explicit-consent, read-only LibreHardwareMonitor loopback Web adapter with WMI fallback;
+- structured analysis views and SummaryOnly queries for run, V/F, single-goal,
+  performance/cost, and adjacent-benefit results;
+- read-only local 3DMark result-file and explicitly authorized directory
+  discovery, preview, comparison, and score analysis;
+- HWiNFO and PresentMon analysis, telemetry normalization, evidence packs,
+  dependency-free charts, tuning conclusions, and hardware-case reports;
+- supervised, bounded child-process lifecycle handling with explicit cleanup
+  results and no automatic hardware writes;
+- strict memory-clock and tuning evidence boundaries, claim verification,
+  official-source RAG evidence, and explicit-consent LHM loopback reads;
 - runtime-owned visual evidence rules for screenshots and photos;
-- read-only Skill Doctor and full non-live regression tests.
+- read-only Skill Doctor.
 
 Safety
 
@@ -404,13 +503,18 @@ Safety
 - Live LHM read: requires an already-running LHM and explicit consent
 - Broad distribution approval: no
 "@
-[IO.File]::WriteAllText((Join-Path $skillBundleFolder $installGuideName), $shareGuide, $utf8NoBom)
+$installGuidePath = Join-Path $skillBundleFolder $installGuideName
+if (Test-Path -LiteralPath $installGuidePath) {
+    throw "Generated release target already exists: $installGuidePath"
+}
+[IO.File]::WriteAllText($installGuidePath, $shareGuide, $utf8NoBom)
 
 $portableGuide = @"
 PC Hardware Portable $releaseName
 
-This package uses Git-tracked portable files only. No local hardware reports,
-CSV files, evidence caches, screenshots, or output folders are included.
+This package contains the complete Git-tracked portable tree plus the repository
+root LICENSE. It excludes tests, local hardware reports, CSV files, evidence
+caches, screenshots, developer-only files, and output folders.
 
 Run:
 1. Extract this ZIP.
@@ -422,10 +526,18 @@ HardwareWrite: none
 Automatic elevation: none
 Live collection: explicit opt-in only
 "@
-[IO.File]::WriteAllText((Join-Path $portableBundleFolder "README-PACKAGE.txt"), $portableGuide, $utf8NoBom)
+$portableReadmePath = Join-Path $portableBundleFolder "README-PACKAGE.txt"
+if (Test-Path -LiteralPath $portableReadmePath) {
+    throw "Generated release target already exists: $portableReadmePath"
+}
+[IO.File]::WriteAllText($portableReadmePath, $portableGuide, $utf8NoBom)
+
+$skillPackageFiles = $skillInstallerSources.Count + $skillGeneratedNames.Count
+$portablePackageFiles = $portableSources.Count + $portableGeneratedNames.Count
+$dshPackageFiles = $dshSources.Count + $dshGeneratedNames.Count
 
 $buildTime = [datetimeoffset]::Now.ToString("o", $invariant)
-$buildInfo = [pscustomobject]@{
+$installerBuildInfo = [pscustomobject]@{
     Product = "PC Hardware Workbench"
     Version = $version
     Label = $label
@@ -433,14 +545,40 @@ $buildInfo = [pscustomobject]@{
     GitCommit = $gitCommit
     BuiltAt = $buildTime
     SkillFiles = $skillFiles.Count
-    PortableFiles = $portableFiles.Count
+    StaticSourceFiles = $skillInstallerSources.Count
+    GeneratedFiles = $skillGeneratedNames.Count
+    PackageFiles = $skillPackageFiles
     HardwareWrite = "none"
     HumanAcceptance = $HumanAcceptanceStatus
     BroadDistributionApproved = $false
 }
-$buildJson = $buildInfo | ConvertTo-Json -Depth 8
-[IO.File]::WriteAllText((Join-Path $skillBundleFolder "BUILD-INFO.json"), $buildJson, $utf8NoBom)
-[IO.File]::WriteAllText((Join-Path $portableBundleFolder "BUILD-INFO.json"), $buildJson, $utf8NoBom)
+$portableBuildInfo = [pscustomobject]@{
+    Product = "PC Hardware Workbench Portable"
+    Version = $version
+    Label = $label
+    ReleaseName = $releaseName
+    GitCommit = $gitCommit
+    BuiltAt = $buildTime
+    PortableFiles = $portableSources.Count
+    StaticSourceFiles = $portableSources.Count
+    GeneratedFiles = $portableGeneratedNames.Count
+    PackageFiles = $portablePackageFiles
+    HardwareWrite = "none"
+    HumanAcceptance = $HumanAcceptanceStatus
+    BroadDistributionApproved = $false
+}
+$installerBuildJson = $installerBuildInfo | ConvertTo-Json -Depth 8
+$portableBuildJson = $portableBuildInfo | ConvertTo-Json -Depth 8
+$skillBuildInfoPath = Join-Path $skillBundleFolder "BUILD-INFO.json"
+$portableBuildInfoPath = Join-Path $portableBundleFolder "BUILD-INFO.json"
+foreach ($generatedPath in @($skillBuildInfoPath, $portableBuildInfoPath)) {
+    if (Test-Path -LiteralPath $generatedPath) {
+        throw "Generated release target already exists: $generatedPath"
+    }
+}
+[IO.File]::WriteAllText($skillBuildInfoPath, $installerBuildJson, $utf8NoBom)
+[IO.File]::WriteAllText($portableBuildInfoPath, $portableBuildJson, $utf8NoBom)
+
 $dshBuildInfo = [pscustomobject]@{
     Product = "PC Hardware Workbench / DeepSeek Harness"
     Version = $version
@@ -450,16 +588,71 @@ $dshBuildInfo = [pscustomobject]@{
     BuiltAt = $buildTime
     AdapterFiles = $adapterFiles.Count
     SkillFiles = $dshSkillFiles.Count
+    StaticSourceFiles = $dshSources.Count
+    GeneratedFiles = $dshGeneratedNames.Count
+    PackageFiles = $dshPackageFiles
     HardwareWrite = "none"
     HumanAcceptance = $HumanAcceptanceStatus
     BroadDistributionApproved = $false
 }
 $dshBuildJson = $dshBuildInfo | ConvertTo-Json -Depth 8
-[IO.File]::WriteAllText((Join-Path $dshBundleFolder "BUILD-INFO.json"), $dshBuildJson, $utf8NoBom)
+$dshBuildInfoPath = Join-Path $dshBundleFolder "BUILD-INFO.json"
+if (Test-Path -LiteralPath $dshBuildInfoPath) {
+    throw "Generated release target already exists: $dshBuildInfoPath"
+}
+[IO.File]::WriteAllText($dshBuildInfoPath, $dshBuildJson, $utf8NoBom)
 
-Write-Manifest -Root $skillBundleFolder -Path (Join-Path $skillBundleFolder "MANIFEST-SHA256.txt")
-Write-Manifest -Root $portableBundleFolder -Path (Join-Path $portableBundleFolder "MANIFEST-SHA256.txt")
-Write-Manifest -Root $dshBundleFolder -Path (Join-Path $dshBundleFolder "MANIFEST-SHA256.txt")
+$skillManifestPath = Join-Path $skillBundleFolder "MANIFEST-SHA256.txt"
+$portableManifestPath = Join-Path $portableBundleFolder "MANIFEST-SHA256.txt"
+$dshManifestPath = Join-Path $dshBundleFolder "MANIFEST-SHA256.txt"
+foreach ($generatedPath in @($skillManifestPath, $portableManifestPath, $dshManifestPath)) {
+    if (Test-Path -LiteralPath $generatedPath) {
+        throw "Generated release target already exists: $generatedPath"
+    }
+}
+Write-Manifest -Root $skillBundleFolder -Path $skillManifestPath
+Write-Manifest -Root $portableBundleFolder -Path $portableManifestPath
+Write-Manifest -Root $dshBundleFolder -Path $dshManifestPath
+
+$observedInstallerFiles = (Get-ReleaseTreeFileMap $skillBundleRoot).Count
+$observedManualFiles = (Get-ReleaseTreeFileMap $manualBundleRoot).Count
+$observedPortableFiles = (Get-ReleaseTreeFileMap $portableBundleRoot).Count
+$observedDshFiles = (Get-ReleaseTreeFileMap $dshBundleRoot).Count
+if ($observedInstallerFiles -ne $skillPackageFiles) {
+    throw "Installer package file count mismatch: expected=$skillPackageFiles observed=$observedInstallerFiles"
+}
+if ($observedManualFiles -ne $manualSources.Count) {
+    throw "Manual package file count mismatch: expected=$($manualSources.Count) observed=$observedManualFiles"
+}
+if ($observedPortableFiles -ne $portablePackageFiles) {
+    throw "Portable package file count mismatch: expected=$portablePackageFiles observed=$observedPortableFiles"
+}
+if ($observedDshFiles -ne $dshPackageFiles) {
+    throw "DSH package file count mismatch: expected=$dshPackageFiles observed=$observedDshFiles"
+}
+foreach ($manifestCheck in @(
+    @{ Path = (Join-Path $skillBundleFolder "MANIFEST-SHA256.txt"); Expected = $skillPackageFiles - 1 },
+    @{ Path = (Join-Path $portableBundleFolder "MANIFEST-SHA256.txt"); Expected = $portablePackageFiles - 1 },
+    @{ Path = (Join-Path $dshBundleFolder "MANIFEST-SHA256.txt"); Expected = $dshPackageFiles - 1 }
+)) {
+    $manifestLines = @(Get-Content -LiteralPath $manifestCheck.Path -Encoding UTF8 | Where-Object { $_ })
+    if ($manifestLines.Count -ne $manifestCheck.Expected) {
+        throw "MANIFEST line count mismatch: $($manifestCheck.Path) expected=$($manifestCheck.Expected) observed=$($manifestLines.Count)"
+    }
+}
+
+$skillVerificationRoot = Join-Path $skillReleaseRoot "verification"
+$portableVerificationRoot = Join-Path $portableReleaseRoot "verification"
+$dshVerificationRoot = Join-Path $dshReleaseRoot "verification"
+New-Item -ItemType Directory -Path $skillVerificationRoot,$portableVerificationRoot,$dshVerificationRoot -Force | Out-Null
+$expectedInstallerManifest = Join-Path $skillVerificationRoot "expected-installer.csv"
+$expectedManualManifest = Join-Path $skillVerificationRoot "expected-manual.csv"
+$expectedPortableManifest = Join-Path $portableVerificationRoot "expected-portable.csv"
+$expectedDshManifest = Join-Path $dshVerificationRoot "expected-dsh.csv"
+Write-ReleaseExpectedManifest -Root $skillBundleRoot -Path $expectedInstallerManifest
+Write-ReleaseExpectedManifest -Root $manualBundleRoot -Path $expectedManualManifest
+Write-ReleaseExpectedManifest -Root $portableBundleRoot -Path $expectedPortableManifest
+Write-ReleaseExpectedManifest -Root $dshBundleRoot -Path $expectedDshManifest
 
 $skillZipName = "pc-hardware-workbench-v$releaseName-installer.zip"
 $manualSkillZipName = "pc-hardware-workbench-v$releaseName-manual.zip"
@@ -481,51 +674,68 @@ try {
     Expand-Archive -LiteralPath $manualSkillZip -DestinationPath (Join-Path $verifyRoot "skill-manual")
     Expand-Archive -LiteralPath $portableZip -DestinationPath (Join-Path $verifyRoot "portable")
     Expand-Archive -LiteralPath $dshZip -DestinationPath (Join-Path $verifyRoot "dsh")
-    $packagedSkillOuter = Join-Path (Join-Path $verifyRoot "skill-installer") "pc-hardware-workbench-v$releaseName"
-    $packagedPortableOuter = Join-Path (Join-Path $verifyRoot "portable") "pc-hardware-portable-v$releaseName"
-    $packagedDshOuter = Join-Path (Join-Path $verifyRoot "dsh") "pc-hardware-workbench-deepseek-harness-v$releaseName"
+    $packagedInstallerRoot = Join-Path $verifyRoot "skill-installer"
+    $packagedManualRoot = Join-Path $verifyRoot "skill-manual"
+    $packagedPortableRoot = Join-Path $verifyRoot "portable"
+    $packagedDshRoot = Join-Path $verifyRoot "dsh"
+    $packagedSkillOuter = Join-Path $packagedInstallerRoot "pc-hardware-workbench-v$releaseName"
+    $packagedPortableOuter = Join-Path $packagedPortableRoot "pc-hardware-portable-v$releaseName"
+    $packagedDshOuter = Join-Path $packagedDshRoot "pc-hardware-workbench-deepseek-harness-v$releaseName"
     $packagedSkill = Join-Path $packagedSkillOuter "pc-hardware-workbench"
-    $packagedManualSkill = Join-Path (Join-Path $verifyRoot "skill-manual") "pc-hardware-workbench"
+    $packagedManualSkill = Join-Path $packagedManualRoot "pc-hardware-workbench"
     $packagedPortable = $packagedPortableOuter
     $packagedDshSkill = Join-Path $packagedDshOuter "skill\pc-hardware-workbench"
-    & powershell -NoProfile -ExecutionPolicy Bypass `
-        -File (Join-Path $RepositoryRoot "tools\check-package-sync.ps1") `
-        -LeftRoot $skillRoot -RightRoot $packagedSkill -IgnoreEolOnly
-    if ($LASTEXITCODE -ne 0) {
-        throw "Packaged Skill does not match the repository."
+
+    foreach ($packageCheck in @(
+        @{ Label = "Installer"; Root = $packagedInstallerRoot; Manifest = $expectedInstallerManifest },
+        @{ Label = "Manual"; Root = $packagedManualRoot; Manifest = $expectedManualManifest },
+        @{ Label = "Portable"; Root = $packagedPortableRoot; Manifest = $expectedPortableManifest },
+        @{ Label = "DSH"; Root = $packagedDshRoot; Manifest = $expectedDshManifest }
+    )) {
+        & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $RepositoryRoot "tools\check-package-sync.ps1") -RightRoot $packageCheck.Root -ExpectedManifest $packageCheck.Manifest
+        if ($LASTEXITCODE -ne 0) {
+            throw "$($packageCheck.Label) ZIP does not match its expected release manifest."
+        }
+        Assert-ReleaseDocumentLinks -Root $packageCheck.Root
     }
-    & powershell -NoProfile -ExecutionPolicy Bypass `
-        -File (Join-Path $RepositoryRoot "tools\check-package-sync.ps1") `
-        -LeftRoot $skillRoot -RightRoot $packagedManualSkill -IgnoreEolOnly
-    if ($LASTEXITCODE -ne 0) {
-        throw "Manual Skill ZIP does not match the repository."
+
+    foreach ($excludedDoc in @("CONTRIBUTING.md", "docs\skill-evolution\assets\orrery-preview.png")) {
+        if (Test-Path -LiteralPath (Join-Path $packagedSkillOuter $excludedDoc)) {
+            throw "Scheme B excluded document is present in Installer ZIP: $excludedDoc"
+        }
     }
-    & powershell -NoProfile -ExecutionPolicy Bypass `
-        -File (Join-Path $RepositoryRoot "tools\check-package-sync.ps1") `
-        -LeftRoot $skillRoot -RightRoot $packagedDshSkill -IgnoreEolOnly
-    if ($LASTEXITCODE -ne 0) {
-        throw "Packaged DSH Skill does not match the repository."
+    foreach ($packagedDoc in @($skillRootDocs + $bundleDocs)) {
+        if (-not (Test-Path -LiteralPath (Join-Path $packagedSkillOuter $packagedDoc) -PathType Leaf)) {
+            throw "Packaged Codex release is missing $packagedDoc."
+        }
+    }
+    foreach ($packagedDoc in @($releaseDocRelative, "TEST-REPORT.md")) {
+        if (-not (Test-Path -LiteralPath (Join-Path $packagedSkillOuter ($packagedDoc -replace '/', '\')) -PathType Leaf)) {
+            throw "Packaged Codex release is missing $packagedDoc."
+        }
+    }
+    foreach ($installerName in $installerNames) {
+        if (-not (Test-Path -LiteralPath (Join-Path $packagedSkillOuter $installerName) -PathType Leaf)) {
+            throw "Packaged Codex release is missing $installerName."
+        }
+    }
+    foreach ($requiredLayout in @(
+        @{ Path = (Join-Path $packagedSkill "SKILL.md"); Label = "Installer inner Skill entry" },
+        @{ Path = (Join-Path $packagedSkill "scripts"); Label = "Installer inner Skill scripts" },
+        @{ Path = (Join-Path $packagedSkill "references"); Label = "Installer inner Skill references" },
+        @{ Path = (Join-Path $packagedManualSkill "LICENSE"); Label = "Manual root LICENSE" },
+        @{ Path = (Join-Path $packagedManualSkill "SKILL.md"); Label = "Manual Skill entry" },
+        @{ Path = (Join-Path $packagedDshOuter "LICENSE"); Label = "DSH root LICENSE" },
+        @{ Path = (Join-Path $packagedDshSkill "SKILL.md"); Label = "DSH inner Skill entry" },
+        @{ Path = (Join-Path $packagedPortableOuter "LICENSE"); Label = "Portable root LICENSE" }
+    )) {
+        if (-not (Test-Path -LiteralPath $requiredLayout.Path)) {
+            throw "Packaged layout is missing $($requiredLayout.Label): $($requiredLayout.Path)"
+        }
     }
     foreach ($adapterFile in @("AGENTS.md", "DEEPSEEK.md", "README.md")) {
         if (-not (Test-Path -LiteralPath (Join-Path $packagedDshOuter $adapterFile) -PathType Leaf)) {
             throw "Packaged DSH adapter is missing $adapterFile."
-        }
-    }
-    foreach ($packagedDoc in @(
-        "README.en.md",
-        "CONTRIBUTING.md",
-        "SECURITY.md",
-        "docs\en\installation.md",
-        "docs\en\privacy-and-safety.md",
-        "adapters\dsh\README.md",
-        "docs\skill-evolution\assets\orrery-preview.png",
-        "docs\skill-evolution\assets\pchw-start-desktop.png",
-        "docs\skill-evolution\assets\pchw-permission-desktop.png",
-        "docs\skill-evolution\assets\pchw-result-desktop.png",
-        "docs\skill-evolution\assets\pchw-result-mobile.png"
-    )) {
-        if (-not (Test-Path -LiteralPath (Join-Path $packagedSkillOuter $packagedDoc) -PathType Leaf)) {
-            throw "Packaged Codex release is missing $packagedDoc."
         }
     }
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $packagedPortable "start.ps1") -SelfTest
@@ -536,6 +746,10 @@ try {
         & powershell -NoProfile -ExecutionPolicy Bypass -File $ValidatorPath $packagedSkill
         if ($LASTEXITCODE -ne 0) {
             throw "Packaged Skill validator failed."
+        }
+        & powershell -NoProfile -ExecutionPolicy Bypass -File $ValidatorPath $packagedManualSkill
+        if ($LASTEXITCODE -ne 0) {
+            throw "Packaged Manual Skill validator failed."
         }
         & powershell -NoProfile -ExecutionPolicy Bypass -File $ValidatorPath $packagedDshSkill
         if ($LASTEXITCODE -ne 0) {

@@ -7,9 +7,12 @@
 - 已安装兼容 PCHW Skill，只缺 SkillDock 应用与 Node：使用 Runtime-only；
 - 使用 Codex Desktop 并希望从当前对话打开操作面板：使用集成包。
 
-2.9.4-test.1 是当前 PCHW Skill/Portable 测试版。当前公开 SkillDock
-测试包是 `0.1.0-rc.8`；其用户包内嵌 PCHW `2.9.4-test.1`，使用 UI `1.2`、
-事件 `1.0` 与 required capabilities。安装用户包会备份替换已有 Skill。
+`2.9.5-test.1` 是本次 PCHW Skill/Portable 的公开测试版本；正式发行状态以
+GitHub Releases 为准。2026-12-22 已完成本地预构建与离线验收，远端 CI 与正式公开发行
+仍以最终发布记录为准。当前公开 SkillDock 整合测试包是 `0.1.0-rc.8`，用户包内嵌
+PCHW `2.9.4-test.1`，使用 contract `1.0.0`、UI `1.2`、事件 `1.0` 与
+required capabilities；安装会备份替换已有 Skill。若要保留独立 PCHW
+`2.9.5-test.1`，应使用 Runtime-only rc.8 的跨包组合，该组合仍为 PENDING。
 `0.1.0-rc.5 + PCHW 2.9.0` 和 `0.1.0-rc.4 + PCHW 2.8.0` 作为历史测试线保留。
 rc.8 的 Clean Windows 签收仍为 PENDING。不要把不同版本 Skill 混装。
 

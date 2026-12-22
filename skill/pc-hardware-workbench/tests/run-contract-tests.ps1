@@ -26,22 +26,14 @@ function Quote-Argument {
 
 function Invoke-CapturedProcess {
     param([string[]]$Arguments)
-
-    $startInfo = New-Object System.Diagnostics.ProcessStartInfo
-    $startInfo.FileName = $powershell
-    $startInfo.Arguments = ($Arguments | ForEach-Object { Quote-Argument $_ }) -join " "
-    $startInfo.UseShellExecute = $false
-    $startInfo.CreateNoWindow = $true
-    $startInfo.RedirectStandardOutput = $true
-    $startInfo.RedirectStandardError = $true
-    $process = [System.Diagnostics.Process]::Start($startInfo)
-    $stdout = $process.StandardOutput.ReadToEnd()
-    $stderr = $process.StandardError.ReadToEnd()
-    $process.WaitForExit()
+    . (Join-Path $PSScriptRoot "..\scripts\pcwb-process-lifecycle.ps1")
+    $result = Invoke-PcwbManagedProcess -FilePath $powershell -Arguments $Arguments -TimeoutMilliseconds 30000 -CleanupTimeoutMilliseconds 8000
+    if ($result.CleanupStatus -eq "failed") { throw "Contract child cleanup failed: $($result.CleanupError)" }
+    if ($result.TimedOut) { throw "Contract child timed out." }
     return [pscustomobject]@{
-        ExitCode = $process.ExitCode
-        Stdout = $stdout
-        Stderr = $stderr
+        ExitCode = $result.ExitCode
+        Stdout = $result.Stdout
+        Stderr = $result.Stderr
     }
 }
 

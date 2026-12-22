@@ -10,7 +10,8 @@ Use [risk-taxonomy.md](risk-taxonomy.md) for the hazard and evidence model and
 
 ## First-contact state machine
 
-Apply these levels in order. A lower level never overrides an unresolved higher
+Treat these levels as risk priorities, not a fixed questionnaire; collect only
+what selects the next branch. A lower level never overrides an unresolved higher
 one:
 
 1. **Physical safety:** burning smell, smoke, sparks, liquid, damaged connectors,

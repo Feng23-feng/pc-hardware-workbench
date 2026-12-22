@@ -32,24 +32,18 @@ function Invoke-Process {
         [string[]]$Arguments
     )
 
-    $startInfo = New-Object System.Diagnostics.ProcessStartInfo
-    $startInfo.FileName = $powershell
-    $startInfo.Arguments = (
+    . (Join-Path $PSScriptRoot "..\scripts\pcwb-process-lifecycle.ps1")
+    $fullArguments = @(
         @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $ScriptPath) + $Arguments |
-            ForEach-Object { Quote-Argument $_ }
-    ) -join " "
-    $startInfo.UseShellExecute = $false
-    $startInfo.CreateNoWindow = $true
-    $startInfo.RedirectStandardOutput = $true
-    $startInfo.RedirectStandardError = $true
-    $process = [System.Diagnostics.Process]::Start($startInfo)
-    $stdout = $process.StandardOutput.ReadToEnd()
-    $stderr = $process.StandardError.ReadToEnd()
-    $process.WaitForExit()
+            ForEach-Object { [string]$_ }
+    )
+    $result = Invoke-PcwbManagedProcess -FilePath $powershell -Arguments $fullArguments -TimeoutMilliseconds 30000 -CleanupTimeoutMilliseconds 8000
+    if ($result.CleanupStatus -eq "failed") { throw "Hardware case report cleanup failed: $($result.CleanupError)" }
+    if ($result.TimedOut) { throw "Hardware case report process timed out." }
     return [pscustomobject]@{
-        ExitCode = $process.ExitCode
-        Stdout = $stdout
-        Stderr = $stderr
+        ExitCode = $result.ExitCode
+        Stdout = $result.Stdout
+        Stderr = $result.Stderr
     }
 }
 

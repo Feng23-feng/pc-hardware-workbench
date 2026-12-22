@@ -17,6 +17,33 @@ function Assert-True {
     }
 }
 
+function Invoke-RendererWithCsv {
+    param(
+        [Parameter(Mandatory = $true)][string]$Name,
+        [Parameter(Mandatory = $true)][string]$Csv
+    )
+    $inputPath = Join-Path $tempRoot "$Name.csv"
+    $outputPath = Join-Path $tempRoot "$Name.svg"
+    [IO.File]::WriteAllText($inputPath, $Csv, $utf8)
+    & $resolvedRenderer `
+        -Path $inputPath `
+        -OutputPath $outputPath `
+        -ProfilePath $resolvedProfile `
+        -ProfileId $profileId `
+        -GpuIdentity "RTX 5070 Ti Laptop" `
+        -RawToolIdentity $rawToolIdentity `
+        -DisplayToolIdentity $displayToolIdentity | Out-Null
+    return Get-Content -Raw -LiteralPath $outputPath -Encoding UTF8
+}
+
+function Get-JunctionGroup {
+    param([Parameter(Mandatory = $true)][string]$Svg)
+    return [regex]::Match(
+        $Svg,
+        '(?s)<g data-lane="junction" data-valid-samples="(?<valid>\d+)" data-total-samples="(?<total>\d+)" data-rendered-segments="(?<segments>\d+)">(?<body>.*?)</g>'
+    )
+}
+
 $resolvedRenderer = (Resolve-Path -LiteralPath $RendererPath).Path
 $resolvedProfile = (Resolve-Path -LiteralPath $ProfilePath).Path
 $powershell = (Get-Command powershell.exe -ErrorAction Stop).Source
@@ -243,6 +270,89 @@ try {
         $ErrorActionPreference = "Stop"
     }
     Assert-True ($missingExitCode -eq 2) "Memory renderer accepted input without a memory clock."
+
+    $continuousGapSvg = Invoke-RendererWithCsv -Name "temperature-continuous-gap" -Csv @'
+"Date","Time","显存频率 [MHz]","GPU Memory Junction Temperature [°C]"
+"2026-11-03","12:00:00","1750","40"
+"2026-11-03","12:00:01","1750","41"
+"2026-11-03","12:00:02","1750",""
+"2026-11-03","12:00:03","1750",""
+"2026-11-03","12:00:04","1750",""
+"2026-11-03","12:00:05","1750","42"
+"2026-11-03","12:00:06","1750","43"
+'@
+    $continuousGroup = Get-JunctionGroup -Svg $continuousGapSvg
+    Assert-True $continuousGroup.Success "Continuously gapped temperature did not produce a junction lane."
+    Assert-True ($continuousGroup.Groups["valid"].Value -eq "4") "Continuous gaps changed the valid temperature count."
+    Assert-True ($continuousGroup.Groups["total"].Value -eq "7") "Continuous gaps changed the source time sample count."
+    Assert-True ($continuousGroup.Groups["segments"].Value -eq "2") "Continuous gaps did not split the temperature line into two segments."
+    Assert-True (
+        ([regex]::Matches($continuousGroup.Groups["body"].Value, "<polyline")).Count -eq 2
+    ) "Continuous gaps were not rendered as two separate polylines."
+    Assert-True (
+        $continuousGroup.Groups["body"].Value.Contains("valid 4/7") -and
+        $continuousGroup.Groups["body"].Value.Contains("min 40.0") -and
+        $continuousGroup.Groups["body"].Value.Contains("mean 41.5") -and
+        $continuousGroup.Groups["body"].Value.Contains("max 43.0")
+    ) "Temperature statistics do not use only the four valid samples."
+    $continuousPolylines = @(
+        [regex]::Matches($continuousGroup.Groups["body"].Value, '<polyline points="([^"]+)"')
+    )
+    $firstGapEnd = [double](
+        $continuousPolylines[0].Groups[1].Value.Split(" ")[-1].Split(",")[0]
+    )
+    $secondGapStart = [double](
+        $continuousPolylines[1].Groups[1].Value.Split(" ")[0].Split(",")[0]
+    )
+    Assert-True (
+        $secondGapStart -gt ($firstGapEnd + 700)
+    ) "Continuous gaps were compressed or joined instead of retaining original time positions."
+
+    $edgeGapSvg = Invoke-RendererWithCsv -Name "temperature-edge-gaps" -Csv @'
+"Date","Time","显存频率 [MHz]","GPU Memory Junction Temperature [°C]"
+"2026-11-03","12:00:00","1750",""
+"2026-11-03","12:00:01","1750","50"
+"2026-11-03","12:00:02","1750","51"
+"2026-11-03","12:00:03","1750",""
+'@
+    $edgeGroup = Get-JunctionGroup -Svg $edgeGapSvg
+    Assert-True (
+        $edgeGroup.Success -and
+        $edgeGroup.Groups["valid"].Value -eq "2" -and
+        $edgeGroup.Groups["total"].Value -eq "4" -and
+        $edgeGroup.Groups["segments"].Value -eq "1" -and
+        ([regex]::Matches($edgeGroup.Groups["body"].Value, "<polyline")).Count -eq 1
+    ) "Leading or trailing temperature gaps changed the valid samples or created a fake segment."
+
+    $singlePointSvg = Invoke-RendererWithCsv -Name "temperature-single-point" -Csv @'
+"Date","Time","显存频率 [MHz]","GPU Memory Junction Temperature [°C]"
+"2026-11-03","12:00:00","1750",""
+"2026-11-03","12:00:01","1750","60"
+"2026-11-03","12:00:02","1750",""
+"2026-11-03","12:00:03","1750",""
+'@
+    $singlePointGroup = Get-JunctionGroup -Svg $singlePointSvg
+    Assert-True (
+        $singlePointGroup.Success -and
+        $singlePointGroup.Groups["valid"].Value -eq "1" -and
+        $singlePointGroup.Groups["total"].Value -eq "4" -and
+        $singlePointGroup.Groups["segments"].Value -eq "1" -and
+        ([regex]::Matches($singlePointGroup.Groups["body"].Value, "<polyline")).Count -eq 0 -and
+        ([regex]::Matches($singlePointGroup.Groups["body"].Value, "<circle")).Count -eq 1
+    ) "A single valid temperature sample was connected, dropped, or treated as zero."
+
+    $allMissingSvg = Invoke-RendererWithCsv -Name "temperature-all-missing" -Csv @'
+"Date","Time","显存频率 [MHz]","GPU Memory Junction Temperature [°C]"
+"2026-11-03","12:00:00","1750",""
+"2026-11-03","12:00:01","1750",""
+"2026-11-03","12:00:02","1750",""
+'@
+    Assert-True (
+        -not $allMissingSvg.Contains('data-lane="junction"')
+    ) "An entirely missing temperature column was rendered as a numeric series."
+    Assert-True (
+        $allMissingSvg.Contains('data-lane="raw"')
+    ) "The valid memory clock lane disappeared when temperature was entirely missing."
 
     if ($failures.Count -gt 0) {
         Write-Host "Memory basis regression: FAIL" -ForegroundColor Red

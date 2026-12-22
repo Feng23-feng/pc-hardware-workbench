@@ -1,43 +1,39 @@
 ﻿<#
 .SYNOPSIS
-    比较两棵 skill 树（例如仓库工作树 vs 交付包解包目录），区分“真内容差异”与“仅换行符/BOM 差异”。
+    比较两棵 Skill 树，或按构建期预期清单验证完整发行目录。
 
 .DESCRIPTION
-    逐文件读取，按以下顺序判定：
+    默认 TreeCompare 模式保留原有完整树比较：
       1) 原始字节完全一致          -> SAME
-      2) 去掉 BOM、CRLF 归一化后一致 -> EOL-ONLY（不影响运行，可忽略）
-      3) 其余                      -> CONTENT（需要人工处理；默认导致 exit 1）
+      2) 去 BOM / CRLF 归一化后一致 -> EOL-ONLY（可忽略）
+      3) 其他差异 / onlyLeft / onlyRight -> FAIL
 
-    PowerShell 5.1 友好：不使用任何 7+ 语法。
-
-.PARAMETER LeftRoot
-    左侧根目录（通常为仓库里的 skill 目录）。
-
-.PARAMETER RightRoot
-    右侧根目录（通常为交付包里展开的 skill 目录）。
-
-.PARAMETER IgnoreEolOnly
-    只报告 CONTENT 差异，EOL-ONLY 视为通过（默认关闭，便于看到全貌）。
-
-.PARAMETER IgnoreTrailingWhitespace
-    比较前去掉每行行尾空白（用于“只差行尾空格”的场景）。
-
-.EXAMPLE
-    .\check-package-sync.ps1 -LeftRoot .\skill\pc-hardware-workbench -RightRoot ..\pkg\skill\pc-hardware-workbench
-
-.NOTES
-    退出码：0 = 无 CONTENT 差异；1 = 存在 CONTENT 差异；2 = 参数或路径错误。
+    ManifestCompare 模式按 CSV RelativePath,Length,Sha256 逐项验证真实解包树：
+      - 精确检查文件集合、每个文件长度与原始 SHA-256；
+      - 缺少、额外、长度、哈希或重复/异常路径均失败；
+      - 不提供忽略差异或仅检查计数的开关。
 #>
-[CmdletBinding()]
+[CmdletBinding(DefaultParameterSetName = 'TreeCompare')]
 param(
-    [Parameter(Mandatory = $true)][string]$LeftRoot,
-    [Parameter(Mandatory = $true)][string]$RightRoot,
+    [Parameter(Mandatory = $true, ParameterSetName = 'TreeCompare')]
+    [string]$LeftRoot,
+
+    [Parameter(Mandatory = $true)]
+    [string]$RightRoot,
+
+    [Parameter(Mandatory = $true, ParameterSetName = 'ManifestCompare')]
+    [string]$ExpectedManifest,
+
+    [Parameter(ParameterSetName = 'TreeCompare')]
     [switch]$IgnoreEolOnly,
+
+    [Parameter(ParameterSetName = 'TreeCompare')]
     [switch]$IgnoreTrailingWhitespace
 )
 
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'release-payload.ps1')
 
 function Resolve-Root([string]$Path, [string]$Name) {
     if (-not (Test-Path -LiteralPath $Path -PathType Container)) {
@@ -45,6 +41,141 @@ function Resolve-Root([string]$Path, [string]$Name) {
         exit 2
     }
     return (Resolve-Path -LiteralPath $Path).ProviderPath.TrimEnd('\')
+}
+
+if ($PSCmdlet.ParameterSetName -eq 'ManifestCompare') {
+    $right = Resolve-Root $RightRoot 'right'
+    if (-not (Test-Path -LiteralPath $ExpectedManifest -PathType Leaf)) {
+        Write-Host ("[expected] 清单不存在: {0}" -f $ExpectedManifest) -ForegroundColor Red
+        exit 2
+    }
+    try {
+        $expectedRows = @(Import-Csv -LiteralPath $ExpectedManifest -Encoding UTF8)
+    }
+    catch {
+        Write-Host ("[expected] 清单无法读取: {0}" -f $_.Exception.Message) -ForegroundColor Red
+        exit 2
+    }
+    if ($expectedRows.Count -eq 0) {
+        Write-Host '[expected] 清单为空。' -ForegroundColor Red
+        exit 2
+    }
+    $expected = New-Object 'System.Collections.Generic.Dictionary[string,object]' ([StringComparer]::OrdinalIgnoreCase)
+    $manifestErrors = New-Object 'System.Collections.Generic.List[string]'
+    foreach ($row in $expectedRows) {
+        $names = @($row.PSObject.Properties.Name)
+        foreach ($required in @('RelativePath', 'Length', 'Sha256')) {
+            if ($names -notcontains $required) {
+                $manifestErrors.Add("清单缺少列: $required") | Out-Null
+            }
+        }
+        if ($manifestErrors.Count -gt 0) {
+            continue
+        }
+        try {
+            $relative = ConvertTo-ReleaseRelativePath ([string]$row.RelativePath)
+        }
+        catch {
+            $manifestErrors.Add("异常路径: $($row.RelativePath)") | Out-Null
+            continue
+        }
+        if ($expected.ContainsKey($relative)) {
+            $manifestErrors.Add("重复路径（忽略大小写）: $relative") | Out-Null
+            continue
+        }
+        $length = [int64]0
+        if (-not [int64]::TryParse([string]$row.Length, [ref]$length) -or $length -lt 0) {
+            $manifestErrors.Add("无效长度: $relative") | Out-Null
+            continue
+        }
+        if ([string]$row.Sha256 -notmatch '^[0-9A-Fa-f]{64}$') {
+            $manifestErrors.Add("无效 SHA-256: $relative") | Out-Null
+            continue
+        }
+        $expected.Add($relative, [pscustomobject]@{
+            RelativePath = $relative
+            Length = $length
+            Sha256 = ([string]$row.Sha256).ToUpperInvariant()
+        })
+    }
+    if ($manifestErrors.Count -gt 0) {
+        Write-Host "Manifest compare: FAIL (expected manifest)" -ForegroundColor Red
+        foreach ($errorMessage in $manifestErrors) {
+            Write-Host ("- " + $errorMessage) -ForegroundColor Red
+        }
+        exit 2
+    }
+    try {
+        $actual = Get-ReleaseTreeFileMap $right
+    }
+    catch {
+        Write-Host ("[right] 目录无法验证: {0}" -f $_.Exception.Message) -ForegroundColor Red
+        exit 2
+    }
+
+    $onlyExpected = New-Object 'System.Collections.Generic.List[string]'
+    $onlyActual = New-Object 'System.Collections.Generic.List[string]'
+    $lengthMismatch = New-Object 'System.Collections.Generic.List[string]'
+    $hashMismatch = New-Object 'System.Collections.Generic.List[string]'
+    $matched = 0
+    foreach ($relative in @($expected.Keys | Sort-Object -CaseSensitive)) {
+        if (-not $actual.ContainsKey($relative)) {
+            $onlyExpected.Add($relative) | Out-Null
+            continue
+        }
+        $expectedRow = $expected[$relative]
+        $actualPath = [string]$actual[$relative]
+        $actualLength = (Get-Item -LiteralPath $actualPath).Length
+        if ($actualLength -ne $expectedRow.Length) {
+            $lengthMismatch.Add(("{0} (expected={1}, actual={2})" -f $relative, $expectedRow.Length, $actualLength)) | Out-Null
+            continue
+        }
+        $actualHash = (Get-FileHash -LiteralPath $actualPath -Algorithm SHA256).Hash.ToUpperInvariant()
+        if ($actualHash -cne $expectedRow.Sha256) {
+            $hashMismatch.Add(("{0} (expected={1}, actual={2})" -f $relative, $expectedRow.Sha256, $actualHash)) | Out-Null
+            continue
+        }
+        $matched++
+    }
+    foreach ($relative in @($actual.Keys | Sort-Object -CaseSensitive)) {
+        if (-not $expected.ContainsKey($relative)) {
+            $onlyActual.Add($relative) | Out-Null
+        }
+    }
+
+    Write-Host ''
+    Write-Host ('right : ' + $right)
+    Write-Host ('manifest: ' + (Resolve-Path -LiteralPath $ExpectedManifest).ProviderPath)
+    Write-Host ('files: expected={0} actual={1} matched={2} only-expected={3} only-actual={4} length-mismatch={5} sha256-mismatch={6}' -f `
+        $expected.Count, $actual.Count, $matched, $onlyExpected.Count, $onlyActual.Count, $lengthMismatch.Count, $hashMismatch.Count)
+    foreach ($label in @('ONLY-EXPECTED', 'ONLY-ACTUAL', 'LENGTH-MISMATCH', 'SHA256-MISMATCH')) {
+        $values = @(switch ($label) {
+            'ONLY-EXPECTED' { $onlyExpected }
+            'ONLY-ACTUAL' { $onlyActual }
+            'LENGTH-MISMATCH' { $lengthMismatch }
+            default { $hashMismatch }
+        })
+        if ($values.Count -gt 0) {
+            Write-Host ("[{0}]" -f $label) -ForegroundColor Red
+            foreach ($value in $values) {
+                Write-Host ('  - ' + $value) -ForegroundColor Red
+            }
+        }
+    }
+    $failing = (
+        $onlyExpected.Count -gt 0 -or
+        $onlyActual.Count -gt 0 -or
+        $lengthMismatch.Count -gt 0 -or
+        $hashMismatch.Count -gt 0
+    )
+    if ($failing) {
+        Write-Host ''
+        Write-Host 'RESULT: FAIL' -ForegroundColor Red
+        exit 1
+    }
+    Write-Host ''
+    Write-Host 'RESULT: PASS' -ForegroundColor Green
+    exit 0
 }
 
 function Read-NormalizedText([string]$FullPath) {
@@ -136,8 +267,8 @@ if ($content.Count -gt 0) {
     Write-Host '[CONTENT] 真实内容差异' -ForegroundColor Red
     foreach ($d in $content) {
         Write-Host ('  ! {0} (line {1}, left={2} lines, right={3} lines)' -f $d.Path, $d.Line, $d.LeftLen, $d.RightLen) -ForegroundColor Red
-        Write-Host ('      left : ' + $d.LeftText)
-        Write-Host ('      right: ' + $d.RightText)
+        Write-Host ('      left : ' + $d.LeftText) -ForegroundColor Red
+        Write-Host ('      right: ' + $d.RightText) -ForegroundColor Red
     }
 }
 

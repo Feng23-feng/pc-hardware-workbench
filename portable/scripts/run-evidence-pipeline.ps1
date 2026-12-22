@@ -59,6 +59,7 @@ $analyzerPath = Join-Path $PSScriptRoot "analyze-telemetry.ps1"
 $normalizerPath = Join-Path $PSScriptRoot "normalize-telemetry.ps1"
 $rendererPath = Join-Path $PSScriptRoot "render-telemetry-chart.ps1"
 $templatePath = Join-Path (Split-Path -Parent $PSScriptRoot) "assets/evidence-card-template.html"
+$processLifecyclePath = Join-Path $PSScriptRoot "pcwb-process-lifecycle.ps1"
 
 function Stop-WithInputError {
     param([Parameter(Mandatory = $true)][string]$Message)
@@ -72,12 +73,13 @@ function Stop-WithPipelineError {
     exit 1
 }
 
-foreach ($required in @($pathHelper, $analyzerPath, $normalizerPath, $rendererPath, $templatePath)) {
+foreach ($required in @($pathHelper, $analyzerPath, $normalizerPath, $rendererPath, $templatePath, $processLifecyclePath)) {
     if (-not (Test-Path -LiteralPath $required -PathType Leaf)) {
         Stop-WithPipelineError "Required evidence-pipeline file is missing: $required"
     }
 }
 . $pathHelper
+. $processLifecyclePath
 
 $usesTimeWindow = $WarmupSeconds -gt 0 -or $DurationSeconds -gt 0
 $usesRowWindow = $WarmupRows -gt 0 -or $MaxRows -gt 0
@@ -125,11 +127,21 @@ function Invoke-PipelineChild {
         [Parameter(Mandatory = $true)][string]$Description
     )
 
-    $output = & $powershellExe -NoProfile -ExecutionPolicy Bypass -File $ScriptPath @Arguments 2>&1
-    $exitCode = $LASTEXITCODE
-    $text = (@($output) | ForEach-Object { $_.ToString() }) -join "`n"
-    if ($exitCode -ne 0) {
-        throw "$Description failed with exit code $exitCode.`n$text"
+    $childResult = Invoke-PcwbManagedProcess `
+        -FilePath $powershellExe `
+        -Arguments (@("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $ScriptPath) + $Arguments) `
+        -TimeoutMilliseconds 300000 `
+        -CleanupTimeoutMilliseconds 10000
+    $text = (@([string]$childResult.Stdout, [string]$childResult.Stderr) |
+        Where-Object { -not [string]::IsNullOrEmpty($_) }) -join "`n"
+    if ($childResult.CleanupStatus -eq "failed") {
+        throw "$Description could not clean its owned process tree.`n$text"
+    }
+    if ($childResult.TimedOut) {
+        throw "$Description timed out after 300000 ms.`n$text"
+    }
+    if ($childResult.ExitCode -ne 0) {
+        throw "$Description failed with exit code $($childResult.ExitCode).`n$text"
     }
     return $text
 }

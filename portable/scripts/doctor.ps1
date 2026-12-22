@@ -138,6 +138,8 @@ if ($null -ne $resolvedRoot) {
         "scripts/analyze-presentmon.ps1",
         "scripts/pcwb.ps1",
         "scripts/pcwb-evidence.ps1",
+        "scripts/pcwb-process-lifecycle.ps1",
+        "scripts/pcwb-job-supervisor.ps1",
         "scripts/pcwb-child-runner.ps1",
         "schemas/pcwb-result.schema.json",
         "scripts/skilldock/launch-panel.ps1",

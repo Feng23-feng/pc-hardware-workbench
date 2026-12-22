@@ -33,33 +33,22 @@ function Invoke-Process {
         [string[]]$Arguments
     )
 
-    $startInfo = New-Object System.Diagnostics.ProcessStartInfo
-    $startInfo.FileName = $powershell
-    $startInfo.Arguments = (
+    . (Join-Path $PSScriptRoot "..\scripts\pcwb-process-lifecycle.ps1")
+    $fullArguments = @(
         @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $ScriptPath) + $Arguments |
-            ForEach-Object { Quote-Argument $_ }
-    ) -join " "
-    $startInfo.UseShellExecute = $false
-    $startInfo.CreateNoWindow = $true
-    $startInfo.RedirectStandardOutput = $true
-    $startInfo.RedirectStandardError = $true
-    $process = [System.Diagnostics.Process]::Start($startInfo)
-    $stdoutTask = $process.StandardOutput.ReadToEndAsync()
-    $stderrTask = $process.StandardError.ReadToEndAsync()
-    if (-not $process.WaitForExit(30000)) {
-        try {
-            $process.Kill()
-        }
-        catch {
-        }
+            ForEach-Object { [string]$_ }
+    )
+    $result = Invoke-PcwbManagedProcess -FilePath $powershell -Arguments $fullArguments -TimeoutMilliseconds 30000 -CleanupTimeoutMilliseconds 8000
+    if ($result.CleanupStatus -eq "failed") {
+        throw "Process cleanup failed: $ScriptPath ($($result.CleanupError))"
+    }
+    if ($result.TimedOut) {
         throw "Process timed out: $ScriptPath"
     }
-    $stdout = $stdoutTask.Result
-    $stderr = $stderrTask.Result
     return [pscustomobject]@{
-        ExitCode = $process.ExitCode
-        Stdout = $stdout
-        Stderr = $stderr
+        ExitCode = $result.ExitCode
+        Stdout = $result.Stdout
+        Stderr = $result.Stderr
     }
 }
 

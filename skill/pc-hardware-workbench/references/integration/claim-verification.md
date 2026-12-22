@@ -31,7 +31,10 @@ current local read supplied it.
 On a decision-critical branch, ask one closed question before using the value:
 whether it was just checked and whether it changed afterward. Do not continue
 tuning, safety, purchase, or baseline work from the historical value while that
-answer is missing.
+answer is missing. When this branch is triggered, first label the values as
+historical/unverified, then ask only the closed confirmation question. Do not
+respond to "do not ask" by collecting other tuning-gate facts in the same turn;
+wait for that one confirmation first.
 
 ## Workflow
 

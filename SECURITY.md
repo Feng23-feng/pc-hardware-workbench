@@ -2,8 +2,8 @@
 
 ## Supported version
 
-Security fixes target the current release candidate and the latest published
-stable version after release.
+Security fixes target the current PCHW 2.9.5 public test version and the latest
+published release.
 
 ## Report privately
 
@@ -17,9 +17,9 @@ Do not open a public issue for:
 - unsafe guidance that could cause hardware damage;
 - a bundled artifact with an unexpected hash or signature.
 
-Use GitHub private vulnerability reporting after the repository is published.
-Until then, send the maintainer a minimal private report outside the public
-issue tracker.
+Use GitHub private vulnerability reporting when available. If the reporting
+entry point is unavailable, send the maintainer a minimal private report instead
+of opening a public issue.
 
 Include:
 

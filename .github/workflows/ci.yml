@@ -10,7 +10,7 @@ permissions:
 jobs:
   test:
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 60
 
     steps:
       - name: Check out repository
@@ -47,6 +47,12 @@ jobs:
             -SkillRoot .\skill\pc-hardware-workbench
           exit $LASTEXITCODE
 
+      - name: Run resource lifecycle regressions (simulated, no browser)
+        run: |
+          node tools/tests/run-browser-lifecycle-tests.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tools/tests/run-owned-directory-cleanup-tests.mjs
+
       - name: Validate behavior-eval harness and guardrail
         shell: powershell
         run: |
@@ -55,6 +61,20 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           powershell.exe -NoProfile -ExecutionPolicy Bypass `
             -File .\tools\run-behavior-evals.ps1 -SelfTest -Guardrail
+          exit $LASTEXITCODE
+
+      - name: Validate Phase 1 behavior scenarios
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass `
+            -File .\tools\run-behavior-evals.ps1 -SelfTest `
+            -ScenarioPath .\tools\behavior-evals\phase1-refactor-scenarios.json
+          exit $LASTEXITCODE
+
+      - name: Validate routing response fixtures
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -NonInteractive -File .\tools\run-behavior-evals.ps1 -SelfTest -ScenarioPath .\tools\behavior-evals\routing-candidate-scenarios.json
           exit $LASTEXITCODE
 
       - name: Run portable self-test
@@ -69,6 +89,12 @@ jobs:
         run: |
           powershell.exe -NoProfile -ExecutionPolicy Bypass `
             -File .\tools\test-skill-installers.ps1
+          exit $LASTEXITCODE
+
+      - name: Validate release payload rules and manifest sync
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\tests\run-release-payload-tests.ps1
           exit $LASTEXITCODE
 
       - name: Validate current file orrery

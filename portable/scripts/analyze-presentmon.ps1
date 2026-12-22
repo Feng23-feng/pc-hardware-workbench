@@ -10,7 +10,15 @@ param(
 
     [double]$SpikeMultiplier = 2.0,
 
-    [string]$OutputPath
+    [string]$OutputPath,
+
+    [ValidateRange(1, 2147483647)]
+    [int]$ProcessId,
+    [ValidatePattern('(?i)\A0x[0-9a-f]{1,16}\z')]
+    [string]$SwapChainAddress,
+    [double]$CountAboveMs,
+    [switch]$CompactJson,
+    [switch]$SummaryOnly
 )
 
 Set-StrictMode -Version Latest
@@ -178,6 +186,12 @@ function Get-FrameTimeMetrics {
     }
 }
 
+if ($SummaryOnly -and $Format -ne 'Json') {
+    Stop-WithInputError '-SummaryOnly requires -Format Json.'
+}
+if ($CompactJson -and $Format -ne 'Json') {
+    Stop-WithInputError '-CompactJson requires -Format Json.'
+}
 if ($SpikeMultiplier -lt 1.1) {
     Stop-WithInputError "SpikeMultiplier must be at least 1.1."
 }
@@ -243,6 +257,27 @@ if ([string]::IsNullOrWhiteSpace($frameTimeColumn)) {
     Stop-WithInputError "PresentMon CSV has no recognized frame-time column."
 }
 
+$filterPid = $PSBoundParameters.ContainsKey('ProcessId')
+$filterChain = $PSBoundParameters.ContainsKey('SwapChainAddress')
+$countAbove = $PSBoundParameters.ContainsKey('CountAboveMs')
+if (($filterPid -or $filterChain -or $countAbove) -and $Format -ne 'Json') {
+    Stop-WithInputError 'Exact selection and threshold counts require -Format Json.'
+}
+if ($countAbove -and ($CountAboveMs -lt 0 -or [double]::IsNaN($CountAboveMs) -or [double]::IsInfinity($CountAboveMs))) {
+    Stop-WithInputError 'CountAboveMs must be finite and nonnegative.'
+}
+if (($filterPid -and !$processIdColumn) -or ($filterChain -and !$swapChainColumn) -or
+    (($filterPid -or $filterChain) -and (!$applicationColumn -or [string]::IsNullOrWhiteSpace($ProcessName)))) {
+    Stop-WithInputError 'Exact selection requires ProcessName and the requested identifier columns.'
+}
+function ConvertTo-ChainKey([string]$Address) {
+    $hex = $Address.Trim()
+    if ($hex -notmatch '\A0x[0-9a-fA-F]{1,16}\z') { return $null }
+    return '0x' + $hex.Substring(2).PadLeft(16, '0').ToUpperInvariant()
+}
+if ($filterChain) { $targetChain = ConvertTo-ChainKey $SwapChainAddress }
+$excludedIdentifiers = 0
+$invalidFilterPids = 0
 $warnings = New-Object System.Collections.Generic.List[string]
 $parsedFrames = New-Object System.Collections.Generic.List[object]
 $invalidRows = 0
@@ -255,6 +290,26 @@ foreach ($row in $rows) {
     if (-not [string]::IsNullOrWhiteSpace($ProcessName) -and
         $application -ine $ProcessName.Trim()) {
         continue
+    }
+    if ($filterPid) {
+        $pidText = ([string](Get-RowValue $row $processIdColumn)).Trim()
+        $candidateId = 0
+        if ($pidText -notmatch '^[0-9]+$' -or ![int]::TryParse($pidText, [ref]$candidateId) -or $candidateId -lt 1) {
+            $invalidFilterPids++
+            $excludedIdentifiers++
+            continue
+        }
+        if ($candidateId -ne $ProcessId) {
+            $excludedIdentifiers++
+            continue
+        }
+    }
+    if ($filterChain) {
+        $chain = ConvertTo-ChainKey ([string](Get-RowValue $row $swapChainColumn))
+        if (!$chain -or $chain -ne $targetChain) {
+            $excludedIdentifiers++
+            continue
+        }
     }
     $presentFrameTimeMs = if ($presentFrameTimeColumn) {
         ConvertFrom-InvariantNumber (Get-RowValue $row $presentFrameTimeColumn)
@@ -322,7 +377,7 @@ foreach ($row in $rows) {
         Index = $rowIndex
         Application = $application
         ProcessID = $parsedPid
-        SwapChainAddress = if ($swapChainColumn) {
+        SwapChainAddress = if ($filterChain) { $targetChain } elseif ($swapChainColumn) {
             ([string](Get-RowValue $row $swapChainColumn)).Trim()
         }
         else {
@@ -735,6 +790,34 @@ $result = [pscustomobject][ordered]@{
     )
 }
 
+if ($filterPid -or $filterChain) {
+    $result.scope['identifierFilter'] = [ordered]@{
+        processId = if ($filterPid) { $ProcessId } else { $null }
+        swapChain = if ($filterChain) { $targetChain } else { $null }
+        excludedRowsWithinProcessName = $excludedIdentifiers
+        invalidPidRows = if ($filterPid) { $invalidFilterPids } else { $null }
+    }
+}
+if ($countAbove) {
+    $hits = 0
+    foreach ($ms in $frameTimes) { if ($ms -gt $CountAboveMs) { $hits++ } }
+    $result.analysis['strictlyAbove'] = [ordered]@{ thresholdMs = $CountAboveMs; count = $hits }
+}
+
+# Project only after filtering, optional counts and warnings are final.
+# A summary is not a full schemaVersion=1 record with empty spike arrays.
+if ($SummaryOnly) {
+    $result = [pscustomobject][ordered]@{
+        summaryVersion = 1
+        source = $result.source
+        columns = $result.columns
+        scope = $result.scope
+        analysis = $result.analysis
+        warnings = $result.warnings
+        boundaries = $result.boundaries
+    }
+}
+
 $output = if ($Format -eq "Markdown") {
     $markdown = New-Object System.Collections.Generic.List[string]
     $markdown.Add("# PresentMon frame-time report") | Out-Null
@@ -816,7 +899,7 @@ $output = if ($Format -eq "Markdown") {
     $markdown -join "`r`n"
 }
 else {
-    $result | ConvertTo-Json -Depth 10
+    $result | ConvertTo-Json -Depth 10 -Compress:$CompactJson
 }
 
 if (-not [string]::IsNullOrWhiteSpace($OutputPath)) {

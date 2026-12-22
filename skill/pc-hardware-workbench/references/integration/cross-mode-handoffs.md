@@ -2,6 +2,13 @@
 
 Use this reference when a request spans inventory, diagnosis, tuning, or purchase. The suite is integrated at the entry point, but safety and cost decisions still happen in separate phases.
 
+Start with the capability that answers the current decision. When the user
+explicitly requests a later decision in the same task, that request is
+sufficient to continue into that capability; do not ask again merely to cross a
+mode boundary. Continue only when the prior output or evidence changes the next
+decision, and stop when the evidence cannot support it. Carry device identity,
+evidence limits, and unresolved state forward.
+
 ## Mode matrix
 
 | Current mode | Default output | Allowed next mode | Do not do by default |
@@ -110,7 +117,9 @@ Tuning may be the cheapest useful action in a purchase assessment. Present it as
 
 ## Explicit multi-mode sequence
 
-When the user asks for a complete hardware plan, use this order unless the evidence requires an earlier stop:
+When the user asks for a complete hardware plan, use this order as a dependency
+reference, not a required checklist. Skip irrelevant steps and stop when the
+evidence contradicts continuation:
 
 1. **Inventory:** establish the current machine and limitations.
 2. **Triage:** resolve any unexplained stability, thermal, power, storage, or boot problem.

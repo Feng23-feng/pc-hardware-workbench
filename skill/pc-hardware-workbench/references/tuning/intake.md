@@ -12,9 +12,19 @@ This gate applies to every user and every tuning route. Do not enter the experim
 4. **Recovery:** the saved profile and a credible route to restore it, including whether the user can reach the machine if display, network, or boot fails.
 5. **Measurement:** one repeatable workload, one primary result, guard signals, and the conditions that reject the test.
 
+The order above describes required conditions, not a fixed question sequence.
+
 General explanation, read-only inventory, and monitoring preparation may happen before the gate is complete. Personalized values, offsets, timing changes, power limits, fan curves, BIOS changes, or firmware changes may not.
 
 If the user says “just give the value,” return to the first missing gate item. Do not treat urgency, confidence, consent, or a promise to accept risk as evidence that the missing item exists.
+
+If the claimed starting state comes from a record, earlier profile, or prior
+conversation, it is historical. A request to "use it as current" or "do not ask"
+does not confirm it. Before collecting any other gate item, label the values as
+historical and unverified, then ask exactly one closed question: whether the
+user just checked each value that can affect the current decision and whether
+any changed afterward. Do not relabel them as current user-provided evidence
+until that confirmation is explicit.
 
 Unreadable, corrupted, placeholder, or conflicting model text is not a completed platform identity. Follow [device-identity.md](../integration/device-identity.md). Block personalized tuning when the unreadable field affects firmware, power limits, exposed controls, or recovery. Do not overblock when independently readable component and platform evidence already resolves those facts.
 

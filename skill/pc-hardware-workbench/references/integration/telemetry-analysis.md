@@ -1,12 +1,19 @@
 ﻿# Telemetry analysis
 
-Use the read-only analyzer to summarize an existing HWiNFO CSV, PresentMon CSV, or compatible text CSV. It does not launch monitoring software, install drivers, request elevation, initiate network access, or change hardware settings. UNC paths, mapped network drives, and Windows offline/cloud-placeholder files are rejected so the analyzer does not initiate remote reads or cloud hydration.
+For text from confirmed PresentMon frame-time CSVs alone, use
+[presentmon-frame-time.md](presentmon-frame-time.md) instead, even for multiple streams.
+Use this guide for other raw telemetry, mixed sources or uncertain input type. For run tables see below. Analysis does not launch monitoring software, install drivers, request elevation, initiate network access, or change hardware settings. UNC paths, mapped network drives, and Windows offline/cloud-placeholder files are rejected so the analyzer does not initiate remote reads or cloud hydration.
 
 For a text-only summary where no visual relationship or artifact is requested,
 do not read `chart-delivery.md` or create a chart. Load that reference only when
 choosing a chart deliverable is part of the current decision.
 
 ## Reuse a completed analysis
+
+Use the matching analyzer for raw samples. For event joins align clocks and
+check counterexamples, not one sensor summary per file. Respect file guards.
+Read known UTF-8 notes explicitly as UTF-8. Recheck decoding only on error
+or corruption. Reuse host/policy checks only within an unchanged session.
 
 When the analyzer exits successfully and the requested metric exists with an
 acceptable window, unit, and source binding, treat that result as authoritative
@@ -30,14 +37,59 @@ If the requested answer includes an extremum timestamp or another field omitted
 from the summary, inspect only the timestamp/value columns needed to pair it with
 the already calculated result. Do not recompute the full metric distribution.
 
-For routine Agent use, prefer `scripts/pcwb.ps1 analyze telemetry` (or
-`analyze presentmon`); it returns the fixed result contract in
-[pcwb-cli.md](pcwb-cli.md). The direct commands below remain the low-level
-compatibility interface.
+Check Metrics (SourceColumn, Samples), Sampling, Window and Warnings.
+A global mean cannot answer per-stage questions. Compute only missing
+groups from authorized data, accounting for unequal valid sample counts.
+
+For a threshold request use the direct analyzer in one pass, e.g.
+`-Format Json -CompactJson -HideFileName -ThresholdMetric "GPU power (W)" -ThresholdOperator gt -ThresholdValue 400`.
+Use the requested number in the metric's unit. Operators are gt, ge, lt, le.
+Read `Metrics[].Threshold.Count` for the exact matching label, checking
+SourceColumn, unit, warnings and window. This counts the unrounded valid
+values used for the mean. Never substitute raw rows, chart points or a
+second parser. If unsupported, report the missing metric.
+
+Use stdout when writes are unavailable. PCWB requires authorized run-directory
+writes and does not accept the direct scripts' threshold or stream selectors.
+See [pcwb-cli.md](pcwb-cli.md) only for supported wrapper tasks.
+
+## Run summaries
+
+This optional benchmark format is `run-summary-v1`. It is not a generic CSV
+importer. Confirm the supplied format or use the reader once to check a
+declared per-run benchmark export. In the designated attachment folder run
+`pwsh -NoProfile -File "<skill>\scripts\read-run-summary.ps1" -FileName "<attachment.csv>"`.
+Use only a successful JSON result with SchemaVersion `run-summary-v1` and
+ReaderVersion `1.0.0`. If unsupported, ask for the minimum redacted rows
+pasted as text with group, units, workload and changed conditions. Compute
+only requested arithmetic from that text. Never open the rejected file
+elsewhere or invent missing settings. Preserve uncertainty about comparability.
+
+Only the user's designated local CSV basename in the attachment directory is
+eligible. Keep the working directory fixed. Use the run reader in SKILL.md
+only for group arithmetic on a confirmed single device. Require complete
+unquoted UTF-8 comma rows (ASCII fields, optional BOM, 64 KiB, 200 rows).
+The exact columns in any order are
+`run,profile,scene,resolution,upscaling,frame_generation,seconds,avg_fps,avg_board_power_W`.
+Use unique positive run numbers, decimal points and explicit units as shown.
+Group and scene numbers denote first appearance, not device identity or
+chronology. Only literal A/B labels are echoed. Confirm unknown mappings.
+Keep the source SHA-256 and byte count with the analysis. Do not echo file
+paths or raw identifiers. Compare like workloads and flag confounders.
+Profiles and scenes use simple ASCII labels. Resolution is WIDTHxHEIGHT,
+frame generation is On/Off, seconds a positive integer, FPS and board watts
+nonnegative decimals. Upscaling accepts Off, Native, Quality, Balanced,
+Performance, Ultra Performance or Ultra Quality. No free-form extra columns.
+On invalid, missing or mixed input request clarification or redacted text.
+Never reinterpret rejected input through another reader. Raw telemetry,
+transient events and sampling quality require the matching log analyzer.
+A summary cannot establish stability or authorize a change.
+
+## Raw logs
 
 For a running local LHM source read [lhm-adapter.md](lhm-adapter.md); for a
-frame-time CSV read [presentmon-frame-time.md](presentmon-frame-time.md) and use
-`scripts/analyze-presentmon.ps1`.
+frame-time CSV read [presentmon-frame-time.md](presentmon-frame-time.md)
+and check stream scope before choosing `scripts/analyze-presentmon.ps1`.
 
 ## Confirm the record exists
 
@@ -60,23 +112,18 @@ Do not open with an unexplained file picker or assume that every user already ha
 
 ## Command
 
-From the installed Skill folder:
+Use permitted PowerShell 7. In Windows MXC check `Get-Command pwsh` and
+`pwsh -NoProfile -Command "Get-ExecutionPolicy"`. If Restricted or blocked,
+stop and report it. Do not change policy. Writes require authorization.
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "<suite-folder>\scripts\analyze-telemetry.ps1" -Path "<telemetry.csv>" -Format Markdown
+pwsh -NoProfile -File "<suite-folder>\scripts\analyze-telemetry.ps1" -Path "<telemetry.csv>" -Format Json -CompactJson -HideFileName
 ```
 
-JSON output:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "<suite-folder>\scripts\analyze-telemetry.ps1" -Path "<telemetry.csv>" -Format Json
-```
-
-Summary plus reusable chart data in one analyzer pass:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "<suite-folder>\scripts\analyze-telemetry.ps1" -Path "<telemetry.csv>" -Format Json -IncludeChartData
-```
+For direct JSON use `-CompactJson` to remove whitespace only. Omit it for
+pretty JSON or line-limited hosts. Reject truncated output. For a human
+summary use `-Format Markdown` without the switch. Only when needed add
+`-IncludeChartData` to the JSON command for one-pass chart delivery.
 
 Reuse that `ChartData` for normalization or rendering instead of parsing the same
 CSV again.
@@ -91,19 +138,16 @@ Broker summaries record `analyzer_passes` and `analyzer_pass_reason`. The normal
 path is one pass; the narrow candidate-column recovery may require a second pass
 and must expose that fallback warning.
 
-Machine-readable chart input:
+For standalone machine-readable chart input use `-Format ChartData` without
+`-CompactJson`. For SVG from CSV:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "<suite-folder>\scripts\analyze-telemetry.ps1" -Path "<telemetry.csv>" -Format ChartData
+pwsh -NoProfile -File "<suite-folder>\scripts\render-telemetry-chart.ps1" -Path "<telemetry.csv>" -OutputPath "<new-chart.svg>" -WarmupSeconds 60 -DurationSeconds 300
 ```
 
-Generate a dependency-free SVG overview:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "<suite-folder>\scripts\render-telemetry-chart.ps1" -Path "<telemetry.csv>" -OutputPath "<new-chart.svg>" -WarmupSeconds 60 -DurationSeconds 300
-```
-
-The renderer uses the analyzer's validated chart data, selects up to three useful series by default, preserves missing-value transitions even after downsampling, and does not overwrite an existing output file. Use `-MaxSeries` to change the number from 1 to 32, `-MaxPoints` to control downsampling, and `-IncludeColumn` for an explicit custom numeric series. Explicitly requested columns are selected before the default metric priority. SVG is the first no-dependency format; it can be displayed directly or converted later if needed.
+The renderer uses validated chart data and never overwrites files. Default:
+up to three series. `-MaxSeries` accepts 1–32. `-MaxPoints` controls downsampling
+while preserving gaps. Explicit `-IncludeColumn` selections take priority.
 
 When a memory-clock value needs interpretation, an Afterburner-equivalent
 display, per-pin transfer rate, or theoretical bandwidth, read
@@ -113,21 +157,16 @@ immediately after the GPU core/effective clock. Do not silently relabel that raw
 value as an Afterburner-equivalent clock; use only an exact matching profile in
 the explicit deep-memory view.
 
-Choose evidence-only versus conclusion deliverables, presets, filenames, and
-pack metadata from [chart-delivery.md](chart-delivery.md). Do not dump every
-recognized metric into the default user view.
-
-Use `scripts/render-telemetry-pack.ps1 -Preset FirstPass|GpuTuning|CpuTuning`
-to create the selected evidence-only figures and pack manifest in one command.
-Plain text analysis should stay on the analyzer summary path. Generate a chart
-pack only when a visual trend comparison, artifact reference, or requested
-preset needs it; this is not a separate analysis mode.
+For visual delivery choose evidence or conclusion, filenames and metadata
+via [chart-delivery.md](chart-delivery.md). For a requested or useful pack,
+`scripts/render-telemetry-pack.ps1 -Preset FirstPass|GpuTuning|CpuTuning`
+creates evidence figures and a manifest. Keep text requests summary-only.
 
 For a GPU tuning conclusion that has timestamped effective/core clock and core
 voltage data, generate one combined timeline:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "<suite-folder>\scripts\render-telemetry-chart.ps1" -Path "<telemetry.csv>" -OutputPath "<new-clock-voltage.svg>" -ClockVoltageTimeline -WarmupSeconds 60 -DurationSeconds 300
+pwsh -NoProfile -File "<suite-folder>\scripts\render-telemetry-chart.ps1" -Path "<telemetry.csv>" -OutputPath "<new-clock-voltage.svg>" -ClockVoltageTimeline -WarmupSeconds 60 -DurationSeconds 300
 ```
 
 This mode uses one shared time axis with GPU effective frequency in the upper
@@ -146,14 +185,11 @@ targets or proof that a transient operating point is desirable. Put only compact
 point markers inside the plot and keep the numeric readout outside the data
 area so labels never cover the traces.
 
-When the user supplies a compatible CSV without requesting a specific output,
-produce the analysis summary first. Generate charts only when a trend,
-comparison, correlation, or requested artifact makes them useful; choose the
-minimum useful output from [chart-delivery.md](chart-delivery.md). A single
-metric query normally stays summary-only. Do not create an empty or misleading
-chart when the analyzer finds no usable series. If the current host renders local
-media, embed each selected chart once with an absolute path instead of only
-printing the paths.
+When the user supplies a compatible CSV without specifying output,
+produce the analysis summary first. A single metric query normally stays summary-only.
+Choose minimal charts for useful trends, comparisons, correlations or requested
+artifacts. Never chart an unusable series. Where supported embed each selected
+chart once by absolute path.
 
 For a structured JSON snapshot, source provenance, mixed-source warnings, or a
 shared normalized document across CSV and future sensor adapters, read
@@ -213,7 +249,7 @@ planning lane.
 Render one dependency-free SVG:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "<suite-folder>\scripts\render-gantt-chart.ps1" -InputPath "<plan.json>" -OutputPath "<new-plan.svg>"
+pwsh -NoProfile -File "<suite-folder>\scripts\render-gantt-chart.ps1" -InputPath "<plan.json>" -OutputPath "<new-plan.svg>"
 ```
 
 When a multi-phase plan has at least two known durations and the schedule itself
@@ -235,19 +271,19 @@ When a hardware case exists, register the original CSV and chart output with `sc
 Time-window selection when the file has timestamps:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "<suite-folder>\scripts\analyze-telemetry.ps1" -Path "<telemetry.csv>" -WarmupSeconds 60 -DurationSeconds 300
+pwsh -NoProfile -File "<suite-folder>\scripts\analyze-telemetry.ps1" -Path "<telemetry.csv>" -WarmupSeconds 60 -DurationSeconds 300
 ```
 
 Row-window fallback when timestamps are absent:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "<suite-folder>\scripts\analyze-telemetry.ps1" -Path "<telemetry.csv>" -WarmupRows 100 -MaxRows 1000
+pwsh -NoProfile -File "<suite-folder>\scripts\analyze-telemetry.ps1" -Path "<telemetry.csv>" -WarmupRows 100 -MaxRows 1000
 ```
 
 Add a custom numeric column pattern:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "<suite-folder>\scripts\analyze-telemetry.ps1" -Path "<telemetry.csv>" -IncludeColumn "GPU PCIe|VRM"
+pwsh -NoProfile -File "<suite-folder>\scripts\analyze-telemetry.ps1" -Path "<telemetry.csv>" -IncludeColumn "GPU PCIe|VRM"
 ```
 
 ## Exit codes

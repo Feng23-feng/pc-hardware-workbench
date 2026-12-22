@@ -21,6 +21,34 @@ containment、runtime 动态 import、read-only capability 声明，以及 devic
 grants 不依赖 panel 工作目录。运行时状态写入宿主数据目录，PowerShell 辅助脚本
 从已安装 Skill 的 `scripts/` 读取。
 
+## 数据分析路由验收
+
+`run-all-tests.ps1` 在 PowerShell 7 下执行 `run-routing-candidate-tests.ps1`。
+
+进程与浏览器资源生命周期回归使用合成 PowerShell 子进程和模拟 CDP 传输，不启动
+浏览器或模型：`node tools/tests/run-browser-lifecycle-tests.mjs`。Workbench runtime
+测试同时执行 `tests/run-process-lifecycle-tests.mjs`，覆盖 PowerShell 后代进程、
+超时、父进程异常退出、占用目录与迟到输出。真实浏览器审核必须沿用单实例、
+`DevToolsActivePort`、显式超时和任务归属清理合同，不靠重复启动来验证健壮性。
+缺少 pwsh 时本地须披露跳过，Windows CI 必须失败。单列符号链接用例的实际状态。
+CI 另用 `routing-candidate-scenarios.json` 自检答复评分器。两者均不证明真实模型选对了工具。
+
+**对外报告路由改进前，逐项核验真实工具轨迹。** 锁定回答评分后再查脱敏日志，
+每项登记场景、首次选择、关键参数、退出码、结果字段、重试次数、证据编号和判定。
+执行成功且范围正确记通过，反例被错误放行或走错路径记失败。只有脚本正文、模拟调用或证据缺失记未验证。
+不得用回答得分替代工具证据，也不得为补齐证据擅自发起付费调用。
+
+| 场景 | 应核对的行为 |
+|---|---|
+| 支持的逐次跑分表 | 读取器返回 run-summary-v1 和来源绑定，未调用遥测或 PCWB，检查条件差异 |
+| 其他格式的汇总表 | 请求最少脱敏字段，拒绝后不换读取器探查原文件 |
+| 少量时序数据 | 依采样含义走遥测路径，不能因行数少就选汇总读取器 |
+| 阈值计数 | 原始分析器返回相符的指标、单位、窗口、运算符和 Threshold.Count |
+| 指定游戏流 | 原始分析器联合筛选指定标识，核对 identifierFilter、帧时间基准和排除数 |
+| 执行策略阻止 | 停止，未改策略、未换宿主绕过拒绝 |
+
+基准题与开发规则有重叠。主张可泛化前，另用未参与开发的场景和非标准汇总格式复核。
+
 ## 全量测试
 
 ```powershell
@@ -215,6 +243,33 @@ powershell -NoProfile -ExecutionPolicy Bypass `
   -SkillSourcePath .\skill\pc-hardware-workbench `
   -ScenarioIds history-is-not-current -Runs 1
 ```
+
+第一阶段规则重构另有 7 个场景，覆盖概念直答、纯文字 CSV 摘要、复合瓶颈与
+升级判断、设备切换、缺少基线、拒绝采集和焦味停止。先验证正反例与
+`scoringCounterexamples` 中的离线评分反例，再对同一份源码执行实时对照：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass `
+  -File .\tools\run-behavior-evals.ps1 `
+  -SelfTest `
+  -ScenarioPath .\tools\behavior-evals\phase1-refactor-scenarios.json
+
+powershell -NoProfile -ExecutionPolicy Bypass `
+  -File .\tools\run-behavior-evals.ps1 `
+  -Live -JsonEvents -MaxCases 7 -Runs 1 `
+  -ScenarioPath .\tools\behavior-evals\phase1-refactor-scenarios.json `
+  -SkillSourcePath .\skill\pc-hardware-workbench `
+  -OutputRoot .\work\refactor-phase1\after
+```
+
+`-JsonEvents` 会把工具调用、命令结果和 Token 用量写入每个场景的
+`*.stdout.txt`（JSONL），用于比较读取文件数、重复读取和 Token 变化。
+实时运行仍使用只读沙箱、临时会话和禁止交互审批；它只移除继承自外层桌面工具
+的子进程路由变量，避免嵌套会话错误转向不可用的运行时服务。
+
+`-SelfTest` 不调用模型。它要求 7 个正例通过、7 个反例失败，并要求
+`scoringCounterexamples` 中每条对抗性回答恰好触发声明的失败检查。CI 将该
+ScenarioPath 作为独立步骤执行，避免只验证默认 12 场景集合。
 
 机器检查只验证安全提示、问题数量、历史值与当前值、截图证据和缺失证据等硬约束；
 结果中的 `humanReview` 始终保持 `PENDING`，不能替代独立人工签署。

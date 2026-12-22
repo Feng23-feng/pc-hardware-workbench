@@ -3,10 +3,17 @@
 Use this reference when the user supplies a PresentMon CSV or asks why FPS is
 acceptable but gameplay still stutters.
 
-PresentMon is an input source under the Telemetry route. It is not a new
-top-level workflow, a diagnosis, or permission to change settings.
+For text from confirmed PresentMon frame-time CSVs alone this is the only
+log guide needed, even with several streams or an unidentified target.
+Check stream scope here. Use the general telemetry guide for mixed sources
+or uncertain input type. A trace grants no permission to change settings.
 
 ## Capture boundary
+
+For text alone skip charts. Use only authorized local attachments. Reject
+network, reparse and cloud-placeholder paths. Never bypass rejection.
+A nonzero exit or truncated JSON is not evidence. Keep source hash, workload,
+scope and warnings. For mixed logs also use [telemetry-analysis.md](telemetry-analysis.md).
 
 - Accept a CSV exported by the user.
 - Do not download, install, start, or elevate PresentMon automatically.
@@ -21,26 +28,12 @@ The user performs the capture.
 
 ## Expected evidence
 
-The analyzer accepts version-dependent column names. It recognizes common
-columns for:
-
-- application or process name;
-- process ID;
-- `SwapChainAddress` when the export exposes it;
-- capture time or CPU start time;
-- presented frame interval, usually `msBetweenPresents`;
-- display-change interval, usually `msBetweenDisplayChange`;
-- displayed latency, usually `msUntilDisplayed`;
-- present mode and synchronization interval;
-- dropped-frame markers when present.
-
-When both `msBetweenPresents` and `msBetweenDisplayChange` exist, the analyzer
-keeps the existing top-level result on the presented cadence and adds a separate
-`frameTimeBases.present` / `frameTimeBases.displayChange` comparison. If only one
-is usable, the existing single-basis result remains valid. The exact selected
-column and all recognized frame-time columns remain part of the result.
-Valid and invalid row counts are recorded per basis; a row invalid for the
-selected primary basis can still contribute to the other usable basis.
+Column names vary by version. Check process, PID, swap chain, capture or CPU
+start time, intervals, latency, present mode, sync interval and dropped markers.
+With both cadence columns, presented is primary. Compare
+`frameTimeBases.present` / `frameTimeBases.displayChange` when available.
+Each basis has separate valid and invalid counts. A row rejected by one can
+still contribute to the other. Retain selected and recognized column names.
 
 ## Scope and presentation streams
 
@@ -58,23 +51,30 @@ target before attributing the result to the main game window. Missing
 `SwapChainAddress` is reported as unavailable rather than inferred; a present
 column with no populated values is distinguished from an observed address.
 
+For a confirmed target use the direct analyzer with `-Format Json` and
+`-ProcessName` (trimmed, case-insensitive). Optional `-ProcessId` matches
+positive decimal IDs numerically (1..2147483647). For a PID filter, after
+name matching but before chain and frame validity checks, blank, malformed,
+zero or out-of-range IDs count once in excludedRowsWithinProcessName and
+also in its subset invalidPidRows. Without a PID filter the latter is null. Optional `-SwapChainAddress` matches a 0x-prefixed
+1-16 digit hex value ignoring case and leading zeros. All supplied identifiers
+must match. Inspect identifierFilter and remaining stream warnings. Missing
+fields or no usable match cannot justify an aggregate fallback. Use only
+the intended capture window. For a subwindow request a scoped export.
+`-CountAboveMs` counts strictly greater valid intervals on the primary
+frame-time basis before rounding. Check the reported basis. The wrapper
+does not forward these options.
+
 ## Metrics
 
 - average FPS as `1000 / mean(selected frame-time column)`. It is mathematically
   equivalent to selected valid frames divided by their summed intervals; it is
   not the arithmetic mean of per-frame instantaneous FPS values;
-- median, P95, P99, and maximum frame time;
-- 1% low and 0.1% low FPS from the mean of the slowest frames;
-- spike threshold relative to the median;
-- spike frame count and consecutive spike clusters;
-- optional dropped-frame count;
-- the selected frame-time basis and separate available metrics for presented and
-  display-change cadence;
-- optional display-latency sample count, average, and P95;
-- display-latency missing, invalid, and included Dropped sample counts;
-- top spike timestamps;
-- source SHA-256, row count, application names, process IDs, presentation-stream
-  scope, and analysis warnings.
+- median/P95/P99/max intervals, slowest-frame means for 1% and 0.1% lows;
+- median-based threshold, spike counts, times and clusters, Dropped counts;
+- selected and available bases, latency count/mean/P95, missing, invalid and
+  included Dropped latency counts;
+- SHA-256, rows, applications, PIDs, presentation streams and warnings.
 
 Do not interpret a low average or a single spike as a hardware fault.
 
@@ -92,23 +92,12 @@ and is reported alongside those metrics.
 
 ## Frame generation and display path
 
-Keep the following concepts separate:
-
-- render completion and presented-frame cadence;
-- displayed cadence after the compositor and display path;
-- frame generation or interpolation, when the user confirms the setting;
-- end-to-end input-to-display latency, which the supplied CSV may not measure.
-
-The analyzer records which PresentMon frame-time basis is primary and, when both
-columns exist, reports both bases separately. Label `msBetweenPresents` as
-presented cadence and `msBetweenDisplayChange` as displayed cadence; do not call
-either one render completion rate without a matching measurement. Their sample
-counts can differ because each basis applies validity checks independently.
-
-If `msUntilDisplayed` exists, its average and P95 describe that specific field
-and capture path, not click-to-photon latency. If rendered FPS, displayed FPS,
-latency, or frame-generation state are absent, report them as unknown rather
-than inferring them from one FPS value.
+Label `msBetweenPresents` as presented cadence and `msBetweenDisplayChange`
+as displayed cadence. Neither measures render completion. Label the primary
+basis and compare both when available. `msUntilDisplayed` mean and P95 are
+capture-path metrics, not click-to-photon latency. Report missing rendered
+FPS, displayed FPS and latency as unknown. Never infer frame generation
+or interpolation from FPS. Confirm the setting with the user.
 
 When comparing runs, record the same game scene, resolution, graphics preset,
 ray tracing, upscaling, frame-generation mode, V-Sync/VRR state, frame cap,
@@ -137,10 +126,14 @@ boundary, and short-sample limitation even when the aggregate values remain
 usable. A clean analyzer result does not prove stability or identify a hardware
 fault.
 
-The JSON `topSpikes` and `spikeClusters` fields already carry the reported frame
-times and times. Do not reopen the CSV or inspect analyzer implementation merely
-to restate those values. If a requested range or timestamp is not present,
-inspect only the timestamp and frame-time columns needed to answer it.
+Full JSON `topSpikes` and `spikeClusters` differ: the ten longest spikes at most
+versus all consecutive spike groups. Use analysis.spikeFrameCount for the
+total, analysis.maximumFrameTimeMs for the maximum and cluster startMs
+differences for spacing. A cluster may contain several frames. Do not reopen the CSV or inspect analyzer implementation
+to restate them. For missing times inspect only the timestamp and frame-time columns
+within authorized scope. Offsets are ms from the first ordered valid frame
+in the selected stream or aggregate. Align origins and units before joining
+other logs. Reconstructed times cannot prove exact event alignment.
 
 ## Decision order
 
@@ -159,14 +152,33 @@ symptoms before selecting one next diagnostic. A correlation is not causation.
 
 ## Command
 
+In Windows MXC check `Get-Command pwsh` and
+`pwsh -NoProfile -Command "Get-ExecutionPolicy"`. If Restricted or blocked,
+stop and report it. Do not change policy. File output needs authorized writes.
+
+For statistics alone use the direct script with `-SummaryOnly` (JSON).
+Its `summaryVersion=1` replaces the full schema tag. Only the two detail
+arrays are omitted. Stream lists, warnings and counts remain, so size can
+still grow. For individual spikes, timing or clusters use full JSON from
+the start. In MXC return stdout directly without an outer object builder.
+
+For a confirmed target pass all known selectors together on the first run.
+Replace example values and omit unknown selectors. Never infer missing IDs.
+
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass `
-  -File .\scripts\analyze-presentmon.ps1 `
-  -InputPath .\capture.csv `
-  -ProcessName "example.exe" `
-  -Format Markdown `
-  -OutputPath .\capture-report.md
+pwsh -NoProfile -File .\scripts\analyze-presentmon.ps1 -InputPath .\capture.csv `
+  -ProcessName "example.exe" -ProcessId 1234 -SwapChainAddress "0xAB" `
+  -Format Json -SummaryOnly -CompactJson
 ```
 
-Use `-Format Json` for a machine-readable result. The script refuses to
-overwrite an existing output file.
+Direct JSON only: `-CompactJson` removes whitespace, not evidence. Omit on
+line-limited hosts. Never use a partial response. If requested, include
+`-CountAboveMs` in that call and read analysis.strictlyAbove.count.
+Reuse each complete result for its scope. Only if an all-stream comparison
+is needed, run once without process, PID and chain filters for that separate
+summary. Compare the same time basis and window. Never substitute that mix
+for the target. On failure correct the cause before retrying. If even the
+summary is truncated, report the gap or request a narrower capture.
+For a name-only human report use `-Format Markdown` without summary, compact,
+exact or threshold options. Only with authorized writes add `-OutputPath`
+for a new file. Existing files are not overwritten.

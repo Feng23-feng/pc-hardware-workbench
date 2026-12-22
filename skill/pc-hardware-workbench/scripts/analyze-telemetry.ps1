@@ -31,7 +31,13 @@ param(
     [int]$MaxInputMegabytes = 512,
 
     [ValidateRange(20, 5000)]
-    [int]$MaxChartPoints = 480
+    [int]$MaxChartPoints = 480,
+
+    [string]$ThresholdMetric,
+    [double]$ThresholdValue,
+    [ValidateSet('gt','ge','lt','le')]
+    [string]$ThresholdOperator,
+    [switch]$CompactJson
 )
 
 $ErrorActionPreference = "Stop"
@@ -41,6 +47,16 @@ function Stop-WithInputError {
     exit 2
 }
 
+if ($CompactJson -and $Format -ne 'Json') {
+    Stop-WithInputError '-CompactJson requires -Format Json.'
+}
+$withThreshold = $PSBoundParameters.ContainsKey('ThresholdValue')
+if ($withThreshold -or $PSBoundParameters.ContainsKey('ThresholdMetric') -or $PSBoundParameters.ContainsKey('ThresholdOperator')) {
+    if (!$withThreshold -or !$ThresholdOperator -or [string]::IsNullOrWhiteSpace($ThresholdMetric) -or
+        [double]::IsNaN($ThresholdValue) -or [double]::IsInfinity($ThresholdValue) -or $Format -ne 'Json') {
+        Stop-WithInputError 'Specify a metric label, finite threshold and operator together with -Format Json.'
+    }
+}
 $invariant = [System.Globalization.CultureInfo]::InvariantCulture
 $warnings = New-Object System.Collections.Generic.List[string]
 Add-Type -AssemblyName Microsoft.VisualBasic
@@ -669,7 +685,7 @@ function Get-SeriesStatistics {
         }
     }
 
-    return [pscustomobject]@{
+    $summary = [pscustomobject]@{
         Metric = $Label
         SourceColumn = $Column
         Samples = $sorted.Count
@@ -682,6 +698,25 @@ function Get-SeriesStatistics {
         Max = $sorted[$sorted.Count - 1]
         Unit = $Unit
     }
+    # Count the exact set used above, before display rounding or chart sampling.
+    if ($withThreshold -and $Label -ieq $ThresholdMetric) {
+        $hits = 0
+        foreach ($sample in $sorted) {
+            $matched = switch ($ThresholdOperator) {
+                'gt' { $sample -gt $ThresholdValue }
+                'ge' { $sample -ge $ThresholdValue }
+                'lt' { $sample -lt $ThresholdValue }
+                'le' { $sample -le $ThresholdValue }
+            }
+            if ($matched) { $hits++ }
+        }
+        $summary | Add-Member -NotePropertyName Threshold -NotePropertyValue ([pscustomobject]@{
+            Value = $ThresholdValue
+            Operator = $ThresholdOperator
+            Count = $hits
+        })
+    }
+    return $summary
 }
 
 function Get-MetricRowValue {
@@ -1011,6 +1046,7 @@ try {
     $resolvedPath = Assert-LocalReadFilePath -Path $Path
 }
 catch {
+    if ($Format -eq 'ChartData' -or $HideFileName) { Stop-WithInputError 'Telemetry path rejected.' }
     Stop-WithInputError $_.Exception.Message
 }
 $inputItem = Get-Item -LiteralPath $resolvedPath -Force
@@ -1026,6 +1062,7 @@ if ($fileBytes -gt $maximumBytes) {
 $readResult = Read-TelemetryLines -FilePath $resolvedPath -MaximumBytes $maximumBytes
 $lines = @($readResult.Lines)
 if ($lines.Count -lt 2) {
+    if ($Format -eq 'ChartData' -or $HideFileName) { Stop-WithInputError 'Telemetry file is empty or too short.' }
     Stop-WithInputError "Telemetry file is empty or too short: $resolvedPath"
 }
 $encodingSuspicion = $false
@@ -1856,7 +1893,7 @@ if ($samplingSummary.Consistency -eq "variable") {
 }
 
 $result = [pscustomobject]@{
-    AnalyzerVersion = "1.2.7"
+    AnalyzerVersion = "1.3.0"
     SourceSha256 = $readResult.SourceSha256
     SourceBytes = [int64]$readResult.SourceBytes
     FileName = if ($HideFileName) { "[hidden]" } else { [System.IO.Path]::GetFileName($resolvedPath) }
@@ -1888,6 +1925,10 @@ $result = [pscustomobject]@{
     DuplicateHeaderNames = @($duplicateHeaderNames.ToArray())
     Metrics = @($series.ToArray())
     Warnings = @($warnings.ToArray())
+}
+
+if ($withThreshold -and @($series | Where-Object { $_.Metric -ieq $ThresholdMetric }).Count -ne 1) {
+    Stop-WithInputError 'Threshold metric missing, ambiguous or without valid samples. Check the exact metric label and unit.'
 }
 
 if ($Format -eq "ChartData" -or $IncludeChartData) {
@@ -1968,7 +2009,7 @@ if ($Format -eq "ChartData" -or $IncludeChartData) {
 }
 
 if ($Format -eq "Json") {
-    $result | ConvertTo-Json -Depth 10
+    $result | ConvertTo-Json -Depth 10 -Compress:$CompactJson
     return
 }
 

@@ -164,7 +164,7 @@ evidence meaning and provenance. Classify an attachment by content and role:
 
 | Class | Typical examples | Default use |
 | --- | --- | --- |
-| Telemetry | HWiNFO, PresentMon, or compatible CSV | Analyze with the telemetry route when needed |
+| Telemetry | HWiNFO, PresentMon, or compatible CSV | For text from confirmed PresentMon frame-time CSVs alone, use only the [PresentMon guide](presentmon-frame-time.md), even with multiple streams. For HWiNFO, other raw logs, mixed sources or unknown formats use the [telemetry guide](telemetry-analysis.md). |
 | Log or export | Event export, dump metadata, text report | Bounded context; parse only with a relevant route |
 | Visual evidence | Screenshot, BIOS photo, physical-damage photo | One visible observation, with the limits in [visual-evidence.md](visual-evidence.md) |
 | Inventory or profile | Collector output, vendor report, saved settings | Device/config context, not proof of current state or stability |

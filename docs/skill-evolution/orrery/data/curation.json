@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "snapshot": {
-    "frozenAt": "2026-11-30",
-    "changes": "2.9.4-test.1 freezes the token-efficiency iteration: stable terminology routing, reuse of complete telemetry results with targeted review for partial or warning-bearing evidence, compact Resume reuse, SkillDock preflight, and supplied-candidate gate blocking. It preserves the five tuning gates, source evidence, read-only hardware behavior, and physical-danger hard stops."
+    "frozenAt": "2026-12-22",
+    "changes": "2.9.5-test.1 release candidate freezes local 3DMark result and authorized directory analysis, run/configuration comparisons, GPU V/F distributions, single-goal/performance-cost/adjacent-benefit views, natural-language analysis routing, controlled process cleanup, and leaner user packages. It preserves read-only evidence, five tuning gates, history confirmation, and physical-danger hard stops."
   },
   "sectors": {
     "core": {
@@ -931,6 +931,161 @@
       "cluster": "tests/cases",
       "role": "案卷回归",
       "summary": "验证创建、哈希、证据导入、假设更新、时间线和隐私边界。"
+    },
+    "references/integration/3dmark-result.md": {
+      "cluster": "integration/evidence",
+      "role": "3DMark 本地成绩指南",
+      "summary": "说明 .3dmark-result 单文件、明确授权目录预览与读取、标准分数比较、目标分析和隐私边界。"
+    },
+    "references/integration/adjacent-benefit-contract.md": {
+      "cluster": "integration/evidence",
+      "role": "相邻收益合同",
+      "summary": "规定 D5-03 相邻配置收益的输入、可比性、Full/Detail/Overview 与 SummaryOnly 输出合同。"
+    },
+    "references/integration/adjacent-benefit.md": {
+      "cluster": "integration/evidence",
+      "role": "相邻收益分析",
+      "summary": "解释相邻配置变化是否带来可确认收益，以及视图、分组和不可比较时的解释限制。"
+    },
+    "references/integration/analysis-routing.md": {
+      "cluster": "integration/flow",
+      "role": "专业分析路由",
+      "summary": "根据自然语言问题选择本地成绩、帧时间、遥测、比较、目标、性能代价或相邻收益路径。"
+    },
+    "references/integration/performance-cost.md": {
+      "cluster": "integration/evidence",
+      "role": "性能与代价分析",
+      "summary": "说明多轮性能变化、代价项、变化方向和结构化查询的用户解释。"
+    },
+    "references/integration/run-comparison.md": {
+      "cluster": "integration/evidence",
+      "role": "运行对比分析",
+      "summary": "说明多轮配置比较、可比性、均值与范围，以及 Desktop/Mobile 和结构化视图。"
+    },
+    "references/integration/single-goal-result.md": {
+      "cluster": "integration/evidence",
+      "role": "单目标结果分析",
+      "summary": "说明一个结果相对目标的达成、保留率、变化语义与兼容输出。"
+    },
+    "references/integration/vf-comparison-contract.md": {
+      "cluster": "integration/evidence",
+      "role": "GPU V/F 对比合同",
+      "summary": "规定电压与频率样本、设定节点、中位数、分布、可比性和 Structured Views 输入输出。"
+    },
+    "references/integration/vf-comparison.md": {
+      "cluster": "integration/evidence",
+      "role": "GPU V/F 对比分析",
+      "summary": "解释 GPU 电压与核心频率关系、同电压分布和跨运行比较的用户阅读方式。"
+    },
+    "scripts/pcwb-job-supervisor.ps1": {
+      "cluster": "scripts/evidence",
+      "role": "受控作业监督器",
+      "summary": "以 Windows Job Object 管理子进程、退出码、输出排空和归属目录清理。"
+    },
+    "scripts/pcwb-process-lifecycle.ps1": {
+      "cluster": "scripts/evidence",
+      "role": "受控进程生命周期",
+      "summary": "为 PowerShell 分析与渲染入口提供限时、可清理的结构化子进程调用。"
+    },
+    "scripts/process-lifecycle.mjs": {
+      "cluster": "scripts/evidence",
+      "role": "Node 进程生命周期封装",
+      "summary": "把 Node 调用接到受控监督器，并规范化超时、清理和错误状态。"
+    },
+    "scripts/read-3dmark-result.ps1": {
+      "cluster": "scripts/evidence",
+      "role": "3DMark 本地结果读取器",
+      "summary": "只读解析单份本地结果或授权目录预览，并桥接标准分数比较与目标分析。"
+    },
+    "scripts/read-run-summary.ps1": {
+      "cluster": "scripts/telemetry",
+      "role": "跑分表读取器",
+      "summary": "只读解析 run-summary-v1 跑分表并输出受控摘要。"
+    },
+    "scripts/render-adjacent-benefit.ps1": {
+      "cluster": "scripts/telemetry",
+      "role": "相邻收益渲染器",
+      "summary": "渲染 D5-03 相邻收益的 SVG、SummaryOnly 与 Overview/Detail/Full 结构视图。"
+    },
+    "scripts/render-performance-cost.ps1": {
+      "cluster": "scripts/telemetry",
+      "role": "性能与代价渲染器",
+      "summary": "渲染性能变化、代价项与多轮比较的结构化视图。"
+    },
+    "scripts/render-run-comparison.ps1": {
+      "cluster": "scripts/telemetry",
+      "role": "运行对比渲染器",
+      "summary": "渲染多轮运行/配置对比的统计、范围、可比性与结构化查询结果。"
+    },
+    "scripts/render-single-goal-result.ps1": {
+      "cluster": "scripts/telemetry",
+      "role": "单目标结果渲染器",
+      "summary": "渲染单目标达成、保留率、绝对/相对变化和兼容摘要。"
+    },
+    "scripts/render-vf-comparison.ps1": {
+      "cluster": "scripts/telemetry",
+      "role": "GPU V/F 渲染器",
+      "summary": "渲染电压频率对比、设定节点、分布与移动布局。"
+    },
+    "tests/run-3dmark-result-tests.ps1": {
+      "cluster": "tests/telemetry",
+      "role": "3DMark 读取回归",
+      "summary": "验证单文件、授权目录预览、分数比较、目标分析、隐私和受控执行边界。"
+    },
+    "tests/run-adjacent-benefit-tests.ps1": {
+      "cluster": "tests/telemetry",
+      "role": "相邻收益回归",
+      "summary": "验证相邻收益比较、Structured Views、SummaryOnly、拒绝输入和隐私输出。"
+    },
+    "tests/run-analysis-routing-tests.ps1": {
+      "cluster": "tests/harness",
+      "role": "分析路由回归",
+      "summary": "验证本地成绩、比较、V/F、目标、性能代价和证据包路由边界。"
+    },
+    "tests/run-broker-cleanup-error-tests.mjs": {
+      "cluster": "tests/harness",
+      "role": "Broker 清理错误回归",
+      "summary": "验证遥测 broker 的清理错误、拒绝、幂等和输出边界。"
+    },
+    "tests/run-comparison-tests.ps1": {
+      "cluster": "tests/telemetry",
+      "role": "运行对比回归",
+      "summary": "验证多轮比较、统计与范围、桌面/移动布局、结构化查询和隐私。"
+    },
+    "tests/run-owned-process-clock-tests.mjs": {
+      "cluster": "tests/harness",
+      "role": "受控进程时钟回归",
+      "summary": "验证超时、清理截止时间和延迟观测的边界行为。"
+    },
+    "tests/run-performance-cost-tests.ps1": {
+      "cluster": "tests/telemetry",
+      "role": "性能与代价回归",
+      "summary": "验证性能代价变化语义、结构化视图、SummaryOnly 和拒绝输入。"
+    },
+    "tests/run-process-lifecycle-tests.mjs": {
+      "cluster": "tests/harness",
+      "role": "进程生命周期回归",
+      "summary": "验证 Node 受控进程、Job supervisor、退出码和清理状态。"
+    },
+    "tests/run-routing-candidate-tests.ps1": {
+      "cluster": "tests/harness",
+      "role": "路由候选回归",
+      "summary": "验证自然语言路由候选和跑分读取边界。"
+    },
+    "tests/run-single-goal-result-tests.ps1": {
+      "cluster": "tests/telemetry",
+      "role": "单目标结果回归",
+      "summary": "验证目标达成、变化语义、Structured Views 与兼容边界。"
+    },
+    "tests/run-supervisor-output-tests.mjs": {
+      "cluster": "tests/harness",
+      "role": "监督器输出回归",
+      "summary": "验证输出排空、截断、退出状态和失败清理。"
+    },
+    "tests/run-vf-comparison-tests.ps1": {
+      "cluster": "tests/telemetry",
+      "role": "GPU V/F 回归",
+      "summary": "验证电压频率对比、分布、设定节点、结构视图和隐私边界。"
     }
   }
 }

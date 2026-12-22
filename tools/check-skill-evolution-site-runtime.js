@@ -1,13 +1,9 @@
 const fs = require("node:fs");
 const http = require("node:http");
-const net = require("node:net");
-const os = require("node:os");
 const path = require("node:path");
-const { spawn } = require("node:child_process");
 
 const repositoryRoot = path.resolve(__dirname, "..");
 const outputRoot = path.join(repositoryRoot, "work");
-const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), "pcwb-site-runtime-"));
 const frozenOrrery = JSON.parse(fs.readFileSync(
   path.join(repositoryRoot, "docs", "skill-evolution", "orrery", "FROZEN.json"),
   "utf8"
@@ -34,7 +30,7 @@ const browserCandidates = [
 ].filter(Boolean);
 const browserPath = browserCandidates.find(candidate => fs.existsSync(candidate));
 const failures = [];
-let debugPort = 0;
+let browserSession = null;
 
 function check(condition, message) {
   if (condition) return;
@@ -48,20 +44,6 @@ function check(condition, message) {
 
 function sleep(milliseconds) {
   return new Promise(resolve => setTimeout(resolve, milliseconds));
-}
-
-function findFreePort() {
-  return new Promise((resolve, reject) => {
-    const server = net.createServer();
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const { port } = server.address();
-      server.close(error => {
-        if (error) reject(error);
-        else resolve(port);
-      });
-    });
-  });
 }
 
 function startServer(rootDirectory) {
@@ -106,71 +88,16 @@ function startServer(rootDirectory) {
   });
 }
 
-async function waitForDebugEndpoint() {
-  for (let attempt = 0; attempt < 100; attempt += 1) {
-    try {
-      const response = await fetch(`http://127.0.0.1:${debugPort}/json/version`);
-      if (response.ok) return;
-    } catch {
-      // Browser is still starting.
-    }
-    await sleep(100);
-  }
-  throw new Error("Browser debugging endpoint did not become ready.");
-}
-
-async function createConnection(url) {
-  const response = await fetch(
-    `http://127.0.0.1:${debugPort}/json/new?${encodeURIComponent(url)}`,
-    { method: "PUT" }
-  );
-  if (!response.ok) throw new Error(`Unable to open browser target: HTTP ${response.status}`);
-  const target = await response.json();
-  const socket = new WebSocket(target.webSocketDebuggerUrl);
-  await new Promise((resolve, reject) => {
-    socket.addEventListener("open", resolve, { once: true });
-    socket.addEventListener("error", reject, { once: true });
-  });
-
-  let nextId = 1;
-  const pending = new Map();
-  const pageErrors = [];
-  socket.addEventListener("message", event => {
-    const message = JSON.parse(event.data);
-    if (message.id) {
-      const handler = pending.get(message.id);
-      if (!handler) return;
-      pending.delete(message.id);
-      if (message.error) handler.reject(new Error(message.error.message));
-      else handler.resolve(message.result);
-      return;
-    }
-    if (message.method === "Runtime.exceptionThrown") {
-      const details = message.params.exceptionDetails;
-      pageErrors.push(
-        `${details.exception?.description || details.text}` +
-        (details.url ? ` (${details.url}:${details.lineNumber || 0})` : "")
-      );
-    }
-    if (message.method === "Runtime.consoleAPICalled" && message.params.type === "error") {
-      pageErrors.push(message.params.args.map(argument => (
-        argument.value || argument.description || ""
-      )).join(" "));
-    }
-  });
-
-  function send(method, params = {}) {
-    const id = nextId++;
-    socket.send(JSON.stringify({ id, method, params }));
-    return new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
-  }
-
-  await Promise.all([send("Page.enable"), send("Runtime.enable")]);
+async function createConnection(_url) {
+  browserSession.assertHealthy();
+  const page = await browserSession.createPage("about:blank");
   return {
-    targetId: target.id,
-    pageErrors,
-    send,
-    close: () => socket.close()
+    targetId: page.targetId,
+    get pageErrors() {
+      return page.pageErrors;
+    },
+    send: (method, params = {}, options = {}) => page.send(method, params, options.timeoutMs),
+    close: () => page.close()
   };
 }
 
@@ -607,11 +534,12 @@ async function testHomeViewport(siteUrl, name, width, height) {
       };
     })()`);
     check(
-      candidateStatus.state === "当前公开测试版" &&
+      candidateStatus.state === `PCHW ${expectedSkillRelease} · SkillDock rc.8 公开测试版` &&
       candidateStatus.title === "选择安装方式" &&
-      candidateStatus.lead.includes("主要使用场景") &&
       candidateStatus.lead.includes(expectedSkillRelease) &&
       candidateStatus.lead.includes("0.1.0-rc.8") &&
+      candidateStatus.lead.includes("2.9.4-test.1") &&
+      candidateStatus.lead.includes("Runtime-only") &&
       candidateStatus.primary.length === 3 &&
       candidateStatus.primary[0].href.includes(`pc-hardware-workbench-v${expectedSkillRelease}-installer.zip`) &&
       candidateStatus.primary[1].href.includes("SkillDock-PCHW-0.1.0-rc.8-win-x64-user.zip") &&
@@ -865,7 +793,7 @@ async function testHomeViewport(siteUrl, name, width, height) {
       opened.open &&
       opened.version &&
       opened.versionCodeSize >= 16 &&
-      opened.versionButtons === 120 &&
+      opened.versionButtons === 121 &&
       opened.summaryExpanded === "true" &&
       opened.actionText.includes("探索 PCHW") &&
       opened.indicator.includes("收起"),
@@ -927,7 +855,7 @@ async function testHomeViewport(siteUrl, name, width, height) {
       !publicMap.prototypeTrack &&
       !publicMap.convergence &&
       publicMap.coreCodes.includes("WB-09") &&
-      publicMap.integrationTitle.includes(`${expectedSkillRelease} 公开测试版`) &&
+      publicMap.integrationTitle.includes(`PCHW ${expectedSkillRelease} 公开测试版 · SkillDock rc.8`) &&
       publicMap.archiveSeries.some(label => label.includes("GPU 自动候选整合史 / 3.x")),
       `${prefix}public map still exposes the retired prototype as a parallel product (${JSON.stringify(publicMap)}).`
     );
@@ -1144,8 +1072,7 @@ async function testHomeViewport(siteUrl, name, width, height) {
     );
     check(unexpectedPageErrors.length === 0, `${prefix}page errors: ${unexpectedPageErrors.join(" | ")}`);
   } finally {
-    connection.close();
-    await fetch(`http://127.0.0.1:${debugPort}/json/close/${connection.targetId}`).catch(() => {});
+    await connection.close();
   }
 }
 
@@ -1226,8 +1153,7 @@ async function testPreviewRootReturn(siteUrl) {
     );
     check(unexpectedPageErrors.length === 0, `${prefix}page errors: ${unexpectedPageErrors.join(" | ")}`);
   } finally {
-    connection.close();
-    await fetch(`http://127.0.0.1:${debugPort}/json/close/${connection.targetId}`).catch(() => {});
+    await connection.close();
   }
 }
 
@@ -2165,8 +2091,7 @@ async function testInteractiveViewport(interactiveUrl, name, width, height) {
     );
     check(connection.pageErrors.length === 0, `${prefix}page errors: ${connection.pageErrors.join(" | ")}`);
   } finally {
-    connection.close();
-    await fetch(`http://127.0.0.1:${debugPort}/json/close/${connection.targetId}`).catch(() => {});
+    await connection.close();
   }
 }
 
@@ -2199,8 +2124,7 @@ async function testOrrerySmoke(orreryUrl, name, width, height) {
     );
     check(connection.pageErrors.length === 0, `${prefix}page errors: ${connection.pageErrors.join(" | ")}`);
   } finally {
-    connection.close();
-    await fetch(`http://127.0.0.1:${debugPort}/json/close/${connection.targetId}`).catch(() => {});
+    await connection.close();
   }
 }
 
@@ -2245,17 +2169,15 @@ async function testReducedMotion(siteUrl, interactiveUrl, orreryUrl) {
       check(state.overflow === false, `${prefix}page has horizontal overflow.`);
       check(connection.pageErrors.length === 0, `${prefix}page errors: ${connection.pageErrors.join(" | ")}`);
     } finally {
-      connection.close();
-      await fetch(`http://127.0.0.1:${debugPort}/json/close/${connection.targetId}`).catch(() => {});
+      await connection.close();
     }
   }
 }
 
 async function main() {
-  if (!browserPath) {
-    throw new Error("Microsoft Edge or Google Chrome was not found. Set EDGE_PATH to its executable.");
-  }
-  debugPort = await findFreePort();
+  const { defaultLifecycleGuard, launchManagedBrowser } = await import(
+    "./lib/browser-lifecycle.mjs"
+  );
   const siteRoot = path.join(repositoryRoot, "docs", "skill-evolution");
   const { server, port } = await startServer(repositoryRoot);
   const { server: previewServer, port: previewPort } = await startServer(siteRoot);
@@ -2263,25 +2185,17 @@ async function main() {
   const previewRootUrl = `http://127.0.0.1:${previewPort}/`;
   const interactiveUrl = `${siteUrl}interactive/`;
   const orreryUrl = `${siteUrl}orrery/`;
-  const browser = spawn(
-    browserPath,
-    [
-      "--headless",
-      "--no-sandbox",
-      "--disable-gpu",
-      "--disable-software-rasterizer",
-      "--disable-dev-shm-usage",
-      "--no-first-run",
-      "--disable-extensions",
-      `--remote-debugging-port=${debugPort}`,
-      `--user-data-dir=${profileDir}`,
-      "about:blank"
-    ],
-    { stdio: "ignore" }
-  );
-
+  let runError = null;
+  let cleanupError = null;
+  let cleanupReport = null;
   try {
-    await waitForDebugEndpoint();
+    browserSession = await launchManagedBrowser({
+      executable: browserPath,
+      executableCandidates: browserCandidates,
+      tempPrefix: "pcwb-site-runtime-owned-",
+      browserArguments: ["--no-sandbox", "--disable-software-rasterizer"],
+      guard: defaultLifecycleGuard
+    });
     await testHomeViewport(siteUrl, "desktop", 1440, 1000);
     await testHomeViewport(siteUrl, "compact-desktop", 1024, 768);
     await testHomeViewport(siteUrl, "mobile", 390, 844);
@@ -2294,10 +2208,35 @@ async function main() {
     await testOrrerySmoke(orreryUrl, "desktop", 1440, 1000);
     await testOrrerySmoke(orreryUrl, "mobile", 390, 844);
     await testReducedMotion(siteUrl, interactiveUrl, orreryUrl);
+  } catch (error) {
+    runError = error;
   } finally {
-    browser.kill();
-    server.close();
-    previewServer.close();
+    if (browserSession) {
+      try {
+        cleanupReport = await browserSession.close();
+      } catch (error) {
+        cleanupError = error;
+        cleanupReport = error.cleanup || browserSession.cleanupReport || null;
+      }
+    }
+    await Promise.all([
+      new Promise(resolveClose => server.close(resolveClose)),
+      new Promise(resolveClose => previewServer.close(resolveClose))
+    ]);
+    if (cleanupReport) {
+      fs.mkdirSync(outputRoot, { recursive: true });
+      fs.writeFileSync(
+        path.join(outputRoot, "site-runtime-resources.json"),
+        JSON.stringify({ schemaVersion: 1, cleanup: cleanupReport }, null, 2) + "\n",
+        "utf8"
+      );
+    }
+  }
+  if (runError || cleanupError) {
+    if (runError && cleanupError) {
+      throw new AggregateError([runError, cleanupError], "Runtime regression and cleanup both failed.");
+    }
+    throw runError || cleanupError;
   }
 
   if (failures.length) {
