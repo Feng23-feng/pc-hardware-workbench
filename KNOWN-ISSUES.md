@@ -20,9 +20,9 @@ with the public test tag `v2.9.5-test.1`.
 - `PENDING`: clean Windows install, upgrade, repair, restart, and uninstall
   lifecycle acceptance.
 - `PENDING`: multi-platform acceptance and final release-byte Edge acceptance.
-- `PENDING`: integrated Skill-only plus Runtime-only sign-off. SkillDock rc.7
-  keeps the existing contract-compatible interface design but is not the same
-  release byte.
+- `PENDING`: integrated Skill-only plus Runtime-only sign-off. SkillDock rc.8
+  publicly embeds PCHW `2.9.4-test.1`; independent PCHW `2.9.5-test.1` plus
+  Runtime-only rc.8 is contract-compatible but is not the same integrated bundle.
 - `SKIP`: Live Collector and Live LHM Web/WMI when no explicit authorized live
   environment is available.
 
@@ -45,17 +45,20 @@ with the public test tag `v2.9.5-test.1`.
 - Portable keeps specialist readers, renderers, evidence packs, hardware-case
   and PCWB scripts as direct advanced entry points; the main menu does not list
   every specialist script.
-- SkillDock `0.1.0-rc.7` user packages contain the older PCHW `2.9.3` subset
-  based on `2.9.3-test.1`. They do not contain 2.9.5 bytes or add new panel
-  capabilities.
+- SkillDock `0.1.0-rc.8` user packages embed PCHW `2.9.4-test.1`. They do not
+  contain independent PCHW `2.9.5-test.1` bytes. Installing the integrated user
+  bundle replaces an existing Skill; keeping `2.9.5-test.1` requires a separate
+  Skill installation plus Runtime-only, which is a distinct cross-package path.
 - API exact currency cost remains `UNAVAILABLE`; subscription usage is not
   converted into invented API cost.
 
 ## Historical evidence retained
 
+- SkillDock rc.8 records automated, release-package, desktop/mobile UI, and
+  visible Edge refresh acceptance for its embedded PCHW `2.9.4-test.1`; it remains
+  a public Pre-release without real source-agent writeback or independent human signoff.
 - The healthy rc.7 local workflow and its model-assisted acceptance remain
-  historical evidence for the older PCHW subset. They are not 2.9.5-test.1,
-  real Agent-writeback, or clean-Windows sign-off.
+  historical evidence for the older PCHW `2.9.3-test.1` subset.
 - Measured non-wins from earlier retention measurements remain visible and are
   not repackaged as speed or token-savings claims.
 

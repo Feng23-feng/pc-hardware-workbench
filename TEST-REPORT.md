@@ -23,7 +23,7 @@
 | 实际载荷使用闭环 | PASS | 25 项检查通过；覆盖 3DMark 单文件、目录预览与选读、比较和目标保留率、HWiNFO、PresentMon、SummaryOnly 与正常 SVG；PS7 为主并在关键路径抽查 Windows PowerShell 5.1 |
 | 官网与文档 | PASS | 版本一致性、站点生成一致性、文档与包内相对链接、受控 Edge 1440×900 与 390×844 页面、下载目标与最终文案 |
 | 隐私与排除规则 | PASS | 用户包不含 tests、开发专用文件、历史/私人记录、浏览器资料、缓存或高置信度凭据与本机用户路径 |
-| 历史证据复用 | PASS | 2.9.4 及更早版本的完整 Windows 自动化、双帧时间、调校门禁、证据链、安装器与 SkillDock rc.7 证据继续保留，但不冒充当前版本的重新执行结果 |
+| 历史证据复用 | PASS | 2.9.4 及更早版本的完整 Windows 自动化、双帧时间、调校门禁、证据链、安装器与 SkillDock 历史证据继续保留；rc.8 远程整合记录不冒充 PCHW 2.9.5 当前版本的重新执行结果 |
 
 本地预构建是在公开文档最终状态收尾前的固定基线上完成；远端发布前，最终公开提交仍需在 Windows CI 后重新构建四包并重算公开 SHA-256。本报告中的文件数、验证范围和本地结果不替代该最终重绑。
 
@@ -34,8 +34,8 @@
 - 五类结构化分析均支持无需生成 SVG 的 `SummaryOnly`；只有运行/配置对比、GPU V/F 对比和相邻收益支持 `Overview`、`Detail` 与显式 `-View Full`，单目标结果和性能与代价分析没有这套分层接口；
 - 本地预构建的四包名称、文件集合、生成说明、BUILD-INFO、内部 MANIFEST、根 LICENSE、方案 B 排除规则、Portable 镜像与文档链接；
 - 中英文公开文档对本地预构建、远端 CI、最终公开发行、真实环境验收和历史证据的区分；
-- 独立组件版本与发行边界：GPU helper `2.0.4`、Doctor `1.0.0`、分析器 `1.3.0`、SkillDock `0.1.0-rc.7`、contract `1.0`、UI `1.2` 和事件 `1.0`；
-- SkillDock `0.1.0-rc.7` 是独立版本线，内嵌基于 PCHW `2.9.3-test.1` 的旧发布子集，不是 `2.9.5-test.1` 的字节副本。
+- 独立组件版本与发行边界：GPU helper `2.0.4`、Doctor `1.0.0`、分析器 `1.3.0`、SkillDock `0.1.0-rc.8`、contract `1.0.0`、UI `1.2` 和事件 `1.0`；
+- SkillDock `0.1.0-rc.8` 是独立公开 Pre-release 线，其整合用户包内嵌 PCHW `2.9.4-test.1`；独立 PCHW `2.9.5-test.1` 与 Runtime-only rc.8 按契约兼容但仍是跨包 PENDING，不等同于整合包人工签收。
 
 ## 未验证项目
 
@@ -54,7 +54,7 @@
 - 3DMark v1 可识别和读取受支持的本地记录，包括 Time Spy Custom 与 Steel Nomad Stress Test，并报告状态、未计算/未运行占位和压力循环信息；标准分数比较、目标与保留率分析只对通过项目、版本、状态、分数对象与可比条件准入的标准成绩执行。它不自动遍历磁盘、不读取 SI/监控载荷，也不提供在线成绩认证。
 - 旧版 D5-03 `SummaryOnly` / SVG 在比较不可用时仍可能显示零个 unmatched；仅当 `comparisonAvailable=true` 时解释匹配结果，新查询优先使用 Overview 或 Detail。
 - Portable 主菜单不列出全部高级直接脚本；PresentMon、3DMark、证据包、图表、硬件案卷与 PCWB 仍可由高级用户直接调用。
-- 公开 SkillDock 用户包仍为 `0.1.0-rc.7`；它与独立 `2.9.5-test.1` 的跨包组合、真实面板写回、Clean Windows 与人工签收均仍有未完成项。
+- 公开 SkillDock 整合用户包为 `0.1.0-rc.8`，内嵌 PCHW `2.9.4-test.1`，安装会替换现有 Skill；它与独立 `2.9.5-test.1` 的跨包组合、真实 source-agent 视觉写回、Clean Windows 与人工签收均仍有未完成项。
 - API 精确货币成本为 `UNAVAILABLE`，订阅额度不换算为未经证实的费用。
 - 不自动修改 BIOS、固件、驱动、频率、电压、功耗墙、风扇或内存时序；个性化调校仍需已保存状态、可信恢复路径和完整门禁。
 - `BroadDistributionApproved: false`；本地自动化结果、历史证据和公开测试版文档不会把未完成的真实环境验收改写为通过。

@@ -9,7 +9,7 @@
 - 受控进程、输出排空与所属临时目录清理覆盖说明、证据、图表、硬件案卷和 Portable 对应实现，错误与拒绝输出隐藏私有文件名；
 - 用户发行包排除 tests 与选定的开发专用文件：Manual 增加根 LICENSE，Installer 保留用户文档/必要图片并补入当前 Release note、KNOWN-ISSUES、TEST-REPORT，Portable 保留完整运行树与根 LICENSE，DSH 保留 adapter 与 LICENSE；
 - 构建器按完整路径集合、长度与 SHA-256 验证实际解包内容；生成说明、BUILD-INFO 与 MANIFEST 准确区分 Installer/Portable/DSH 的文件计数；
-- README、安装、使用、故障、已知问题和站内版本数据统一为 2.9.5 / 2.9.5-test.1；SkillDock rc.7 仍保持独立版本线和旧 PCHW 2.9.3 子集；
+- README、安装、使用、故障、已知问题和站内版本数据统一为 2.9.5 / 2.9.5-test.1；SkillDock rc.8 保持独立公开 Pre-release 线，整合用户包内嵌 PCHW 2.9.4-test.1，独立 2.9.5 与 Runtime-only 的跨包组合仍为 PENDING；
 - 2026-12-22 已完成固定本地发行基线的四包预构建与离线验收；Clean Windows、真实 Agent 长流程、远端 Windows CI、最终公开发行资产与人工签收继续 PENDING；Live Collector/LHM 在缺少显式环境时保持 SKIP；不宣称正式稳定版。
 
 ### 实现与兼容细节
@@ -45,6 +45,20 @@
 - 调校结论 `1.1` 契约区分 `none`（仅原始值）、三种可计算变化和
   `unavailable`（附原因、无数值）；拒绝零基线的相对变化及明显的
   `absolute`/`percentage-point` 单位错配，并兼容旧版显式零基线百分比拒绝。
+
+## SkillDock 0.1.0-rc.8 + PCHW 2.9.4-test.1 — 2026-12-01（公开 Pre-release）
+
+- 图形界面优先呈现判断结果、建议的下一步和关键证据，附件、图表、权限确认和
+  任务恢复保持在同一操作流程中；
+- Runtime 的 result、recovery、artifact ownership、schema 与权限行为完成回归；
+- SkillDock rc.8 用户包集成 PCHW `2.9.4-test.1`，继续使用独立版本线；
+- Runtime binding Cookie 按 launch ID 隔离，修复同 host 多端口互相覆盖；
+- 修复发行构建误删 `interactive: true` 导致附件分析入口消失的问题；
+- 冻结 Runtime、完整 PCHW 套件、三类发行包、桌面/移动端和可见 Edge
+  自动刷新回归通过；
+- 真实 source-agent 视觉写回、独立人工签收、Clean Windows 生命周期和
+  多平台人工验收继续为 `PENDING`；Live Collector/LHM 保持 `SKIP`；
+- 本版按 GitHub 公开 Pre-release 发行，不宣称稳定版；
 
 ## 2.9.4-test.1 — 2026-11-30（公开 Pre-release）
 

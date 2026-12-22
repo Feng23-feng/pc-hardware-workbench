@@ -14,7 +14,9 @@ const changelogSource = fs.readFileSync(
   path.join(repositoryRoot, "CHANGELOG.md"),
   "utf8"
 );
-const releaseVersionMatch = changelogSource.match(/^##\s+([^\s—]+)/m);
+const releaseVersionMatch = changelogSource.match(
+  /^##\s+((?:\d+\.)+\d+(?:-[A-Za-z0-9.]+)?)\b/m
+);
 const expectedSkillRelease = releaseVersionMatch?.[1] || expectedSkillVersion;
 const expectedVisibleVersionPattern = new RegExp(
   `^${expectedSkillVersion.replaceAll(".", "\\.")}(?:-test\\.\\d+)?$`
@@ -532,14 +534,15 @@ async function testHomeViewport(siteUrl, name, width, height) {
       };
     })()`);
     check(
-      candidateStatus.state === `${expectedSkillRelease} 发行候选` &&
+      candidateStatus.state === `PCHW ${expectedSkillRelease} · SkillDock rc.8 公开测试版` &&
       candidateStatus.title === "选择安装方式" &&
-      candidateStatus.lead.includes("主要使用场景") &&
       candidateStatus.lead.includes(expectedSkillRelease) &&
-      candidateStatus.lead.includes("2.9.3-test.1") &&
+      candidateStatus.lead.includes("0.1.0-rc.8") &&
+      candidateStatus.lead.includes("2.9.4-test.1") &&
+      candidateStatus.lead.includes("Runtime-only") &&
       candidateStatus.primary.length === 3 &&
       candidateStatus.primary[0].href.includes(`pc-hardware-workbench-v${expectedSkillRelease}-installer.zip`) &&
-      candidateStatus.primary[1].href.includes("SkillDock-PCHW-0.1.0-rc.7-win-x64-user.zip") &&
+      candidateStatus.primary[1].href.includes("SkillDock-PCHW-0.1.0-rc.8-win-x64-user.zip") &&
       candidateStatus.primary[2].href.includes(`pc-hardware-portable-v${expectedSkillRelease}.zip`) &&
       candidateStatus.primary.every(link => link.title && link.copy) &&
       candidateStatus.previewLoaded &&
@@ -852,7 +855,7 @@ async function testHomeViewport(siteUrl, name, width, height) {
       !publicMap.prototypeTrack &&
       !publicMap.convergence &&
       publicMap.coreCodes.includes("WB-09") &&
-      publicMap.integrationTitle.includes(`${expectedSkillRelease} 发行候选`) &&
+      publicMap.integrationTitle.includes(`PCHW ${expectedSkillRelease} 公开测试版 · SkillDock rc.8`) &&
       publicMap.archiveSeries.some(label => label.includes("GPU 自动候选整合史 / 3.x")),
       `${prefix}public map still exposes the retired prototype as a parallel product (${JSON.stringify(publicMap)}).`
     );

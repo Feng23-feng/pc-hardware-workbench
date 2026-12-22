@@ -14,7 +14,7 @@
 [已知问题](KNOWN-ISSUES.md)和[测试报告](TEST-REPORT.md)。
 
 [下载 PCHW Skill](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.5-test.1/pc-hardware-workbench-v2.9.5-test.1-installer.zip) ·
-[下载 SkillDock 面板包](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.7/SkillDock-PCHW-0.1.0-rc.7-win-x64-user.zip) ·
+[下载 SkillDock rc.8 用户包](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.8/SkillDock-PCHW-0.1.0-rc.8-win-x64-user.zip) ·
 [下载 Portable](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.5-test.1/pc-hardware-portable-v2.9.5-test.1.zip) ·
 [项目展示](https://feng23-feng.github.io/pc-hardware-workbench/skill-evolution/)
 
@@ -65,7 +65,7 @@ PCHW 是一个 Agent Skill，不是独立聊天机器人。Agent 负责对话与
 | 你的场景 | 选择 | 安装后得到 |
 | --- | --- | --- |
 | 在 Codex 或其他兼容 Agent 中聊天、采集和分析 | **PCHW Skill** | 完整 Skill、脚本、证据规则与本地分析能力，无面板 |
-| 需要 Graphite Copper 2.0 图形操作面板 | **SkillDock + PCHW** | 当前 Codex 对话中的本地图形界面、附件、图表与结果同步；rc.7 用户包内嵌基于 `2.9.3-test.1` 的 PCHW 发布子集 |
+| 需要以判断结果和下一步行动为先的图形操作面板 | **SkillDock + PCHW** | 当前 Codex 对话中的本地图形界面、附件、图表与结果同步；rc.8 用户包内嵌 PCHW `2.9.4-test.1`，独立 PCHW `2.9.5-test.1` 需保留时使用 Runtime-only |
 | 不使用 Agent，或希望零安装运行 | **PCHW Portable** | 独立 Windows 菜单，以及随包的采集、CSV 分析与专用脚本 |
 
 ### 1. PCHW Skill
@@ -82,13 +82,13 @@ PCHW 是一个 Agent Skill，不是独立聊天机器人。Agent 负责对话与
 
 ### 2. SkillDock 面板包
 
-[下载 SkillDock rc.7 用户包](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.7/SkillDock-PCHW-0.1.0-rc.7-win-x64-user.zip)
+[下载 SkillDock rc.8 用户包](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.8/SkillDock-PCHW-0.1.0-rc.8-win-x64-user.zip)
 
-当前公开面板测试包是 **SkillDock `0.1.0-rc.7`**。其用户包内嵌的是基于
-PCHW `2.9.3-test.1` 的 `2.9.3` 发布子集，并不包含最新的
-`2.9.5-test.1`。它按 `pchw-source-hosted` contract `1.0`、UI schema `1.2`、
-事件 schema `1.0` 和所需能力与 `2.9.5-test.1` 做兼容校验，但这两个渠道的
-跨包组合尚未完成同一发行包级别的人工签收。
+当前公开面板测试包是 **SkillDock `0.1.0-rc.8`**。其用户包内嵌 PCHW
+`2.9.4-test.1`，使用 `pchw-source-hosted` contract `1.0.0`、UI schema
+`1.2`、事件 schema `1.0` 和 `telemetry.csv.analyze` 能力，是普通 Codex
+Desktop 用户优先选择的整合包。独立 PCHW `2.9.5-test.1` 与 Runtime-only
+rc.8 按同一契约兼容，但属于尚未完成独立人工签收的跨包组合。
 
 1. 已安装 Codex Desktop 的用户下载上面的 `win-x64-user.zip`。
 2. 校验并解压后双击 `Install.cmd`。
@@ -96,9 +96,9 @@ PCHW `2.9.3-test.1` 的 `2.9.3` 发布子集，并不包含最新的
 4. 描述硬件问题；明确同意后，Skill 会打开当前任务对应的面板。
 
 SkillDock 不是另一个 Agent，也不替代 Codex。面板只承诺当前 Codex 用户对话；DSH
-和其他宿主继续使用无面板的 PCHW Skill。安装 rc.7 用户包时会备份并替换已有的
-PCHW Skill；如果需要保留 `2.9.5-test.1`，应先安装独立的 `test.1` Skill，再在
-高级选项中使用 Runtime-only，不运行整合用户包。
+和其他宿主继续使用无面板的 PCHW Skill。安装 rc.8 用户包时会备份并替换已有的
+PCHW Skill，并安装该整合包内嵌的 PCHW `2.9.4-test.1`；如果需要保留独立
+`2.9.5-test.1`，应先安装目标 Skill，再在高级选项中使用 Runtime-only，不运行整合用户包。
 
 ### 3. PCHW Portable
 
@@ -155,11 +155,14 @@ PresentMon 专用分析、证据包、遥测图表、3DMark 读取、硬件案�
 
 - 当前源码版本为 `2.9.5`，公开测试标签为 `2.9.5-test.1`；正式稳定版仍不存在。
 - 本地验收（2026-12-22）：已完成固定本地发行基线的四包预构建与离线验收，覆盖实际 ZIP 成员与 SHA-256、隔离安装器回归、Portable 非实机自检、Skill validator、发行载荷与使用闭环，以及桌面和移动站点检查；这些结果不等同于远端 CI、正式公开发行或真实环境验收。
-- SkillDock：[`v0.1.0-rc.7`](https://github.com/Feng23-feng/pc-hardware-workbench/releases/tag/v0.1.0-rc.7)，
-  用户包内含基于 PCHW `2.9.3-test.1` 的 `2.9.3` 发布子集；没有更新版可引用。
-- SkillDock rc.7 保持既有 `pchw-source-hosted` contract `1.0`、UI `1.2` 与事件
-  `1.0` 接口设计，但 Skill-only + Runtime-only 跨包组合仍为 PENDING，不等同于已完成
-  同一发行包人工签收。
+- SkillDock：[`v0.1.0-rc.8`](https://github.com/Feng23-feng/pc-hardware-workbench/releases/tag/v0.1.0-rc.8)，
+  公开 Pre-release；用户包内嵌 PCHW `2.9.4-test.1`。
+- SkillDock rc.8 与内嵌 PCHW `2.9.4-test.1` 的整合用户包已记录自动、三类发行包、
+  桌面/移动 UI 和可见 Edge 自动刷新验收；独立 PCHW `2.9.5-test.1` + Runtime-only
+  rc.8 按 `pchw-source-hosted` contract `1.0.0`、UI `1.2`、事件 `1.0` 与所需能力
+  兼容，但独立跨包组合仍为 PENDING，不等同于整合包人工签收。
+- 安装 rc.8 用户包会备份并替换现有 Skill，并安装内嵌的 `2.9.4-test.1`；保留独立
+  `2.9.5-test.1` 时应使用单独 Skill + Runtime-only，而不是整合用户包。
 - 两个渠道使用独立版本线，不兼容的面板版本会安全拒绝加载。
 - `BroadDistributionApproved: false`。
 - `SKIP`：缺少已运行且明确授权的本地 LibreHardwareMonitor 环境时，Live LHM
@@ -167,9 +170,8 @@ PresentMon 专用分析、证据包、遥测图表、3DMark 读取、硬件案�
 - `PENDING`：远端 Windows CI、在最终发布提交上的正式 GitHub 资产构建与
   Pages 在线验证、SkillDock source-agent 视觉写回、独立人工签收、真实 Agent
   长流程、干净 Windows 安装升级修复卸载、多平台和最终公开发行字节的线上体验验收。
-- 健康 rc.7 的历史模型辅助本地验收继续作为历史证据保留；该用户包内含基于
-  `2.9.3-test.1` 的发布子集，不等同于 `2.9.5-test.1`、真实 Agent 写回或
-  最终发行字节验收。
+- 健康 rc.7 的历史模型辅助本地验收继续作为旧版本证据保留；rc.8 的自动与浏览器
+  验收也不替代 Clean Windows、真实 source-agent 视觉写回或独立人工签收。
 
 这些状态不会被本地自动化或历史证据改写为 `PASS`，也不能据此宣称正式稳定版。
 
@@ -196,9 +198,9 @@ PresentMon 专用分析、证据包、遥测图表、3DMark 读取、硬件案�
 
 ### SkillDock Runtime-only
 
-[下载 SkillDock Runtime-only](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.7/SkillDock-Runtime-0.1.0-rc.7-win-x64.zip)
+[下载 SkillDock Runtime-only](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.8/SkillDock-Runtime-0.1.0-rc.8-win-x64.zip)
 
-仅用于已经安装兼容 PCHW Skill、但缺少 SkillDock 应用和 Node 的情况。rc.7 对
+仅用于已经安装兼容 PCHW Skill、但缺少 SkillDock 应用和 Node 的情况。rc.8 对
 PCHW `2.8.0` 提供 legacy 桥；后续版本必须声明兼容的
 `surface_contracts["pchw-source-hosted"]`，满足最低版本与能力要求，并在 UI/事件
 schema 不匹配时安全拒绝。它可用于保留现有 PCHW `2.9.5-test.1`、只补面板运行时的
@@ -251,6 +253,8 @@ schema 不匹配时安全拒绝。它可用于保留现有 PCHW `2.9.5-test.1`�
 - [常见问题](docs/troubleshooting.md)
 - [隐私与安全边界](docs/privacy-and-safety.md)
 - [技术架构](docs/architecture.md)
+- [SkillDock 中文说明](https://github.com/Feng23-feng/pc-hardware-workbench/blob/main/docs/skilldock/README.md)
+- [SkillDock English README](https://github.com/Feng23-feng/pc-hardware-workbench/blob/main/docs/skilldock/README.en.md)
 - [English installation](docs/en/installation.md)
 - [English privacy and safety](docs/en/privacy-and-safety.md)
 - [变更记录](CHANGELOG.md)

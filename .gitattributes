@@ -8,5 +8,11 @@
 *.yml text eol=lf
 *.yaml text eol=lf
 
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
 *.zip binary
 *.exe binary
+
+release/0.1.0-rc.1/licenses/*.txt whitespace=-space-before-tab

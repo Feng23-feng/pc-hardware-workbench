@@ -19,7 +19,7 @@ See the [2.9.5-test.1 release notes](docs/releases/2.9.5-test.1.md),
 [known issues](KNOWN-ISSUES.md), and [test report](TEST-REPORT.md).
 
 [Download PCHW Skill](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.5-test.1/pc-hardware-workbench-v2.9.5-test.1-installer.zip) ·
-[Download SkillDock panel](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.7/SkillDock-PCHW-0.1.0-rc.7-win-x64-user.zip) ·
+[Download SkillDock rc.8 user bundle](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.8/SkillDock-PCHW-0.1.0-rc.8-win-x64-user.zip) ·
 [Download Portable](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.5-test.1/pc-hardware-portable-v2.9.5-test.1.zip) ·
 [Project site](https://feng23-feng.github.io/pc-hardware-workbench/skill-evolution/)
 
@@ -85,7 +85,7 @@ and evidence checks. SkillDock is the optional graphical layer.
 | Your situation | Choose | What you get |
 | --- | --- | --- |
 | Chat, collect, and analyze from Codex or another compatible Agent | **PCHW Skill** | Full Skill, scripts, evidence rules, and local analysis; no panel |
-| You want the Graphite Copper 2.0 graphical workspace | **SkillDock + PCHW** | Local panel, attachments, charts, and results in the current Codex conversation; the rc.7 user package bundles a PCHW release subset based on `2.9.3-test.1` |
+| You want a graphical workspace centered on the current result and next action | **SkillDock + PCHW** | Local panel, attachments, charts, and results in the current Codex conversation; the rc.8 user package bundles PCHW `2.9.4-test.1`, while Runtime-only supports keeping independent PCHW `2.9.5-test.1` |
 | You do not use an Agent, or want no installation | **PCHW Portable** | Standalone Windows menu plus bundled collection, CSV-analysis, and specialist scripts |
 
 ### 1. PCHW Skill
@@ -103,14 +103,15 @@ The default Codex path is
 
 ### 2. SkillDock panel
 
-[Download the SkillDock rc.7 user bundle](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.7/SkillDock-PCHW-0.1.0-rc.7-win-x64-user.zip)
+[Download the SkillDock rc.8 user bundle](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.8/SkillDock-PCHW-0.1.0-rc.8-win-x64-user.zip)
 
-The current public panel test bundle is **SkillDock `0.1.0-rc.7`**. Its user
-package bundles a PCHW `2.9.3` release subset based on `2.9.3-test.1`; it does
-not contain the newer `2.9.5-test.1`. It is contract-compatible with
-`2.9.5-test.1` through `pchw-source-hosted` contract `1.0`, UI schema `1.2`,
-event schema `1.0`, and required capabilities, but the cross-package combination
-has not completed integrated human signoff as one release bundle.
+The current public panel test bundle is **SkillDock `0.1.0-rc.8`**. Its user
+package bundles PCHW `2.9.4-test.1` and uses `pchw-source-hosted` contract
+`1.0.0`, UI schema `1.2`, event schema `1.0`, and the
+`telemetry.csv.analyze` capability. Codex Desktop users should normally choose
+this integrated user bundle. Independent PCHW `2.9.5-test.1` plus Runtime-only
+rc.8 is contract-compatible but remains a distinct cross-package combination
+without integrated human signoff.
 
 1. With Codex Desktop already installed, download the `win-x64-user.zip` above.
 2. Verify it, extract it, and double-click `Install.cmd`.
@@ -120,10 +121,10 @@ has not completed integrated human signoff as one release bundle.
 
 SkillDock is not another Agent and does not replace Codex. The panel is promised
 only for the current Codex user conversation. DSH and other hosts continue to use
-the non-panel PCHW Skill. The rc.7 user bundle backs up and replaces an existing
-PCHW Skill. To keep `2.9.5-test.1`, install the standalone `test.1` Skill first
-and use Runtime-only from Advanced options instead of running the integrated user
-bundle.
+the non-panel PCHW Skill. The rc.8 user bundle backs up and replaces an existing
+PCHW Skill and installs its embedded PCHW `2.9.4-test.1`. To keep independent
+`2.9.5-test.1`, install that Skill first and use Runtime-only from Advanced
+options instead of running the integrated user bundle.
 
 ### 3. PCHW Portable
 
@@ -198,12 +199,15 @@ Read [Privacy and safety boundaries](docs/en/privacy-and-safety.md) for details.
   SHA-256 values, isolated installer regression, Portable non-hardware self-test,
   Skill validation, payload checks and user flows, and desktop/mobile site checks.
   These results do not replace remote CI, official publication, or real-environment acceptance.
-- SkillDock: [`v0.1.0-rc.7`](https://github.com/Feng23-feng/pc-hardware-workbench/releases/tag/v0.1.0-rc.7).
-  Its user bundle contains a PCHW `2.9.3` release subset based on
-  `2.9.3-test.1`; no newer public panel build is referenced.
-- SkillDock rc.7 preserves the `pchw-source-hosted` contract `1.0`, UI `1.2`, and
-  event `1.0` interface design, but the Skill-only plus Runtime-only
-  cross-package combination remains PENDING and is not integrated human signoff.
+- SkillDock: [`v0.1.0-rc.8`](https://github.com/Feng23-feng/pc-hardware-workbench/releases/tag/v0.1.0-rc.8),
+  a public Pre-release. Its user bundle contains PCHW `2.9.4-test.1`.
+- SkillDock rc.8 and the embedded PCHW `2.9.4-test.1` user bundle passed
+  automated, release-package, desktop/mobile UI, and visible Edge refresh
+  acceptance. Independent PCHW `2.9.5-test.1` plus Runtime-only rc.8 remains a
+  contract-compatible but distinct cross-package combination pending human signoff.
+- Installing the rc.8 user bundle backs up and replaces an existing Skill with
+  its embedded `2.9.4-test.1`; to keep independent `2.9.5-test.1`, use a separate
+  Skill installation plus Runtime-only instead.
 - The two channels use independent release lines, and incompatible panel versions
   fail closed.
 - `BroadDistributionApproved: false`.
@@ -248,10 +252,10 @@ one host scan directory.
 
 ### SkillDock Runtime-only
 
-[Download SkillDock Runtime-only](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.7/SkillDock-Runtime-0.1.0-rc.7-win-x64.zip)
+[Download SkillDock Runtime-only](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.8/SkillDock-Runtime-0.1.0-rc.8-win-x64.zip)
 
 Use this only when a compatible PCHW Skill is already installed and only the
-SkillDock application and Node.js are missing. rc.7 preserves exact PCHW `2.8.0`
+SkillDock application and Node.js are missing. rc.8 preserves exact PCHW `2.8.0`
 as a legacy bridge. Later versions must declare a compatible
 `surface_contracts["pchw-source-hosted"]`, satisfy the minimum version and
 required capabilities, and use the expected UI/event schemas; mismatches fail
@@ -314,6 +318,8 @@ for setup, upgrade, and troubleshooting.
 - [Chinese usage guide](docs/usage.md)
 - [Chinese troubleshooting](docs/troubleshooting.md)
 - [Chinese architecture](docs/architecture.md)
+- [SkillDock Chinese guide](https://github.com/Feng23-feng/pc-hardware-workbench/blob/main/docs/skilldock/README.md)
+- [SkillDock English README](https://github.com/Feng23-feng/pc-hardware-workbench/blob/main/docs/skilldock/README.en.md)
 - [Changelog](CHANGELOG.md)
 - [GitHub Releases](https://github.com/Feng23-feng/pc-hardware-workbench/releases)
 - [Project site](https://feng23-feng.github.io/pc-hardware-workbench/skill-evolution/) ·

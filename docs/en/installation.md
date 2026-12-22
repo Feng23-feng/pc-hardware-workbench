@@ -15,12 +15,14 @@ test tag. Final attachments, publication time and checksums are authoritative on
 GitHub Releases. Local prebuild and offline validation completed on 2026-12-22;
 remote CI and the official public asset build remain subject to the final
 publication record. When you need the
-graphical panel, use the independent `SkillDock 0.1.0-rc.7 + PCHW 2.9.3` test
-bundle; it checks UI schema `1.2`, event schema `1.0`, and required capabilities
-before loading. The rc.7 user bundle contains a PCHW release subset based on
-`2.9.3-test.1`, not the newer `2.9.5-test.1`; it is contract-compatible with
-`test.1`, but the cross-package combination remains PENDING. Neither release line
-has a stable version yet.
+graphical panel, use the public `SkillDock 0.1.0-rc.8 + PCHW 2.9.4-test.1`
+integrated test bundle; it checks contract `1.0.0`, UI `1.2`, event `1.0`, and
+required capabilities before loading. The rc.8 user bundle embeds PCHW
+`2.9.4-test.1` and is the recommended Codex Desktop package; installing it backs
+up and replaces an existing Skill with that embedded version. To keep independent
+PCHW `2.9.5-test.1`, install that Skill first and use Runtime-only rc.8; the
+separate contract-compatible cross-package combination remains PENDING. Neither
+release line has a stable version yet.
 
 Clean-Windows install, upgrade, repair, and uninstall, real Codex Thread behavior,
 human interaction, and multi-platform acceptance remain `PENDING`. Live LHM
@@ -38,13 +40,13 @@ no installation at all, use PCHW Portable.
 | Package | Use it when | Includes | Panel |
 | --- | --- | --- | --- |
 | PCHW Skill (Codex / DSH / other Agents; no panel) | Default choice; use Codex alone or with DSH / another compatible Agent host | PCHW Skill 2.9.5 release subset | No |
-| SkillDock panel bundle (public rc.7) | Codex Desktop is installed and you use the PCHW 2.9.5 surface contract | Older PCHW 2.9.3 release subset based on `2.9.3-test.1`, SkillDock Runtime, installer | Current Codex conversation only |
+| SkillDock panel bundle (public rc.8) | Codex Desktop is installed and you use the PCHW surface contract | PCHW `2.9.4-test.1`, SkillDock Runtime, installer | Current Codex conversation only |
 | PCHW Portable (standalone Windows; no Agent) | You do not use Codex / DSH, or want no Skill or Runtime installation | Standalone menu plus bundled collection, CSV-analysis, and specialist scripts | No |
 
 Direct downloads for the primary paths:
 
 - PCHW Skill: [installer ZIP](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.5-test.1/pc-hardware-workbench-v2.9.5-test.1-installer.zip)
-- SkillDock: [rc.7 user bundle ZIP](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.7/SkillDock-PCHW-0.1.0-rc.7-win-x64-user.zip)
+- SkillDock: [rc.8 user bundle ZIP](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.8/SkillDock-PCHW-0.1.0-rc.8-win-x64-user.zip)
 - Portable: [standalone ZIP](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.5-test.1/pc-hardware-portable-v2.9.5-test.1.zip)
 
 The public test tag is [`v2.9.5-test.1`](https://github.com/Feng23-feng/pc-hardware-workbench/releases/tag/v2.9.5-test.1). Release assets:
@@ -62,12 +64,12 @@ TEST-REPORT.md
 `TEST-REPORT.md` layout. The historical `2.9.3-test.2` per-channel attachments
 remain unchanged and are not re-uploaded.
 
-The current SkillDock panel test build is `v0.1.0-rc.7` with a PCHW `2.9.3`
-release subset based on `2.9.3-test.1`. It is contract-compatible with
-`2.9.5-test.1`, but the cross-package combination remains PENDING.
-Clean-Windows installation, uninstallation, and final signoff for the rc.7 bytes
-also remain PENDING and do not block the public test build. Do not mix multiple
-PCHW Skill directories.
+The current SkillDock panel test build is `v0.1.0-rc.8`, whose integrated user
+bundle embeds PCHW `2.9.4-test.1`. Independent PCHW `2.9.5-test.1` plus
+Runtime-only rc.8 is contract-compatible but remains a distinct cross-package
+combination pending independent human signoff. Clean-Windows installation,
+uninstallation, and final signoff for rc.8 remain PENDING and do not block the
+public test build. Do not mix multiple PCHW Skill directories.
 
 ### Advanced options
 
@@ -75,7 +77,7 @@ PCHW Skill directories.
 | --- | --- | --- |
 | DeepSeek Harness adapter | You use DSH and need the PCHW Skill plus adapter files | [Download DSH ZIP](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.5-test.1/pc-hardware-workbench-deepseek-harness-v2.9.5-test.1.zip) |
 | Manual package | You need to inspect the package or run the installation steps yourself | [Download manual ZIP](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v2.9.5-test.1/pc-hardware-workbench-v2.9.5-test.1-manual.zip) |
-| SkillDock Runtime-only | A compatible PCHW Skill is installed and only the application and Node are missing | [Download Runtime-only ZIP](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.7/SkillDock-Runtime-0.1.0-rc.7-win-x64.zip) |
+| SkillDock Runtime-only | A compatible PCHW Skill is installed and only the application and Node are missing | [Download Runtime-only ZIP](https://github.com/Feng23-feng/pc-hardware-workbench/releases/download/v0.1.0-rc.8/SkillDock-Runtime-0.1.0-rc.8-win-x64.zip) |
 
 <a id="pchw-portable"></a>
 
@@ -109,7 +111,7 @@ Codex Desktop must already be installed.
 
 ### Install
 
-1. Download `SkillDock-PCHW-0.1.0-rc.7-win-x64-user.zip`.
+1. Download `SkillDock-PCHW-0.1.0-rc.8-win-x64-user.zip`.
 2. Verify it with `SHA256SUMS.txt` or the GitHub asset digest.
 3. Extract the full directory.
 4. Double-click `Install.cmd`.
@@ -121,10 +123,11 @@ The installer automatically chooses the correct path:
 - backup-based upgrade when an older Skill exists;
 - restore of the old Skill if replacement or later Runtime validation fails.
 
-If PCHW `2.9.5-test.1` is already installed, note that the rc.7 integrated user
-bundle backs it up and replaces it. To keep `test.1`, install the standalone Skill
-and use Runtime-only from Advanced options; that Skill-only plus Runtime-only
-combination remains PENDING.
+The rc.8 integrated user bundle backs up any existing PCHW Skill and installs its
+embedded PCHW `2.9.4-test.1`. To keep independent PCHW `2.9.5-test.1`, install that
+target Skill and use Runtime-only rc.8 from Advanced options; that separate
+Skill-only plus Runtime-only combination remains PENDING and is not integrated
+human signoff.
 
 The user does not choose a clean or upgrade mode. The installer does not run the
 hardware collector, request administrator rights, or start `SkillDock.exe`.
@@ -249,7 +252,7 @@ See the [DSH adapter](../../adapters/dsh/README.md) for details.
 ## SkillDock Runtime-only
 
 Use this only when a compatible PCHW Skill is already installed and the
-SkillDock application plus Node.js are missing. rc.7 preserves exact PCHW
+SkillDock application plus Node.js are missing. rc.8 preserves exact PCHW
 `2.8.0` as a legacy bridge. A later PCHW must declare
 `surface_contracts["pchw-source-hosted"]` in the supported
 `>=1.0.0 <2.0.0` range, satisfy `min_skill_version`, and provide every required
@@ -264,7 +267,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ".\Install SkillDock Runtime
 After installation, open the panel from the current Codex conversation. Do not
 launch `SkillDock.exe` manually for the normal user path.
 This release verifies the Runtime-only package inventory and installation; the
-cross-package combination that keeps PCHW `2.9.5-test.1` and adds only the rc.7
+cross-package combination that keeps PCHW `2.9.5-test.1` and adds only the rc.8
 Runtime has not completed independent human signoff.
 
 ## Verify installation
@@ -331,10 +334,10 @@ Close DSH and remove:
 ## Known limitations
 
 - `2.9.5` is the PCHW public test version with the `2.9.5-test.1` public test tag; formal release status is authoritative on GitHub Releases, and clean-Windows signoff remains pending.
-- the current public SkillDock test bundle is `0.1.0-rc.7` with PCHW `2.9.3`;
-- the rc.7 user bundle contains a PCHW release subset based on `2.9.3-test.1`, not `2.9.5-test.1`;
-- the Skill-only `2.9.5-test.1` plus Runtime-only rc.7 combination is contract-compatible but remains PENDING;
-- Clean-Windows acceptance for the rc.7 final ZIP bytes remains PENDING.
+- the current public SkillDock test bundle is `0.1.0-rc.8`, an integrated user bundle with PCHW `2.9.4-test.1`;
+- the rc.8 user bundle embeds PCHW `2.9.4-test.1`, not independent `2.9.5-test.1` bytes, and replaces an existing Skill when installed;
+- the Skill-only `2.9.5-test.1` plus Runtime-only rc.8 combination is contract-compatible but remains PENDING;
+- Clean-Windows acceptance for the rc.8 final ZIP bytes remains PENDING.
 - real Codex Thread behavior, human interaction, and multi-platform acceptance remain PENDING;
 - Live LHM Web/WMI remains SKIP unless an authorized process is already running;
 - The SkillDock panel is supported only in the current Codex user conversation.
