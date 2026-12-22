@@ -1102,22 +1102,33 @@
 
     #dse-root .dse-version-detail-head {
       display: flex;
-      justify-content: space-between;
+      flex-direction: column;
+      justify-content: flex-start;
       align-items: flex-start;
-      gap: 12px;
+      gap: 6px;
+      min-width: 0;
     }
 
     #dse-root .dse-version-detail h3 {
       margin: 0;
+      min-width: 0;
+      max-width: 100%;
       font-size: 15px;
       font-weight: 500;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
     }
 
     #dse-root .dse-version-detail-date {
       flex: none;
+      min-width: 0;
+      max-width: 100%;
       color: var(--dse-muted);
       font-size: 8px;
+      line-height: 1.55;
       letter-spacing: .08em;
+      white-space: normal;
+      overflow-wrap: anywhere;
     }
 
     #dse-root .dse-version-detail-grid {
